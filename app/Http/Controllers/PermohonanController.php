@@ -47,7 +47,8 @@ class PermohonanController extends Controller
                 $w->where('kode', 'like', $like)->orWhere('kode_sampel', 'like', $like)
                     ->orWhere('nama_sampel', 'like', $like)->orWhere('jenis_komoditas', 'like', $like);
                 if ($u->isStaff()) {
-                    $w->orWhereHas('pemohon', fn ($p) => $p->where('instansi', 'like', $like)->orWhere('nama', 'like', $like));
+                    $w->orWhere('pelanggan', 'like', $like)
+                        ->orWhereHas('pemohon', fn ($p) => $p->where('instansi', 'like', $like)->orWhere('nama', 'like', $like));
                 }
             });
         }
@@ -72,6 +73,7 @@ class PermohonanController extends Controller
             'pemohon' => $u,
             'alamat' => $this->alamatPemohon($u),
             'maksProduk' => Workflow::MAKS_PRODUK,
+            'petugas' => $u->role !== Role::PenggunaJasa,
         ]);
     }
 
@@ -84,6 +86,9 @@ class PermohonanController extends Controller
     public function store(Request $request)
     {
         Gate::authorize('create', Permohonan::class);
+        if ($request->user()->role !== Role::PenggunaJasa) {
+            return $this->storePetugas($request);
+        }
         // Bentuk lama (satu produk: nama_sampel + parameter[]) tetap diterima, dijadikan satu produk.
         if (! $request->has('produk') && $request->hasAny(['nama_sampel', 'parameter'])) {
             $request->merge(['produk' => [[
@@ -153,6 +158,74 @@ class PermohonanController extends Controller
         Audit::log('AJUKAN_PERMOHONAN', 'permohonan', $p->id);
 
         return redirect()->route('permohonan.show', $p)->with('success', "Permohonan {$p->kodeTampil()} terkirim. Bawa sampel fisik ke loket penerimaan Balai untuk diverifikasi.");
+    }
+
+    /**
+     * Petugas (Administrator/Admin Lab/Operator) memasukkan permohonan surveilen, monitoring, uji profisiensi,
+     * atau pengujian eksternal atas nama pelanggan (masukan Balai 30 Nov). Alur berikutnya sama: verifikasi,
+     * registrasi, surat tugas; tagihan dibayar di belakang.
+     */
+    private function storePetugas(Request $request)
+    {
+        $data = $request->validate([
+            'jenis_layanan' => ['required', Rule::in(array_map(fn (JenisBayar $j) => $j->value, JenisBayar::pilihanPetugas()))],
+            'pelanggan' => ['required', 'string', 'min:2', 'max:150'],
+            'alamat' => ['required', 'string', 'min:5', 'max:300'],
+            'pelanggan_telepon' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]*$/'],
+            'produk' => ['required', 'array', 'min:1', 'max:'.Workflow::MAKS_PRODUK],
+            'produk.*.komoditas' => ['required', 'string', 'min:2', 'max:80'],
+            'produk.*.nama' => ['required', 'string', 'min:2', 'max:120'],
+            'produk.*.jumlah' => ['required', 'integer', 'min:1', 'max:500'],
+            'produk.*.berat' => ['required', 'string', 'min:1', 'max:30'],
+            'produk.*.parameter' => ['required', 'array', 'min:1', 'max:40'],
+            'produk.*.parameter.*' => ['integer', 'exists:parameter_uji,id'],
+            'produk.*.jumlah_uji' => ['nullable', 'array'],
+            'produk.*.jumlah_uji.*' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'keterangan' => ['nullable', 'string', 'max:1000'],
+            'dokumen' => ['nullable', 'array', 'max:3'],
+            'dokumen.*' => ['file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
+        ], [
+            'jenis_layanan.required' => 'Pilih jenis layanan: Surveilen, Monitoring, Uji Profisiensi, atau Pengujian Eksternal.',
+            'pelanggan.required' => 'Isi nama pelanggan (UPI/perusahaan/instansi); nama ini dicetak di LHP.',
+            'alamat.required' => 'Isi alamat pelanggan; alamat ini dicetak di LHP.',
+            'pelanggan_telepon.regex' => 'Nomor telepon hanya boleh berisi angka, spasi, +, -, dan tanda kurung.',
+            'produk.max' => 'Satu permohonan paling banyak '.Workflow::MAKS_PRODUK.' produk. Masukkan sisanya di permohonan baru.',
+            'produk.*.komoditas.required' => 'Isi jenis komoditas produk ini.',
+            'produk.*.nama.required' => 'Isi nama/jenis sampel produk ini.',
+            'produk.*.berat.required' => 'Isi berat sampel produk ini, mis. 500 g.',
+            'produk.*.parameter.required' => 'Pilih minimal satu parameter uji untuk produk ini.',
+            'produk.*.parameter.min' => 'Pilih minimal satu parameter uji untuk produk ini.',
+            'dokumen.max' => 'Dokumen pendukung maksimal 3 berkas.',
+            'dokumen.*.max' => 'Ukuran tiap berkas maksimal 5 MB.',
+            'dokumen.*.mimes' => 'Format berkas harus PDF, JPG, atau PNG.',
+        ], [
+            'produk.*.nama' => 'nama sampel', 'produk.*.jumlah' => 'jumlah sampel', 'produk.*.parameter' => 'parameter uji',
+            'produk.*.komoditas' => 'jenis komoditas', 'produk.*.berat' => 'berat sampel',
+        ]);
+
+        $produk = collect($data['produk'])->values()->map(function ($x) {
+            $uji = $x['jumlah_uji'] ?? [];
+
+            return [
+                'nama' => trim($x['nama']), 'jumlah' => (int) $x['jumlah'],
+                'komoditas' => trim($x['komoditas']), 'berat' => trim($x['berat']),
+                'parameter' => collect($x['parameter'])->unique()->mapWithKeys(fn ($id) => [(int) $id => (int) ($uji[$id] ?? 1)])->all(),
+            ];
+        })->all();
+        $jenis = JenisBayar::from($data['jenis_layanan']);
+        $tel = trim((string) ($data['pelanggan_telepon'] ?? ''));
+        $isi = [
+            'pelanggan' => trim($data['pelanggan']),
+            'pelanggan_telepon' => $tel !== '' ? $tel : null,
+            'alamat' => trim($data['alamat']),
+            'keterangan' => isset($data['keterangan']) ? trim($data['keterangan']) : null,
+            'tujuan' => $jenis->tujuan(),
+        ];
+
+        $p = $this->wf->ajukan($request->user(), $isi, $produk, $request->file('dokumen', []), $jenis);
+        Audit::log('INPUT_PERMOHONAN_PETUGAS', 'permohonan', $p->id);
+
+        return redirect()->route('permohonan.show', $p)->with('success', "Permohonan {$jenis->label()} {$p->kodeTampil()} untuk {$p->pelanggan} tersimpan. Lanjutkan dengan verifikasi dan registrasi sampel.");
     }
 
     public function show(Request $request, Permohonan $permohonan)
@@ -563,11 +636,12 @@ class PermohonanController extends Controller
     public function sahkan(Request $request, Permohonan $permohonan)
     {
         Gate::authorize('sahkan', $permohonan);
-        $data = $request->validate(
-            ['jabatan' => ['required', Rule::in(array_keys(\App\Models\Lhu::JABATAN))]],
-            ['jabatan.required' => 'Pilih jabatan penanda tangan LHP.'],
-        );
-        $lhu = $this->wf->sahkan($permohonan, $request->user(), $data['jabatan']);
+        $pilihan = \App\Models\Lhu::pilihanPenanda();
+        $data = $request->validate([
+            'jabatan' => ['required', Rule::in(array_keys(\App\Models\Lhu::JABATAN))],
+            'penanda' => [Rule::requiredIf($pilihan !== []), 'nullable', Rule::in(array_keys($pilihan))],
+        ], ['jabatan.required' => 'Pilih jabatan penanda tangan LHP.', 'penanda.required' => 'Pilih nama penanda tangan LHP.']);
+        $lhu = $this->wf->sahkan($permohonan, $request->user(), $data['jabatan'], $pilihan[$data['penanda'] ?? ''] ?? null);
         Audit::log('SAHKAN_LHP', 'permohonan', $permohonan->id, ['nomor' => $lhu->nomor]);
 
         return back()->with('success', "LHP {$lhu->nomor} disahkan."

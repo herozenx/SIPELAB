@@ -24,7 +24,7 @@ class PublicController extends Controller
         return view('public.panduan', [
             'labs' => Lab::query()->aktif()->get(),
             'biayaAdmin' => (int) Setting::get('biaya_admin'),
-            'normaTotal' => (int) Setting::get('norma_total_hari'),
+            'lamaUji' => \App\Models\ParameterUji::query()->aktif()->with('lab:id,norma_hari')->get(['id', 'nama', 'metode', 'lab_id', 'lama_uji_hari']),
         ]);
     }
 

@@ -58,7 +58,7 @@
     <table class="mt-2 w-full">
       <tbody class="[&_td]:py-0.5 [&_td]:align-top">
         @foreach ([
-          ['Pelanggan', 'Customer', $pemohon->instansi ?: $pemohon->nama],
+          ['Pelanggan', 'Customer', $p->namaPelanggan()],
           ['Alamat', 'Address', $p->alamat ?: ($pemohon->alamat ?: '-')],
           ['Tanggal Penerimaan', 'Receipt date', $bulanPanjang($p->diterima_at ?? $p->created_at)],
           ['Jenis sampel', 'Type of sample', $hal['nama']],
@@ -146,8 +146,8 @@
         <p>{{ $lhu->jabatan()[0] }}</p>
         <p class="text-[10.5px]"><i>{{ $lhu->jabatan()[1] }}</i></p>
         <p class="my-2 text-[9px] font-semibold uppercase tracking-wide text-lamun-700">Disahkan secara elektronik</p>
-        <p class="font-bold underline underline-offset-2">{{ $lhu->validator?->nama }}</p>
-        @if ($lhu->validator?->nip)<p>NIP. {{ $lhu->validator->nip }}</p>@endif
+        <p class="font-bold underline underline-offset-2">{{ $lhu->namaPenanda() }}</p>
+        @if ($lhu->nipPenanda())<p>NIP. {{ $lhu->nipPenanda() }}</p>@endif
       </div>
     </div>
 

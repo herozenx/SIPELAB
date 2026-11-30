@@ -5,7 +5,7 @@
 <div class="flex flex-wrap items-end justify-between gap-3">
   <div>
     <h1>{{ $penyelia ? 'Penyelia' : 'Antrean' }} Lab {{ $u->lab?->nama ?? '—' }}</h1>
-    <p class="mt-1 text-kabut-600">{{ $penyelia ? 'Surat tugas bidang Anda dan pekerjaan analis. ' : '' }}Batas norma terdekat di urutan teratas. Norma Lab {{ $u->lab?->nama }}: {{ $u->lab?->norma_hari }} hari kerja. Anda menginput {{ $hariIni }} hasil parameter hari ini.</p>
+    <p class="mt-1 text-kabut-600">{{ $penyelia ? 'Surat tugas bidang Anda dan pekerjaan analis. ' : '' }}Batas norma terdekat di urutan teratas. Batas tiap sampel mengikuti lama uji parameter terpanjangnya. Anda menginput {{ $hariIni }} hasil parameter hari ini.</p>
   </div>
   <a href="{{ route('riwayat') }}" class="btn-ghost"><x-ikon n="riwayat" class="h-4 w-4" />Riwayat uji</a>
 </div>

@@ -82,7 +82,7 @@
             <a href="{{ route('permohonan.show', $r) }}" class="block px-5 py-3.5 text-tinta no-underline hover:bg-kabut-50 hover:no-underline">
               <span class="flex items-center justify-between gap-2"><span class="kode text-sm">{{ $r->kodeTampil() }}</span><span class="text-xs text-kabut-500" title="{{ tanggal($r->updated_at) }}">{{ $r->updated_at->locale('id')->diffForHumans() }}</span></span>
               <span class="mt-0.5 block text-sm font-semibold">{{ $r->nama_sampel }}</span>
-              <span class="block text-xs text-kabut-500">{{ $r->pemohon?->instansi ?: $r->pemohon?->nama }} · {{ $r->jenis_bayar->label() }}</span>
+              <span class="block text-xs text-kabut-500">{{ $r->namaPelanggan() }} · {{ $r->jenis_bayar->label() }}</span>
               @if ($a['status'] === $S::MenungguBilling && $r->lhpTerbit())<span class="badge-info mt-1.5">Pelunasan setelah LHP</span>@endif
             </a>
           </li>
@@ -100,7 +100,7 @@
     <ul class="divide-y divide-kabut-100">
       @foreach ($lhpSelesai as $r)
         <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-          <span><a href="{{ route('permohonan.show', $r) }}" class="kode text-sm no-underline hover:underline">{{ $r->kodeTampil() }}</a><span class="block text-xs text-kabut-500">{{ $r->pemohon?->instansi ?: $r->pemohon?->nama }} · LHP <span class="num">{{ $r->lhu?->nomor }}</span></span></span>
+          <span><a href="{{ route('permohonan.show', $r) }}" class="kode text-sm no-underline hover:underline">{{ $r->kodeTampil() }}</a><span class="block text-xs text-kabut-500">{{ $r->namaPelanggan() }} · LHP <span class="num">{{ $r->lhu?->nomor }}</span></span></span>
           <a href="{{ route('permohonan.lhu', $r) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm"><x-ikon n="cetak" class="h-4 w-4" />Cetak LHP</a>
         </li>
       @endforeach

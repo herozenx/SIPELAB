@@ -12,6 +12,12 @@
       <div><label for="biaya_admin" class="label">Biaya administrasi (Rp)</label><input id="biaya_admin" name="biaya_admin" type="number" min="0" step="1000" value="{{ old('biaya_admin', $s['biaya_admin']) }}" class="input num" required><p class="hint">Ditambahkan sekali per permohonan.</p></div>
       <div><label for="kota_lhp" class="label">Kota penerbitan LHP</label><input id="kota_lhp" name="kota_lhp" value="{{ old('kota_lhp', $s['kota_lhp']) }}" class="input" required><p class="hint">Dicetak sebelum tanggal, mis. "Sidoarjo, 19 November 2026".</p></div>
     </div>
+    <div>
+      <label for="penanda_lhp" class="label">Penandatangan LHP</label>
+      <textarea id="penanda_lhp" name="penanda_lhp" rows="6" maxlength="2000" class="input num">{{ old('penanda_lhp', $s['penanda_lhp']) }}</textarea>
+      <p class="hint">Satu orang per baris: <span class="num">Nama | NIP</span>. Dipilih oleh Penanggung Jawab saat mengesahkan LHP; nama dan NIP-nya dicetak di LHP.</p>
+      @error('penanda_lhp')<p class="error">{{ $message }}</p>@enderror
+    </div>
     @php $wf = app(\App\Services\Workflow::class); @endphp
     <div><label for="format_nomor_lhp" class="label">Format nomor LHP</label><input id="format_nomor_lhp" name="format_nomor_lhp" value="{{ old('format_nomor_lhp', $s['format_nomor_lhp']) }}" class="input num" required><p class="hint">{urut} = nomor urut agenda per tahun (4 digit), {bulan} = bulan Romawi, {tahun}. Contoh: <span class="num">{{ $wf->formatNomor($s['format_nomor_lhp'], 1, now()) }}</span></p>@error('format_nomor_lhp')<p class="error">{{ $message }}</p>@enderror</div>
     <div><label for="kode_formulir_lhp" class="label">Kode formulir LHP</label><input id="kode_formulir_lhp" name="kode_formulir_lhp" value="{{ old('kode_formulir_lhp', $s['kode_formulir_lhp']) }}" class="input num max-w-xs" required><p class="hint">Dicetak di kaki LHP.</p></div>
@@ -30,9 +36,9 @@
   <div class="border-t border-kabut-200 px-5 py-5 space-y-5">
     <h2>Norma waktu</h2>
     <div>
-      <label for="norma_total_hari" class="label">Target sampel jadi (hari kerja)</label>
+      <label for="norma_total_hari" class="label">Norma cadangan (hari kerja)</label>
       <input id="norma_total_hari" name="norma_total_hari" type="number" min="1" max="60" value="{{ old('norma_total_hari', $s['norma_total_hari']) }}" class="input num max-w-[10rem]" required>
-      <p class="hint">Dihitung sejak sampel masuk lab pertama. Norma per lab diatur di <a href="{{ route('admin.labs') }}">Laboratorium</a>.</p>
+      <p class="hint">Target sampel jadi kini = lama uji parameter terpanjang (diatur per parameter di Parameter &amp; tarif), sejak tanggal pengujian. Angka ini hanya dipakai bila permohonan tidak punya parameter. Norma lab (untuk parameter tanpa lama uji) diatur di <a href="{{ route('admin.labs') }}">Laboratorium</a>.</p>
       @error('norma_total_hari')<p class="error">{{ $message }}</p>@enderror
     </div>
     <div>

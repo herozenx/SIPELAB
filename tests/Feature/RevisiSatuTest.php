@@ -70,7 +70,7 @@ class RevisiSatuTest extends TestCase
         $this->assertNotNull($p->masuk_lab_at);
         $this->assertNotNull($p->target_selesai_at);
         $mikro = TahapLab::query()->where('permohonan_id', $p->id)->whereHas('lab', fn ($q) => $q->where('nama', 'Mikrobiologi'))->firstOrFail();
-        $this->assertSame(3, $mikro->norma_hari);
+        $this->assertSame(4, $mikro->norma_hari); // lama uji E. coli ISO 16649-3 (Pak Zaki, 27 Nov)
         $this->assertTrue($mikro->batas_at->gt($mikro->masuk_at));
 
         // Analis menangani; analis kedua di tim Mikrobiologi ikut menangani.

@@ -114,14 +114,14 @@ class AlurLhpTest extends TestCase
         $lhu = $p->lhu;
         $this->assertSame('0001/LAB/BPPMHKP.SBY.II/KI.310/XI/2026', $lhu->nomor);
         $this->assertSame(StatusIzin::Lulus, $lhu->status_izin);
-        $this->assertSame(4, $lhu->versi_sidik);
+        $this->assertSame(5, $lhu->versi_sidik);
         $this->assertSame(1, $p->no_agenda);
         $this->assertSame(['PARAF', 'PARAF', 'PARAF', 'PARAF_ADM', 'PERIKSA', 'SAH'], Persetujuan::query()->where('permohonan_id', $p->id)->pluck('jenis')->sort()->values()->all());
 
         // LHP: petugas kantor membuka pratinjau (dengan QR); pengguna jasa hanya melihat status selesai (rapat 19 Nov).
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
             ->assertSee($lhu->nomor)->assertSee('SP.M/191126.01')->assertSee('Jl. Rungkut Madya, Surabaya')
-            ->assertSee('Histamin')->assertSee('Pindai untuk cek keaslian')->assertSee('<svg', false)->assertSee('NIP. 198001012005012001');
+            ->assertSee('Histamin')->assertSee('Pindai untuk cek keaslian')->assertSee('<svg', false)->assertSee('Zaki Muhammad W., S.Pi, M.Si')->assertSee('NIP. 19830813 200912 1 001'); // penanda tangan dipilih saat pengesahan
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertOk()
             ->assertSee('LHP selesai')->assertDontSee('LHP (PDF)')->assertSee('ND')->assertDontSee('Pratinjau')->assertDontSee('Analis Kimia');
         $this->as('mikro@lab.local')->get("/permohonan/{$p->id}/lhp")->assertNotFound();
@@ -381,7 +381,7 @@ class AlurLhpTest extends TestCase
         $this->parafAdmin($p);
 
         PermohonanParameter::query()->where('permohonan_id', $p->id)->where('kode', 'H')->update(['hasil' => '150 mg/kg']);
-        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ'])->assertSessionHas('error');
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p3'])->assertSessionHas('error');
         $this->assertSame(Status::MenungguPengesahan, $p->fresh()->status);
 
         PermohonanParameter::query()->where('permohonan_id', $p->id)->where('kode', 'H')->update(['hasil' => 'Negatif']);

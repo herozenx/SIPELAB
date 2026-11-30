@@ -49,7 +49,7 @@
     <tr><td class="l">Kode Billing</td><td>: <b>{{ $p->kode_billing }}</b></td></tr>
     <tr><td class="l">Tgl. Billing</td><td>: {{ $wib($p->billing_at) }}</td></tr>
     <tr><td class="l">Tgl. Kadaluarsa</td><td>: {{ $wib($p->billing_kedaluwarsa_at) }}</td></tr>
-    <tr><td class="l">Nama Perusahaan</td><td>: {{ mb_strtoupper($pemohon->instansi ?: $pemohon->nama) }}</td></tr>
+    <tr><td class="l">Nama Perusahaan</td><td>: {{ mb_strtoupper($p->namaPelanggan()) }}</td></tr>
     <tr><td class="l">Satuan Kerja</td><td>: {{ $S::get('satuan_kerja') }}</td></tr>
     <tr><td class="l">Total Setoran</td><td>: Rp. {{ $rp($p->tagihan) }}</td></tr>
     <tr><td class="l">Terbilang</td><td>: {{ terbilang((int) $p->tagihan) }}</td></tr>

@@ -3,7 +3,7 @@
 @section('content')
 <h1>Laboratorium &amp; norma waktu</h1>
 <p class="mt-1 max-w-prose text-kabut-600">Setiap lab/bidang menguji parameter miliknya. Sampel diuji paralel di semua lab yang parameternya dipilih. Tarif kini diatur per parameter di <a href="{{ route('admin.parameter') }}">Parameter &amp; tarif</a>; kolom tarif lab di bawah hanya untuk data lama.</p>
-<p class="mt-2 max-w-prose text-sm text-kabut-600"><span class="font-semibold">Norma waktu</span> = batas hari kerja tiap lab sejak sampel masuk. Target sampel jadi: {{ \App\Models\Setting::get('norma_total_hari') }} hari kerja sejak masuk lab.</p>
+<p class="mt-2 max-w-prose text-sm text-kabut-600"><span class="font-semibold">Norma waktu</span> = batas hari kerja tiap lab sejak tanggal pengujian. Batas tiap sampel mengikuti lama uji parameter terpanjang di lab itu (diatur di <a href="{{ route('admin.parameter') }}">Parameter &amp; tarif</a>); norma lab di bawah hanya dipakai untuk parameter yang belum punya lama uji.</p>
 
 @php
   // HP: tiap lab jadi kartu 2 kolom dengan label; layar lebar (md+): satu baris seperti tabel.

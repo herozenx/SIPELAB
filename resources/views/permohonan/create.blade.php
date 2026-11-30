@@ -2,8 +2,12 @@
 @section('title', 'Ajukan uji')
 @section('content')
 <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1 text-sm font-semibold no-underline"><x-ikon n="kembali" class="h-4 w-4" />Beranda</a>
-<h1 class="mt-3">Ajukan permohonan uji</h1>
+<h1 class="mt-3">{{ $petugas ? 'Masukkan permohonan' : 'Ajukan permohonan uji' }}</h1>
+@if ($petugas)
+<p class="mt-1 max-w-prose text-kabut-600">Untuk sampel surveilen, monitoring, uji profisiensi, atau pengujian eksternal yang dimasukkan petugas Balai atas nama pelanggan. Setelah disimpan, permohonan lanjut ke verifikasi dan registrasi sampel seperti biasa. Tagihan dibayar di belakang, setelah LHP disahkan.</p>
+@else
 <p class="mt-1 max-w-prose text-kabut-600">Setelah dikirim, bawa sampel fisik ke loket penerimaan Balai. Kode billing SIMPONI diterbitkan setelah sampel diregistrasi.</p>
+@endif
 
 <form method="post" action="{{ route('permohonan.store') }}" enctype="multipart/form-data" class="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]" novalidate data-guard>
   @csrf
@@ -12,14 +16,34 @@
       <div class="panel-head"><h2>Data permohonan</h2></div>
       <div class="panel-body grid gap-5">
         <fieldset>
-          <legend class="label">Tujuan permohonan</legend>
-          <div class="grid gap-2 sm:grid-cols-3">
-            @foreach (\App\Enums\JenisBayar::pilihanPengguna() as $jb)
-              <label class="choice"><input type="radio" name="jenis_layanan" value="{{ $jb->value }}" @checked(old('jenis_layanan', 'MANDIRI') === $jb->value)><span><span class="block font-semibold">{{ $jb->label() }}</span><span class="text-xs text-kabut-500">{{ $jb->penjelasan() }}</span></span></label>
+          <legend class="label">{{ $petugas ? 'Jenis layanan' : 'Tujuan permohonan' }}</legend>
+          <div class="grid gap-2 {{ $petugas ? 'sm:grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-3' }}">
+            @foreach ($petugas ? \App\Enums\JenisBayar::pilihanPetugas() : \App\Enums\JenisBayar::pilihanPengguna() as $jb)
+              <label class="choice"><input type="radio" name="jenis_layanan" value="{{ $jb->value }}" @checked(old('jenis_layanan', $petugas ? 'SURVEILEN' : 'MANDIRI') === $jb->value)><span><span class="block font-semibold">{{ $jb->label() }}</span><span class="text-xs text-kabut-500">{{ $jb->penjelasan() }}</span></span></label>
             @endforeach
           </div>
           @error('jenis_layanan')<p class="error">{{ $message }}</p>@enderror
         </fieldset>
+        @if ($petugas)
+        <fieldset class="grid gap-3 sm:grid-cols-2">
+          <legend class="label">Pelanggan (dicetak di LHP)</legend>
+          <div class="sm:col-span-2">
+            <label for="pelanggan" class="label">Nama UPI/perusahaan/instansi</label>
+            <input id="pelanggan" name="pelanggan" value="{{ old('pelanggan') }}" class="input" required maxlength="150" placeholder="mis. PT Samudra Jaya" @error('pelanggan') aria-invalid="true" @enderror>
+            @error('pelanggan')<p class="error">{{ $message }}</p>@enderror
+          </div>
+          <div>
+            <label for="alamat" class="label">Alamat</label>
+            <input id="alamat" name="alamat" value="{{ old('alamat') }}" class="input" required maxlength="300" @error('alamat') aria-invalid="true" @enderror>
+            @error('alamat')<p class="error">{{ $message }}</p>@enderror
+          </div>
+          <div>
+            <label for="pelanggan_telepon" class="label">Telepon <span class="font-normal text-kabut-500">(opsional)</span></label>
+            <input id="pelanggan_telepon" name="pelanggan_telepon" value="{{ old('pelanggan_telepon') }}" class="input num" inputmode="tel" maxlength="30" @error('pelanggan_telepon') aria-invalid="true" @enderror>
+            @error('pelanggan_telepon')<p class="error">{{ $message }}</p>@enderror
+          </div>
+        </fieldset>
+        @else
         <div class="rounded-lg bg-kabut-50 px-4 py-3 text-sm">
           <p class="text-xs text-kabut-500">Pemohon (dicetak di LHP)</p>
           <p class="mt-0.5 font-semibold">{{ $pemohon->instansi ?: $pemohon->nama }}</p>
@@ -32,6 +56,7 @@
           @endif
           @error('alamat')<p class="error">{{ $message }}</p>@enderror
         </div>
+        @endif
       </div>
     </div>
 
@@ -53,6 +78,7 @@
     </div>
     <div class="panel">
       <div class="panel-body grid gap-5">
+        @unless ($petugas)
         <fieldset>
           <legend class="label">Pemohon menyetujui</legend>
           <div class="grid gap-2 sm:grid-cols-3">
@@ -62,8 +88,9 @@
           </div>
           @error('setuju')<p class="error">{{ $message }}</p>@enderror
           @error('setuju.*')<p class="error">{{ $message }}</p>@enderror
-          <p class="hint">Metode tiap parameter tercantum di daftar di atas; biaya mengikuti tarif PNBP; waktu sampel jadi {{ \App\Models\Setting::get('norma_total_hari') }} hari kerja sejak masuk lab.</p>
+          <p class="hint">Metode tiap parameter tercantum di daftar di atas; biaya mengikuti tarif PNBP; waktu pengujian mengikuti lama uji tiap parameter (tercantum di daftar), dihitung sejak tanggal pengujian.</p>
         </fieldset>
+        @endunless
         <div>
           <label for="keterangan" class="label">Keterangan <span class="font-normal text-kabut-500">(opsional)</span></label>
           <textarea id="keterangan" name="keterangan" rows="3" maxlength="1000" class="input" placeholder="Kondisi sampel, titik uji, permintaan khusus, dan sebagainya">{{ old('keterangan') }}</textarea>
@@ -91,7 +118,7 @@
         <p class="mt-2 text-xs text-kabut-500">Angka final mengikuti billing SIMPONI resmi yang diterbitkan Operator Bendahara.</p>
       </div>
     </div>
-    <button class="btn-primary mt-4 w-full py-3">Kirim permohonan</button>
+    <button class="btn-primary mt-4 w-full py-3">{{ $petugas ? 'Simpan permohonan' : 'Kirim permohonan' }}</button>
   </aside>
 </form>
 @endsection

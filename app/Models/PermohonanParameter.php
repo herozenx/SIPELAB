@@ -15,7 +15,7 @@ class PermohonanParameter extends Model
     protected function casts(): array
     {
         return [
-            'jumlah' => 'integer', 'tarif' => 'integer', 'akreditasi' => 'boolean',
+            'jumlah' => 'integer', 'tarif' => 'integer', 'lama_uji_hari' => 'integer', 'akreditasi' => 'boolean',
             'memenuhi' => 'boolean', 'diinput_at' => 'datetime', 'lembar_kerja' => 'array',
         ];
     }

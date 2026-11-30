@@ -38,9 +38,9 @@
 
   <table class="data" style="margin-top:12px">
     @foreach ([
-      ['Pelanggan', $pemohon->instansi ?: $pemohon->nama],
+      ['Pelanggan', $p->namaPelanggan()],
       ['Alamat', $p->alamat ?: ($pemohon->alamat ?: '-')],
-      ['Penanggung jawab', $pemohon->nama.($pemohon->telepon ? ' ('.$pemohon->telepon.')' : '')],
+      ['Penanggung jawab', $p->diinputPetugas() ? ($p->pelanggan_telepon ? 'Telp. '.$p->pelanggan_telepon : '-') : $pemohon->nama.($pemohon->telepon ? ' ('.$pemohon->telepon.')' : '')],
       ['Jenis sampel', $p->produk->isNotEmpty()
           ? $p->produk->map(fn ($x) => ($p->produk->count() > 1 && $x->kode ? $x->kode.' ' : '').$x->nama.($x->komoditas ? ' ('.$x->komoditas.')' : '').' – '.$x->jumlah.' sampel'.($x->berat ? ', '.$x->berat : ''))->join('; ')
           : $p->nama_sampel.' ('.$p->jenis_komoditas.')'],
@@ -68,7 +68,7 @@
 
   <table style="width:100%;margin-top:22px">
     <tr>
-      <td class="tengah" style="width:50%">Pemohon,<div style="height:18mm"></div>( {{ $pemohon->nama }} )</td>
+      <td class="tengah" style="width:50%">Pemohon,<div style="height:18mm"></div>( {{ $p->diinputPetugas() ? str_repeat('.', 30) : $pemohon->nama }} )</td>
       <td class="tengah">Petugas Penerima Contoh Uji,<div style="height:18mm"></div>( {{ $p->penerima?->nama ?? '……………………' }} )</td>
     </tr>
   </table>

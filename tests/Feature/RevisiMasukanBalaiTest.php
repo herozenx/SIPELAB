@@ -218,7 +218,7 @@ class RevisiMasukanBalaiTest extends TestCase
 
         // Jabatan penanda tangan wajib dipilih dan tercetak di LHP.
         $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan")->assertSessionHasErrors('jabatan');
-        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'KEPALA'])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'KEPALA', 'penanda' => 'p1'])->assertSessionHasNoErrors()->assertSessionHas('success');
         $this->assertSame('KEPALA', $p->fresh()->lhu->jabatan_penanda);
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
             ->assertSee('Kepala UPT')->assertDontSee('Kepala UPT/Penanggung jawab')->assertSee('Paraf:')->assertSee('Admin Lab');

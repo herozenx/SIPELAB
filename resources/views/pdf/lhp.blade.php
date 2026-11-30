@@ -55,7 +55,7 @@
   <p style="margin:6px 0 2px">Menyatakan bahwa :<br><i>This is certify that</i></p>
   <table class="data">
     @foreach ([
-      ['Pelanggan', 'Customer', $pemohon->instansi ?: $pemohon->nama],
+      ['Pelanggan', 'Customer', $p->namaPelanggan()],
       ['Alamat', 'Address', $p->alamat ?: ($pemohon->alamat ?: '-')],
       ['Tanggal Penerimaan', 'Receipt date', $tgl($p->diterima_at ?? $p->created_at)],
       ['Jenis sampel', 'Type of sample', $hal['nama']],
@@ -142,8 +142,8 @@
         {{ $lhu->jabatan()[0] }}<br>
         <i>{{ $lhu->jabatan()[1] }}</i><br>
         <div style="height:10mm;padding-top:3mm;font-size:6.5pt;color:#2f6b3a">DISAHKAN SECARA ELEKTRONIK</div>
-        <b style="text-decoration:underline">{{ $lhu->validator?->nama }}</b><br>
-        @if ($lhu->validator?->nip)NIP. {{ $lhu->validator->nip }}@endif
+        <b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b><br>
+        @if ($lhu->nipPenanda())NIP. {{ $lhu->nipPenanda() }}@endif
       </td>
     </tr>
   </table>

@@ -187,6 +187,7 @@ class Workflow
                         'kode' => $m->kode, 'nama' => $m->nama, 'bidang' => $m->bidang, 'metode' => $m->metode,
                         'persyaratan' => $m->persyaratan, 'satuan' => $m->satuan, 'akreditasi' => $m->akreditasi,
                         'jumlah' => max(1, min(500, (int) $jumlah)), 'tarif' => $m->tarif, 'keterangan' => $m->keterangan,
+                        'lama_uji_hari' => $m->lama_uji_hari,
                     ]);
                 }
             }
@@ -194,11 +195,13 @@ class Workflow
                 throw new WorkflowException('Pilih minimal satu parameter uji.');
             }
             $this->kodeProduk($p, (string) $p->kode_sampel);
-            if (! empty($data['alamat']) && ! $u->alamat) {
+            if (! empty($data['alamat']) && ! $u->alamat && $u->role === Role::PenggunaJasa) {
                 $u->forceFill(['alamat' => $data['alamat']])->save();
             }
             $this->simpanBerkas($files, $p, Dokumen::PENDUKUNG, $u);
-            $this->catat($p, Status::Diajukan, "Permohonan {$p->kode_sampel} diajukan secara online ({$jenis->label()}). Pemohon menyetujui metode, biaya, dan waktu pengujian", $u);
+            $this->catat($p, Status::Diajukan, $p->diinputPetugas()
+                ? "Permohonan {$p->kode_sampel} ({$jenis->label()}) dimasukkan {$u->role->label()} {$u->nama} atas nama {$p->pelanggan}"
+                : "Permohonan {$p->kode_sampel} diajukan secara online ({$jenis->label()}). Pemohon menyetujui metode, biaya, dan waktu pengujian", $u);
 
             return $p;
         });
@@ -486,18 +489,34 @@ class Workflow
         return strtr($format, $tambahan + ['{urut}' => sprintf('%04d', $urut), '{bulan}' => $romawi, '{tahun}' => $tgl->format('Y')]);
     }
 
+    /**
+     * Norma (hari kerja) sebuah permohonan: lama uji parameter terpanjang (Pak Zaki 27 Nov), per lab bila $labId
+     * diisi. Parameter tanpa lama uji memakai norma lab-nya; tanpa parameter sama sekali memakai $cadangan.
+     */
+    public function normaHari(Permohonan $p, ?int $labId, int $cadangan): int
+    {
+        $hari = PermohonanParameter::query()->where('permohonan_id', $p->id)
+            ->when($labId, fn ($q) => $q->where('lab_id', $labId))
+            ->with('lab:id,norma_hari')->get(['lab_id', 'lama_uji_hari'])
+            ->map(fn ($x) => $x->lama_uji_hari ?? $x->lab?->norma_hari ?? $cadangan);
+
+        return (int) ($hari->max() ?? $cadangan);
+    }
+
     /** Catat sampel masuk sebuah lab beserta batas norma waktunya (dibuka ulang bila sudah ada). */
     public function masukLab(Permohonan $p, Lab $lab): TahapLab
     {
         $now = now();
+        $norma = $this->normaHari($p, $lab->id, $lab->norma_hari);
         $tahap = TahapLab::query()->updateOrCreate(['permohonan_id' => $p->id, 'lab_id' => $lab->id], [
-            'norma_hari' => $lab->norma_hari, 'masuk_at' => $now,
-            'batas_at' => HariKerja::batas($now, $lab->norma_hari), 'selesai_at' => null,
+            'norma_hari' => $norma, 'masuk_at' => $now,
+            'batas_at' => HariKerja::batas($now, $norma), 'selesai_at' => null,
         ]);
         if (! $p->masuk_lab_at) {
+            // Semua lab mulai menguji bersamaan, jadi target sampel jadi = lama uji parameter terpanjang.
             Permohonan::query()->whereKey($p->id)->update([
                 'masuk_lab_at' => $now,
-                'target_selesai_at' => HariKerja::batas($now, (int) Setting::get('norma_total_hari')),
+                'target_selesai_at' => HariKerja::batas($now, $this->normaHari($p, null, (int) Setting::get('norma_total_hari'))),
             ]);
             $p->masuk_lab_at = $now;
         }
@@ -735,7 +754,8 @@ class Workflow
      * Penanggung Jawab mengesahkan: LHP bernomor (urut agenda per tahun), kode verifikasi + QR.
      * Mandiri => selesai. Lainnya => menunggu billing (bayar di belakang).
      */
-    public function sahkan(Permohonan $p, User $pj, ?string $jabatan = null): Lhu
+    /** @param array{nama:string, nip:string}|null $penanda penandatangan LHP yang dipilih (Lhu::pilihanPenanda) */
+    public function sahkan(Permohonan $p, User $pj, ?string $jabatan = null, ?array $penanda = null): Lhu
     {
         if ($pj->role !== Role::PenanggungJawab) {
             throw new WorkflowException('Hanya Penanggung Jawab Laboratorium yang dapat mengesahkan LHP.');
@@ -744,7 +764,7 @@ class Workflow
             throw new WorkflowException('Jabatan penanda tangan tidak dikenal.');
         }
 
-        return $this->tx(function () use ($p, $pj, $jabatan) {
+        return $this->tx(function () use ($p, $pj, $jabatan, $penanda) {
             $this->kunci($p);
             $this->pastikanStatus($p, Status::MenungguPengesahan);
             $sidik = $this->sidikHasil($p);
@@ -771,10 +791,11 @@ class Workflow
             $memenuhi = PermohonanParameter::query()->where('permohonan_id', $p->id)->where('memenuhi', false)->doesntExist();
             $lhu = Lhu::query()->firstOrNew(['permohonan_id' => $p->id]);
             $lhu->fill([
-                'nomor' => $nomor, 'tahun' => $tahun, 'nomor_urut' => $urut, 'versi_sidik' => 4,
+                'nomor' => $nomor, 'tahun' => $tahun, 'nomor_urut' => $urut, 'versi_sidik' => 5,
                 'status_izin' => $memenuhi ? StatusIzin::Lulus : StatusIzin::TidakLulus,
                 'kode_verifikasi' => strtoupper(bin2hex(random_bytes(6))), 'validated_by' => $pj->id, 'validated_at' => now(),
                 'jabatan_penanda' => $jabatan,
+                'penanda_nama' => $penanda['nama'] ?? null, 'penanda_nip' => ($penanda['nip'] ?? '') !== '' ? $penanda['nip'] : null,
             ]);
             $lhu->setRelation('permohonan', $p);
             [$hash, $sig] = $this->sidik($p, $lhu);
@@ -918,6 +939,12 @@ class Workflow
                 $isi['produk'] = PermohonanProduk::query()->where('permohonan_id', $p->id)->orderBy('urut')->get()
                     ->map(fn ($x) => [$x->id, $x->kode, $x->nama, $x->jumlah,
                         PermohonanParameter::query()->where('produk_id', $x->id)->orderBy('id')->pluck('id')->all()])->all();
+            }
+            if ((int) $lhu->versi_sidik >= 5) {
+                // Penandatangan dipilih saat pengesahan (27 Nov): nama, NIP, dan pelanggan yang dicetak ikut disidik.
+                $isi['v'] = 5;
+                $isi['penanda'] = [$lhu->penanda_nama, $lhu->penanda_nip, $lhu->jabatan_penanda];
+                $isi['pelanggan'] = $p->namaPelanggan();
             }
             $isi = json_encode($isi, JSON_UNESCAPED_UNICODE);
         }

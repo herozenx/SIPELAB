@@ -24,6 +24,13 @@ class Setting extends Model
         'nama_kepala_lab' => 'Ricat Pahlefi Hidayat, S.St.Pi., M.Si',
         'nip_kepala_lab' => '19780424 200502 1 001',
         'kota_lhp' => 'Surabaya',
+        // Penandatangan LHP (Pak Zaki, 27 Nov; nama & NIP dari KEP.80 Struktur SMMI 2026). Satu orang per baris: Nama | NIP.
+        'penanda_lhp' => "R Rudi Barmara, S.Pi, M.P. | 19690414 199203 1 005\n"
+            ."Dyah Setyawati, S.Pi, M.P | 19780207 200212 2 001\n"
+            ."Zaki Muhammad W., S.Pi, M.Si | 19830813 200912 1 001\n"
+            ."Laminem, S.Pi, M.P | 19701206 199203 2 002\n"
+            ."Nanang Kurniawan | 19820303 200912 1 001\n"
+            .'Wiryadi, A.Md | 19730107 200312 1 002',
         // Bukti Tagihan PNBP
         'satuan_kerja' => 'Balai PPMHKP Surabaya II',
         'kode_formulir_lhp' => 'FL/OK/LP/SUB II/8.6.d',

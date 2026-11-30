@@ -60,7 +60,7 @@
   ];
   $n = count($bab);
   $faq = [
-    ['Berapa lama sampai LHP selesai?', "Target pemeriksaan ditampilkan di permohonan. Batas norma total saat ini adalah {$normaTotal} hari kerja."],
+    ['Berapa lama sampai LHP selesai?', "Target pemeriksaan ditampilkan di permohonan. Lama uji mengikuti parameter terpanjang yang Anda pilih, dihitung sejak tanggal pengujian (lihat tabel norma waktu)."],
     ['Mengapa hasil uji belum tampil?', 'Hasil uji ditampilkan setelah pengujian dan penyusunan LHP disahkan.'],
     ['Jenis berkas yang bisa diunggah?', 'PDF, JPG, atau PNG, maksimal 5 MB untuk setiap berkas.'],
     ['Lupa kata sandi?', 'Hubungi petugas Balai untuk mereset kata sandi, lalu gantikan kata sandi saat masuk kembali.'],
@@ -150,7 +150,10 @@
                 <div class="overflow-hidden rounded-xl ring-1 ring-kabut-200">
                   <table class="tabel">
                     <tbody>
-                      <tr><td class="font-semibold">Norma waktu sampel jadi</td><td class="num text-right font-semibold">{{ $normaTotal }} hari kerja</td></tr>
+                      <tr><td class="font-semibold" colspan="2">Lama pengujian maksimal per parameter, sejak tanggal pengujian (bukan tanggal penerimaan sampel)</td></tr>
+                      @foreach ($lamaUji as $x)
+                        <tr><td>{{ $x->nama }} <span class="text-xs text-kabut-500">{{ $x->metode }}</span></td><td class="num whitespace-nowrap text-right">{{ $x->lama_uji_hari ?? $x->lab?->norma_hari }} hari kerja</td></tr>
+                      @endforeach
                       <tr><td class="text-kabut-500">Biaya administrasi per permohonan</td><td class="num text-right text-kabut-500">{{ rupiah($biayaAdmin) }}</td></tr>
                     </tbody>
                   </table>

@@ -186,7 +186,9 @@
 }
 
 /* Lembar Agenda Pemeriksaan mikrobiologi (L/OK/SUB II/8.6c) di form input hasil. */
-.am-wrap { overflow-x: auto; border: 1px solid #d5dde3; border-radius: 0.5rem; padding: 0.5rem; background: #fff; }
+/* Bawaan browser: fieldset min-width = min-content, sehingga tabel lebar mendorong fieldset keluar panel. */
+fieldset { min-width: 0; }
+.am-wrap { max-width: 100%; overflow-x: auto; border: 1px solid #d5dde3; border-radius: 0.5rem; padding: 0.5rem; background: #fff; }
 .am-judul { text-align: center; font-size: 0.8rem; line-height: 1.25; margin-bottom: 0.4rem; }
 table.am { border-collapse: collapse; font-size: 0.7rem; min-width: 100%; }
 table.am th, table.am td { border: 1px solid #44525c; padding: 1px 2px; vertical-align: middle; }

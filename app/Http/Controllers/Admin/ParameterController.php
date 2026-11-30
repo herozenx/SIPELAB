@@ -40,6 +40,7 @@ class ParameterController extends Controller
             'satuan' => ['nullable', 'string', 'max:30'],
             'keterangan' => ['nullable', 'string', 'max:300'],
             'tarif' => ['required', 'integer', 'min:0', 'max:100000000'],
+            'lama_uji_hari' => ['nullable', 'integer', 'min:1', 'max:60'],
             'urutan' => ['required', 'integer', 'min:0', 'max:999'],
             'akreditasi' => ['boolean'],
             'aktif' => ['boolean'],
