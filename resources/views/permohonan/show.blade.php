@@ -347,9 +347,9 @@
             </ul>
             @if ($pilihanPenanda)
               <div>
-                <label for="penanda" class="label">Penanda tangan <span class="font-normal text-kabut-500">({{ \App\Models\Setting::get('jabatan_kepala_lab') }})</span></label>
+                <label for="penanda" class="label">Penanda tangan</label>
                 <select id="penanda" name="penanda" class="input max-w-md" required>
-                  @foreach ($pilihanPenanda as $kode => $pt)<option value="{{ $kode }}" @selected(old('penanda') === $kode)>{{ $pt['nama'] }}{{ $pt['nip'] ? ' · NIP '.$pt['nip'] : '' }}</option>@endforeach
+                  @foreach ($pilihanPenanda as $kode => $pt)<option value="{{ $kode }}" @selected(old('penanda') === $kode)>{{ $pt['nama'] }}</option>@endforeach
                 </select>
                 @error('penanda')<p class="error">{{ $message }}</p>@enderror
               </div>
@@ -605,7 +605,7 @@
                 <label for="penanda-lhp" class="label">Nama penanda tangan</label>
                 <select id="penanda-lhp" name="penanda" class="input" required>
                   <option value="">Pilih penanda tangan</option>
-                  @foreach ($penandaLhp as $k => $x)<option value="{{ $k }}" @selected(old('penanda') === $k)>{{ $x['nama'] }}{{ $x['nip'] ? ' · NIP '.$x['nip'] : '' }}</option>@endforeach
+                  @foreach ($penandaLhp as $k => $x)<option value="{{ $k }}" @selected(old('penanda') === $k)>{{ $x['nama'] }}</option>@endforeach
                 </select>
                 <p class="hint">Daftar penandatangan LHP diatur di Pengaturan.</p>
                 @error('penanda')<p class="error">{{ $message }}</p>@enderror

@@ -240,7 +240,7 @@ class RevisiMasukanBalaiTest extends TestCase
         $this->verifikasi($p);
         $this->bayarLunas($p);
         $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()
-            ->assertSee('Kepala/Penanggung Jawab Laboratorium Pengujian')->assertSee('Ricat Pahlefi Hidayat')->assertSee('Dr. Contoh Penanggung');
+            ->assertDontSee('(Kepala/Penanggung Jawab Laboratorium Pengujian)')->assertSee('Ricat Pahlefi Hidayat')->assertSee('Dr. Contoh Penanggung');
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 'xx'])->assertSessionHasErrors('penanda');
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 'u'.$pj2->id])->assertSessionHas('success');
         $st = \App\Models\SuratTugas::query()->where('permohonan_id', $p->id)->first();
