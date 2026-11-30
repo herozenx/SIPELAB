@@ -85,6 +85,8 @@ class RevisiTigaPuluhNovTest extends TestCase
         $this->assertSame('PT Samudra Jaya', $p->namaPelanggan());
         $this->assertStringStartsWith('SP.S/', $p->kode_sampel);
         $this->assertSame(Status::Diajukan, $p->status);
+        $this->assertNull($p->pemohon_setuju_at);
+        $this->as('administrasi@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertDontSee('Pemohon menyetujui');
         $this->assertNull(User::query()->where('email', 'administrasi@lab.local')->value('alamat')); // alamat akun petugas tidak diubah
         $this->as('operator@lab.local')->get('/permohonan?cari=Samudra')->assertOk()->assertSee($p->kode_sampel);
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertNotFound();

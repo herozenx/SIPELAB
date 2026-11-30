@@ -220,6 +220,7 @@ class PermohonanController extends Controller
             'alamat' => trim($data['alamat']),
             'keterangan' => isset($data['keterangan']) ? trim($data['keterangan']) : null,
             'tujuan' => $jenis->tujuan(),
+            'pemohon_setuju_at' => null, // dimasukkan petugas: tidak ada persetujuan pemohon di form ini
         ];
 
         $p = $this->wf->ajukan($request->user(), $isi, $produk, $request->file('dokumen', []), $jenis);
