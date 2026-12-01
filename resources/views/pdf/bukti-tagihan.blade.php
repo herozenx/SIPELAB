@@ -31,16 +31,7 @@
 </style>
 </head>
 <body>
-  <table>
-    <tr>
-      <td style="width:22mm"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:20mm;height:18.2mm"></td>
-      <td style="vertical-align:middle;font-weight:bold;font-size:8.5pt;line-height:1.25">
-        KEMENTERIAN KELAUTAN DAN PERIKANAN<br>
-        BADAN PENGENDALIAN DAN PENGAWASAN MUTU<br>
-        HASIL KELAUTAN DAN PERIKANAN
-      </td>
-    </tr>
-  </table>
+  @include('pdf._kop')
 
   <div class="judul">BUKTI TAGIHAN<br>PENERIMAAN NEGARA BUKAN PAJAK (PNBP)</div>
 

@@ -34,19 +34,7 @@
 @foreach ($halaman as $hal)
   @php $perBidang = $hal['parameter']->groupBy('bidang'); @endphp
   <div @if (! $loop->last) style="page-break-after:always" @endif>
-  <table class="kop">
-    <tr>
-      <td style="width:24mm"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:19mm;height:17.3mm"></td>
-      <td class="tengah">
-        {{-- Sesuai "KOP ORI 2026" dari Balai. --}}
-        <div style="font-size:9.5pt;font-weight:bold">KEMENTERIAN KELAUTAN DAN PERIKANAN</div>
-        <div style="font-size:8pt;font-weight:bold">BADAN PENGENDALIAN DAN PENGAWASAN MUTU HASIL KELAUTAN DAN PERIKANAN</div>
-        <div style="font-size:8pt;font-weight:bold">BALAI PENGENDALIAN DAN PENGAWASAN MUTU HASIL KELAUTAN DAN PERIKANAN SURABAYA II</div>
-        <div style="font-size:6.6pt;line-height:1.15">KANTOR : PASAR INDUK MODERN AGROBISNIS "PUSPA AGRO"<br>JALAN SAWUNGGALING NO. 177 - 183, DS. JEMUNDO, KEC. TAMAN - SIDOARJO<br>TELEPON (031) 7873151 FAKSIMILE (031) 7873148<br>LAMAN www.kkp.go.id SUREL bppmhkpsurabaya2@kkp.go.id; lab.bkiperak@gmail.com</div>
-      </td>
-      <td style="width:24mm"></td>
-    </tr>
-  </table>
+  @include('pdf._kop')
 
   <h1>Hasil Uji</h1>
   <div class="tengah"><i>Test Result</i></div>

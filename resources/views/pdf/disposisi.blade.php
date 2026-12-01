@@ -36,17 +36,9 @@
 </style>
 </head>
 <body>
-  <table style="width:100%">
-    <tr>
-      <td style="width:30mm"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:18mm;height:16.4mm"></td>
-      <td class="c" style="vertical-align:middle">
-        <div style="font-size:9pt;font-weight:bold">LABORATORIUM PENGUJI</div>
-        <div style="font-size:8pt">BALAI PENGENDALIAN DAN PENGAWASAN MUTU HASIL<br>KELAUTAN DAN PERIKANAN SURABAYA II</div>
-        <div style="font-size:11pt;font-weight:bold;margin-top:8px">LEMBAR DISPOSISI</div>
-      </td>
-      <td style="width:30mm;text-align:center;font-size:5.5pt;vertical-align:middle"><img src="{{ \App\Support\Pdf::logo('kan') }}" style="width:25mm;height:10.2mm"><br>Laboratorium Penguji<br>LP-573-IDN</td>
-    </tr>
-  </table>
+  @include('pdf._kop')
+
+  <div class="c" style="font-size:11pt;font-weight:bold;margin-top:8px">LEMBAR DISPOSISI</div>
 
   <p style="margin:6px 0"><b>Tanggal :</b> &nbsp; {{ $tanggal->locale('id')->translatedFormat('j F Y') }}<br><i class="kecil">Date</i></p>
 

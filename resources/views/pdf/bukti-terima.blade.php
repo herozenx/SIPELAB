@@ -21,17 +21,7 @@
 </style>
 </head>
 <body>
-  <table class="kop">
-    <tr>
-      <td style="width:22mm"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:18mm;height:16.4mm"></td>
-      <td class="tengah">
-        <div style="font-weight:bold">KEMENTERIAN KELAUTAN DAN PERIKANAN</div>
-        <div style="font-size:10.5pt;font-weight:bold;text-transform:uppercase">{{ $S::get('nama_instansi') }}</div>
-        <div style="font-size:7.5pt">{{ $S::get('alamat_instansi') }}</div>
-      </td>
-      <td style="width:22mm;text-align:center;font-size:5pt;line-height:1.1"><img src="{{ \App\Support\Pdf::logo('kan') }}" style="width:21mm;height:8.6mm"><br>Laboratorium Penguji<br>LP-573-IDN</td>
-    </tr>
-  </table>
+  @include('pdf._kop')
 
   <h1>Bukti Terima Sampel</h1>
   <div class="tengah"><b>Kode sampel: {{ $p->kode_sampel }}</b>@if ($p->no_agenda) &nbsp;·&nbsp; No. agenda: <b>{{ $p->no_agenda }}</b>@endif</div>

@@ -3,7 +3,13 @@
   $S = \App\Models\Setting::class;
   $tgl = $surat->first()->created_at->copy()->setTimezone(config('app.timezone'))->locale('id')->translatedFormat('j F Y');
   $dipilih = $surat->pluck('lab_id');
-  $centang = fn (bool $ya) => '<span style="display:inline-block;width:10px;height:10px;border:1px solid #111;text-align:center;line-height:10px;font-size:9px">'.($ya ? '✓' : '&nbsp;').'</span>';
+  // Kotak centang digambar sebagai SVG supaya centangnya besar dan pas di tengah kotak.
+  $centang = fn (bool $ya) => '<img src="'.\App\Support\Pdf::svg(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">'
+      .'<rect x="2" y="2" width="36" height="36" fill="#fff" stroke="#111" stroke-width="3"/>'
+      .($ya ? '<path d="M9 21 L17 29 L31 11" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : '')
+      .'</svg>'
+  ).'" style="width:4.2mm;height:4.2mm;vertical-align:middle">';
 @endphp
 <!doctype html>
 <html lang="id">
@@ -21,16 +27,7 @@
 </style>
 </head>
 <body>
-  <table style="width:100%">
-    <tr>
-      <td style="width:26mm"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:21mm;height:19.1mm"></td>
-      <td class="tengah" style="vertical-align:middle">
-        <div style="font-size:12pt;font-weight:bold">LABORATORIUM PENGUJI</div>
-        <div style="font-size:9.5pt">UPT BADAN PENGENDALIAN DAN PENGAWASAN<br>MUTU HASIL KELAUTAN DAN PERIKANAN<br>SURABAYA II</div>
-      </td>
-      <td style="width:26mm;text-align:center;font-size:5.5pt;line-height:1.1;vertical-align:middle"><img src="{{ \App\Support\Pdf::logo('kan') }}" style="width:25mm;height:10.2mm"><br>Laboratorium Penguji<br>LP-573-IDN</td>
-    </tr>
-  </table>
+  @include('pdf._kop')
 
   <p class="tengah" style="margin:16px 0 18px;font-weight:bold;font-size:10.5pt">SURAT TUGAS PENGUJIAN</p>
 
@@ -54,9 +51,12 @@
         @foreach ($labs as $lab)
           @php $daftar = $parameter->where('lab_id', $lab->id); @endphp
           <div style="margin-bottom:6px">
-            {!! $centang($dipilih->contains($lab->id)) !!} &nbsp;<b>{{ $lab->nama }}</b>
+            <table style="border-collapse:collapse"><tr>
+              <td style="width:6mm;padding:0;vertical-align:middle">{!! $centang($dipilih->contains($lab->id)) !!}</td>
+              <td style="padding:0;vertical-align:middle"><b>{{ $lab->nama }}</b></td>
+            </tr></table>
             @if ($daftar->isNotEmpty())
-              <div class="kecil" style="margin:2px 0 0 18px">{{ $daftar->map(fn ($x) => $x->nama.' ('.$x->metode.') ×'.$x->jumlah)->join('; ') }}</div>
+              <div class="kecil" style="margin:2px 0 0 6mm">{{ $daftar->map(fn ($x) => $x->nama.' ('.$x->metode.') ×'.$x->jumlah)->join('; ') }}</div>
             @endif
           </div>
         @endforeach
