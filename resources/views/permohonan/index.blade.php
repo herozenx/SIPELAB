@@ -8,6 +8,7 @@
     <p class="mt-1 text-kabut-600">{{ $rows->total() }} permohonan{{ $status ? ' berstatus "'.($staff || $lab ? $status->label() : $status->labelPengguna()).'"' : '' }}{{ $cari !== '' ? ' cocok dengan "'.$cari.'"' : '' }}.</p>
   </div>
   @unless ($staff || $lab)<a href="{{ route('permohonan.create') }}" class="btn-primary"><x-ikon n="tambah" class="h-4 w-4" />Ajukan uji baru</a>@endunless
+  @if ($staff)@can('create', \App\Models\Permohonan::class)<a href="{{ route('permohonan.create') }}" class="btn-primary"><x-ikon n="tambah" class="h-4 w-4" />Masukkan permohonan</a>@endcan @endif
 </div>
 
 <form method="get" class="mt-6 flex flex-col gap-3 sm:flex-row" role="search">

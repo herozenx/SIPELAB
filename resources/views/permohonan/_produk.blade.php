@@ -45,7 +45,7 @@
               <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
                 <label class="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
                   <input type="checkbox" name="produk[{{ $i }}][parameter][]" value="{{ $x->id }}" data-param data-tarif="{{ $x->tarif }}" class="mt-1 h-4 w-4 shrink-0 accent-laut-600" @checked($dipilih->contains($x->id))>
-                  <span class="min-w-0"><span class="block text-sm font-semibold">{{ $x->nama }}@unless($x->akreditasi)<span class="text-kabut-500" title="Belum terakreditasi"> *</span>@endunless</span><span class="block text-xs text-kabut-500">{{ $x->kode }} · {{ $x->metode }}</span></span>
+                  <span class="min-w-0"><span class="block text-sm font-semibold">{{ $x->nama }}@unless($x->akreditasi)<span class="text-kabut-500" title="Belum terakreditasi"> *</span>@endunless</span><span class="block text-xs text-kabut-500">{{ $x->kode }} · {{ $x->metode }}{{ $x->lama_uji_hari ? ' · '.$x->lama_uji_hari.' hari kerja' : '' }}</span></span>
                 </label>
                 <span class="num w-24 text-right text-xs text-kabut-500">{{ $x->tarif ? rupiah($x->tarif).'/uji' : 'Tarif menyusul' }}</span>
                 <label class="sr-only" for="{{ $id }}-uji-{{ $x->id }}">Jumlah pengujian {{ $x->nama }}</label>

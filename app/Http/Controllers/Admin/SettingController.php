@@ -29,6 +29,7 @@ class SettingController extends Controller
             'nama_kepala_lab' => ['nullable', 'string', 'max:100'],
             'nip_kepala_lab' => ['nullable', 'regex:/^[0-9\s]{8,30}$/'],
             'kota_lhp' => ['required', 'string', 'max:60'],
+            'penanda_lhp' => ['nullable', 'string', 'max:2000'],
             'kode_formulir_lhp' => ['required', 'string', 'max:60'],
             'norma_total_hari' => ['required', 'integer', 'min:1', 'max:60'],
             'hari_libur' => ['nullable', 'string', 'max:3000'],
@@ -40,6 +41,19 @@ class SettingController extends Controller
             'whatsapp_center.regex' => 'Nomor WhatsApp 8–20 digit, boleh memakai + atau -.',
         ]);
         $data['whatsapp_center'] = trim((string) ($data['whatsapp_center'] ?? ''));
+        // Penandatangan LHP: rapikan jadi "Nama | NIP" per baris; NIP hanya angka dan spasi.
+        $penanda = [];
+        foreach (preg_split('/\R/', (string) ($data['penanda_lhp'] ?? '')) ?: [] as $baris) {
+            [$nama, $nip] = array_map('trim', explode('|', $baris, 2) + [1 => '']);
+            if ($nama === '') {
+                continue;
+            }
+            if ($nip !== '' && ! preg_match('/^[0-9\s]{8,30}$/', $nip)) {
+                return back()->withInput()->withErrors(['penanda_lhp' => "NIP \"{$nip}\" untuk {$nama} tidak valid. NIP berisi angka (boleh dengan spasi)."]);
+            }
+            $penanda[] = $nip !== '' ? "{$nama} | {$nip}" : $nama;
+        }
+        $data['penanda_lhp'] = implode("\n", $penanda);
 
         // Hari libur: satu tanggal YYYY-MM-DD per baris (atau dipisah koma); disimpan rapi & urut.
         $tanggal = preg_split('/[\s,;]+/', (string) ($data['hari_libur'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];

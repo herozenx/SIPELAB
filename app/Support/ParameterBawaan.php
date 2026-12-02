@@ -20,6 +20,19 @@ class ParameterBawaan
         'HG' => 150000, 'PB' => 150000, 'CD' => 150000, 'CS' => 500000,
     ];
 
+    /**
+     * Lama pengujian maksimal per parameter (hari kerja), dari "Rincian waktu maksimal pengujian" yang dikirim
+     * Pak Zaki (grup LHP Surabaya II, 27 Nov). Dihitung sejak tanggal pengujian. Parameter yang tidak tercantum
+     * (Listeria, kadar air, kadar garam) memakai norma lab-nya.
+     */
+    public const LAMA_UJI = [
+        'O' => 1,
+        'A' => 3, 'E2' => 5, 'EK' => 5, 'E1' => 4, 'S' => 7, 'VP' => 6, 'VC' => 6, 'SA' => 7, 'C' => 7, 'CK' => 7,
+        'CM' => 6, 'ENTM' => 6,
+        'F' => 2, 'CAP' => 3, 'AOZ' => 3, 'AMOZ' => 3, 'AHD' => 3, 'SEM' => 3, 'H' => 3, 'HG' => 8, 'CD' => 8, 'PB' => 8,
+        'CS' => 5,
+    ];
+
     /** Lab/bidang pengujian: [nama lab, urutan, norma hari kerja]. */
     public const LAB = [
         ['Organoleptik', 1, 1],
@@ -39,6 +52,7 @@ class ParameterBawaan
         $p = fn ($kode, $nama, $bidang, $lab, $metode, $syarat = null, $ket = null, $akr = true) => [
             'kode' => $kode, 'nama' => $nama, 'bidang' => $bidang, 'lab' => $lab, 'metode' => $metode,
             'persyaratan' => $syarat, 'satuan' => null, 'akreditasi' => $akr, 'keterangan' => $ket, 'tarif' => self::TARIF[$kode] ?? 0,
+            'lama_uji_hari' => self::LAMA_UJI[$kode] ?? null,
         ];
 
         return [

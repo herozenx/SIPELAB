@@ -218,7 +218,7 @@ class RevisiMasukanBalaiTest extends TestCase
 
         // Jabatan penanda tangan wajib dipilih dan tercetak di LHP.
         $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan")->assertSessionHasErrors('jabatan');
-        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'KEPALA'])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'KEPALA', 'penanda' => 'p1', 'paraf' => $this->paraf()])->assertSessionHasNoErrors()->assertSessionHas('success');
         $this->assertSame('KEPALA', $p->fresh()->lhu->jabatan_penanda);
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
             ->assertSee('Kepala UPT')->assertDontSee('Kepala UPT/Penanggung jawab')->assertSee('Paraf:')->assertSee('Admin Lab');
@@ -240,7 +240,7 @@ class RevisiMasukanBalaiTest extends TestCase
         $this->verifikasi($p);
         $this->bayarLunas($p);
         $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()
-            ->assertSee('Kepala/Penanggung Jawab Laboratorium Pengujian')->assertSee('Ricat Pahlefi Hidayat')->assertSee('Dr. Contoh Penanggung');
+            ->assertDontSee('(Kepala/Penanggung Jawab Laboratorium Pengujian)')->assertSee('Ricat Pahlefi Hidayat')->assertSee('Dr. Contoh Penanggung');
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 'xx'])->assertSessionHasErrors('penanda');
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 'u'.$pj2->id])->assertSessionHas('success');
         $st = \App\Models\SuratTugas::query()->where('permohonan_id', $p->id)->first();

@@ -63,7 +63,7 @@
       @endphp
       <p class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-kabut-200 pt-4 text-sm">
         <x-ikon n="jam" class="h-4 w-4 text-kabut-500" />
-        <span>Norma waktu sampel jadi <span class="font-semibold">{{ \App\Models\Setting::get('norma_total_hari') }} hari kerja</span>: target <span class="font-semibold">{{ tanggal($p->target_selesai_at, false) }}</span></span>
+        <span>Norma waktu sampel jadi <span class="font-semibold">{{ \App\Support\HariKerja::antara($p->masuk_lab_at, $p->target_selesai_at) }} hari kerja</span> (lama uji parameter terpanjang, sejak tanggal pengujian): target <span class="font-semibold">{{ tanggal($p->target_selesai_at, false) }}</span></span>
         <span class="badge-{{ $normaNada }}">{{ $normaTeks }}</span>
       </p>
     @endif
@@ -347,9 +347,9 @@
             </ul>
             @if ($pilihanPenanda)
               <div>
-                <label for="penanda" class="label">Penanda tangan <span class="font-normal text-kabut-500">({{ \App\Models\Setting::get('jabatan_kepala_lab') }})</span></label>
+                <label for="penanda" class="label">Penanda tangan</label>
                 <select id="penanda" name="penanda" class="input max-w-md" required>
-                  @foreach ($pilihanPenanda as $kode => $pt)<option value="{{ $kode }}" @selected(old('penanda') === $kode)>{{ $pt['nama'] }}{{ $pt['nip'] ? ' · NIP '.$pt['nip'] : '' }}</option>@endforeach
+                  @foreach ($pilihanPenanda as $kode => $pt)<option value="{{ $kode }}" @selected(old('penanda') === $kode)>{{ $pt['nama'] }}</option>@endforeach
                 </select>
                 @error('penanda')<p class="error">{{ $message }}</p>@enderror
               </div>
@@ -369,7 +369,7 @@
           <h2>{{ $p->status->tahapLhp() ? 'Penyusunan LHP' : 'Sampel sedang diproses/pengujian' }}</h2>
           <p class="mt-1 text-sm text-kabut-600">{{ $p->status->tahapLhp() ? 'Pengujian selesai. LHP sedang diperiksa dan disahkan oleh pejabat berwenang.' : 'Sampel Anda (kode '.$p->kode_sampel.') sedang diuji di laboratorium Balai.' }} Halaman ini diperbarui otomatis.{{ $mandiri ? '' : ' Tagihan diterbitkan setelah LHP disahkan.' }}</p>
           @if ($p->target_selesai_at)
-            <p class="mt-3 text-sm">Perkiraan selesai: <span class="font-semibold">{{ tanggal($p->target_selesai_at, false) }}</span> <span class="text-kabut-500">({{ \App\Models\Setting::get('norma_total_hari') }} hari kerja)</span></p>
+            <p class="mt-3 text-sm">Perkiraan selesai: <span class="font-semibold">{{ tanggal($p->target_selesai_at, false) }}</span> <span class="text-kabut-500">({{ \App\Support\HariKerja::antara($p->masuk_lab_at, $p->target_selesai_at) }} hari kerja sejak pengujian dimulai)</span></p>
           @endif
         </div>
       </div></section>
@@ -429,7 +429,7 @@
             <fieldset class="rounded-lg border border-kabut-200 p-4 {{ $bukanTugasSaya ? 'bg-kabut-50 opacity-75' : '' }}" @disabled($bukanTugasSaya)>
               <legend class="px-1 text-sm font-bold">@if($labelProduk($x))<span class="block text-xs font-semibold text-laut-700">{{ $labelProduk($x) }}</span>@endif{{ $x->kode ? $x->kode.' · ' : '' }}{{ $x->nama }} <span class="font-normal text-kabut-500">×{{ $x->jumlah }}</span></legend>
               @if ($x->analis_id)<p class="mb-1 text-xs font-semibold {{ $x->analis_id === $u->id ? 'text-lamun-700' : 'text-kabut-500' }}">Analis: {{ $x->analis?->nama }}{{ $x->analis_id === $u->id ? ' (Anda)' : '' }}</p>@endif
-                <p class="text-xs text-kabut-500">Metode {{ $x->metode }} · Persyaratan: <span class="font-semibold text-tinta">{!! $x->persyaratan ? \App\Support\Pangkat::html($x->persyaratan) : '–' !!}</span>@if($x->satuan) · Satuan {{ $x->satuan }}@endif</p>
+                <p class="text-xs text-kabut-500">Metode {{ $x->metode }} · Persyaratan: <span class="font-semibold text-tinta">{!! $x->persyaratan ? \App\Support\Pangkat::html($x->persyaratan) : '–' !!}</span>@if($x->satuan) · Satuan {{ $x->satuan }}@endif{{ $x->lama_uji_hari ? ' · Lama uji '.$x->lama_uji_hari.' hari kerja' : '' }}</p>
               @php
                 $agenda = \App\Support\AgendaMikro::untukMetode($x->metode);
                 $hasilDiLembar = $agenda && (int) $x->jumlah <= 1;
@@ -599,6 +599,25 @@
               @endforeach
             </fieldset>
             @error('jabatan')<p class="error">{{ $message }}</p>@enderror
+            @php $penandaLhp = \App\Models\Lhu::pilihanPenanda(); @endphp
+            @if ($penandaLhp)
+              <div>
+                <label for="penanda-lhp" class="label">Nama penanda tangan</label>
+                <select id="penanda-lhp" name="penanda" class="input" required>
+                  <option value="">Pilih penanda tangan</option>
+                  @foreach ($penandaLhp as $k => $x)<option value="{{ $k }}" @selected(old('penanda') === $k)>{{ $x['nama'] }}</option>@endforeach
+                </select>
+                <p class="hint">Daftar penandatangan LHP diatur di Pengaturan.</p>
+                @error('penanda')<p class="error">{{ $message }}</p>@enderror
+              </div>
+            @endif
+            <div data-paraf>
+              <label class="label" for="ttd-kanvas">Tanda tangan penanda tangan</label>
+              <canvas id="ttd-kanvas" width="480" height="180" class="block w-full max-w-md touch-none rounded-lg border-2 border-dashed border-kabut-300 bg-white" aria-label="Kotak tanda tangan: gambar dengan mouse, jari, atau pen tablet"></canvas>
+              <input type="hidden" name="paraf" value="">
+              <div class="mt-2 flex items-center gap-3"><button type="button" class="btn-ghost btn-sm" data-paraf-hapus>Hapus</button><span class="hint !mt-0">Bisa pakai mouse, layar sentuh, atau pen tablet. Tanda tangan dicetak di atas nama penanda tangan LHP.</span></div>
+              @error('paraf')<p class="error">{{ $message }}</p>@enderror
+            </div>
             <button class="btn-ok" data-confirm="Sahkan LHP {{ $p->kodeTampil() }}? Nomor LHP dibuat dan tidak bisa dibatalkan."><x-ikon n="perisai" class="h-4 w-4" />Sahkan LHP</button>
           </form>
         </section>
@@ -659,7 +678,7 @@
             <div><dt class="text-xs text-kabut-500">Disahkan</dt><dd class="mt-0.5 font-semibold">{{ tanggal($lhu->validated_at) }}</dd></div>
             @if ($u->role->bolehCetakLhp())
               <div><dt class="text-xs text-kabut-500">Kode verifikasi</dt><dd class="kode mt-0.5 tracking-wider">{{ $lhu->kode_verifikasi }}</dd></div>
-              <div><dt class="text-xs text-kabut-500">Disahkan oleh</dt><dd class="mt-0.5 font-semibold">{{ $lhu->validator?->nama }}</dd></div>
+              <div><dt class="text-xs text-kabut-500">Disahkan oleh</dt><dd class="mt-0.5 font-semibold">{{ $lhu->validator?->nama }}</dd>@if($lhu->penanda_nama && $lhu->penanda_nama !== $lhu->validator?->nama)<dd class="text-xs text-kabut-500">Penanda tangan di LHP: {{ $lhu->penanda_nama }}</dd>@endif</div>
             @endif
           </dl>
           @can('lihatLhu', $p)
@@ -831,7 +850,17 @@
       </dl>
     </section>
 
-    @if ($staff && $p->pemohon)
+    @if ($staff && $p->diinputPetugas())
+      <section class="panel">
+        <div class="panel-head"><h2>Pelanggan</h2></div>
+        <dl class="panel-body grid gap-3 text-sm">
+          <div><dt class="text-xs text-kabut-500">Nama</dt><dd class="mt-0.5 font-semibold">{{ $p->pelanggan }}</dd></div>
+          <div><dt class="text-xs text-kabut-500">Alamat</dt><dd class="mt-0.5">{{ $p->alamat ?: '–' }}</dd></div>
+          <div><dt class="text-xs text-kabut-500">Telepon</dt><dd class="num mt-0.5">{{ $p->pelanggan_telepon ?: '–' }}</dd></div>
+          <div><dt class="text-xs text-kabut-500">Dimasukkan oleh</dt><dd class="mt-0.5">{{ $p->pemohon?->nama }} ({{ $p->pemohon?->role->label() }})</dd></div>
+        </dl>
+      </section>
+    @elseif ($staff && $p->pemohon)
       <section class="panel">
         <div class="panel-head"><h2>Pelanggan</h2></div>
         <dl class="panel-body grid gap-3 text-sm">

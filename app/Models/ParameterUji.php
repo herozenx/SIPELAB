@@ -11,11 +11,11 @@ class ParameterUji extends Model
 {
     protected $table = 'parameter_uji';
 
-    protected $fillable = ['kode', 'nama', 'bidang', 'lab_id', 'metode', 'persyaratan', 'satuan', 'keterangan', 'tarif', 'akreditasi', 'aktif', 'urutan'];
+    protected $fillable = ['kode', 'nama', 'bidang', 'lab_id', 'metode', 'persyaratan', 'satuan', 'keterangan', 'tarif', 'lama_uji_hari', 'akreditasi', 'aktif', 'urutan'];
 
     protected function casts(): array
     {
-        return ['tarif' => 'integer', 'akreditasi' => 'boolean', 'aktif' => 'boolean', 'urutan' => 'integer'];
+        return ['tarif' => 'integer', 'lama_uji_hari' => 'integer', 'akreditasi' => 'boolean', 'aktif' => 'boolean', 'urutan' => 'integer'];
     }
 
     public function lab(): BelongsTo

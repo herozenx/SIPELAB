@@ -21,26 +21,16 @@
 </style>
 </head>
 <body>
-  <table class="kop">
-    <tr>
-      <td style="width:22mm"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:18mm;height:16.4mm"></td>
-      <td class="tengah">
-        <div style="font-weight:bold">KEMENTERIAN KELAUTAN DAN PERIKANAN</div>
-        <div style="font-size:10.5pt;font-weight:bold;text-transform:uppercase">{{ $S::get('nama_instansi') }}</div>
-        <div style="font-size:7.5pt">{{ $S::get('alamat_instansi') }}</div>
-      </td>
-      <td style="width:22mm;text-align:center;font-size:5pt;line-height:1.1"><img src="{{ \App\Support\Pdf::logo('kan') }}" style="width:21mm;height:8.6mm"><br>Laboratorium Penguji<br>LP-573-IDN</td>
-    </tr>
-  </table>
+  @include('pdf._kop')
 
   <h1>Bukti Terima Sampel</h1>
   <div class="tengah"><b>Kode sampel: {{ $p->kode_sampel }}</b>@if ($p->no_agenda) &nbsp;·&nbsp; No. agenda: <b>{{ $p->no_agenda }}</b>@endif</div>
 
   <table class="data" style="margin-top:12px">
     @foreach ([
-      ['Pelanggan', $pemohon->instansi ?: $pemohon->nama],
+      ['Pelanggan', $p->namaPelanggan()],
       ['Alamat', $p->alamat ?: ($pemohon->alamat ?: '-')],
-      ['Penanggung jawab', $pemohon->nama.($pemohon->telepon ? ' ('.$pemohon->telepon.')' : '')],
+      ['Penanggung jawab', $p->diinputPetugas() ? ($p->pelanggan_telepon ? 'Telp. '.$p->pelanggan_telepon : '-') : $pemohon->nama.($pemohon->telepon ? ' ('.$pemohon->telepon.')' : '')],
       ['Jenis sampel', $p->produk->isNotEmpty()
           ? $p->produk->map(fn ($x) => ($p->produk->count() > 1 && $x->kode ? $x->kode.' ' : '').$x->nama.($x->komoditas ? ' ('.$x->komoditas.')' : '').' – '.$x->jumlah.' sampel'.($x->berat ? ', '.$x->berat : ''))->join('; ')
           : $p->nama_sampel.' ('.$p->jenis_komoditas.')'],
@@ -68,7 +58,7 @@
 
   <table style="width:100%;margin-top:22px">
     <tr>
-      <td class="tengah" style="width:50%">Pemohon,<div style="height:18mm"></div>( {{ $pemohon->nama }} )</td>
+      <td class="tengah" style="width:50%">Pemohon,<div style="height:18mm"></div>( {{ $p->diinputPetugas() ? str_repeat('.', 30) : $pemohon->nama }} )</td>
       <td class="tengah">Petugas Penerima Contoh Uji,<div style="height:18mm"></div>( {{ $p->penerima?->nama ?? '……………………' }} )</td>
     </tr>
   </table>

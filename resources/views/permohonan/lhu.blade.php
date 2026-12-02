@@ -38,16 +38,24 @@
   @foreach ($halaman as $hal)
   @php $perBidang = $hal['parameter']->groupBy('bidang'); @endphp
   <article class="mx-auto mb-6 min-h-[297mm] max-w-[210mm] bg-white px-[16mm] py-[12mm] text-[12px] leading-snug text-tinta shadow-xl print:mb-0 print:min-h-0 print:shadow-none print:break-after-page">
-    <header class="flex items-center gap-4 border-b-2 border-tinta pb-3">
-      <img src="{{ asset('img/logo-kkp.png') }}" alt="Logo KKP" class="h-14 w-auto">
-      <div class="flex-1 text-center">
-        {{-- Sesuai "KOP ORI 2026" dari Balai. --}}
-        <p class="text-[12px] font-bold">KEMENTERIAN KELAUTAN DAN PERIKANAN</p>
-        <p class="text-[10.5px] font-bold leading-tight">BADAN PENGENDALIAN DAN PENGAWASAN MUTU HASIL KELAUTAN DAN PERIKANAN</p>
-        <p class="text-[10.5px] font-bold leading-tight">BALAI PENGENDALIAN DAN PENGAWASAN MUTU HASIL KELAUTAN DAN PERIKANAN SURABAYA II</p>
-        <p class="mt-0.5 text-[8.5px] leading-tight">KANTOR : PASAR INDUK MODERN AGROBISNIS "PUSPA AGRO"<br>JALAN SAWUNGGALING NO. 177 - 183, DS. JEMUNDO, KEC. TAMAN - SIDOARJO<br>TELEPON (031) 7873151 FAKSIMILE (031) 7873148<br>LAMAN www.kkp.go.id SUREL bppmhkpsurabaya2@kkp.go.id; lab.bkiperak@gmail.com</p>
+    {{-- Sama dengan resources/views/pdf/_kop.blade.php, tapi memakai class karena CSP web melarang style inline. --}}
+    <header class="mb-[6pt] font-[Arial,Helvetica,sans-serif] text-black">
+      <div class="flex items-center">
+        <img src="{{ asset('img/logo-kkp.png') }}" alt="Logo KKP" class="h-[25.9mm] w-[28.5mm] shrink-0">
+        <div class="flex-1 px-[1mm] text-center leading-[1.08]">
+          <p class="text-[11.8pt] font-bold text-[#0000FF]">KEMENTERIAN KELAUTAN DAN PERIKANAN</p>
+          <p class="text-[13.5pt] text-[#0000FF]">BADAN PENGENDALIAN DAN PENGAWASAN</p>
+          <p class="text-[13.5pt] text-[#0000FF]">MUTU HASIL KELAUTAN DAN PERIKANAN</p>
+          <p class="text-[11.8pt] font-bold text-[#0000FF]">BALAI PENGENDALIAN DAN PENGAWASAN MUTU</p>
+          <p class="text-[11.8pt] font-bold text-[#0000FF]">HASIL KELAUTAN DAN PERIKANAN SURABAYA II</p>
+          <p class="text-[5.1pt] leading-[1.2]">KANTOR : PASAR INDUK MODERN AGROBISNIS &ldquo;PUSPA AGRO&rdquo;</p>
+          <p class="text-[5.1pt] leading-[1.2]">JALAN SAWUNGGALING NO. 177 - 183, DS. JEMUNDO, KEC. TAMAN &ndash; SIDOARJO TELEPON (031) 7873151 FAKSIMILE (031) 7873148</p>
+          <p class="text-[5.9pt] leading-[1.25]">LAMAN <a href="http://www.kkp.go.id" class="italic text-[#0000FF] underline">www.kkp.go.id</a> SUREL <a href="mailto:bppmhkpsurabaya2@kkp.go.id" class="text-[#0000FF] underline">bppmhkpsurabaya2@kkp.go.id</a>; <a href="mailto:lab.bkiperak@gmail.com" class="text-[#0000FF] underline">lab.bkiperak@gmail.com</a></p>
+        </div>
+        <img src="{{ asset('img/logo-kan-lab.png') }}" alt="Logo KAN Laboratorium Penguji LP-573-IDN" class="h-[20.9mm] w-[21.8mm] shrink-0 self-start">
       </div>
-      <div class="w-14 shrink-0" aria-hidden="true"></div>
+      <div class="ml-[4mm] mt-[3pt] border-t-[0.3pt] border-black"></div>
+      <div class="ml-[4mm] mt-[2pt] border-t-[2.25pt] border-black"></div>
     </header>
 
     <h1 class="mt-4 text-center text-[15px] font-extrabold uppercase tracking-wide underline underline-offset-4">Hasil Uji</h1>
@@ -58,7 +66,7 @@
     <table class="mt-2 w-full">
       <tbody class="[&_td]:py-0.5 [&_td]:align-top">
         @foreach ([
-          ['Pelanggan', 'Customer', $pemohon->instansi ?: $pemohon->nama],
+          ['Pelanggan', 'Customer', $p->namaPelanggan()],
           ['Alamat', 'Address', $p->alamat ?: ($pemohon->alamat ?: '-')],
           ['Tanggal Penerimaan', 'Receipt date', $bulanPanjang($p->diterima_at ?? $p->created_at)],
           ['Jenis sampel', 'Type of sample', $hal['nama']],
@@ -145,9 +153,15 @@
         <p>{{ $S::get('kota_lhp') }}, {{ $bulanPanjang($lhu->validated_at) }}</p>
         <p>{{ $lhu->jabatan()[0] }}</p>
         <p class="text-[10.5px]"><i>{{ $lhu->jabatan()[1] }}</i></p>
-        <p class="my-2 text-[9px] font-semibold uppercase tracking-wide text-lamun-700">Disahkan secara elektronik</p>
-        <p class="font-bold underline underline-offset-2">{{ $lhu->validator?->nama }}</p>
-        @if ($lhu->validator?->nip)<p>NIP. {{ $lhu->validator->nip }}</p>@endif
+        @php $ttd = $p->persetujuan->where('jenis', \App\Models\Persetujuan::SAH)->sortByDesc('created_at')->first()?->paraf_gambar; @endphp
+        @if ($ttd)
+          <p class="mt-2 text-[9px] font-semibold uppercase tracking-wide text-lamun-700">Disahkan secara elektronik</p>
+          <img src="{{ $ttd }}" alt="Tanda tangan {{ $lhu->namaPenanda() }}" class="mx-auto my-1 block max-h-[16mm] max-w-[55mm]">
+        @else
+          <p class="my-2 text-[9px] font-semibold uppercase tracking-wide text-lamun-700">Disahkan secara elektronik</p>
+        @endif
+        <p class="font-bold underline underline-offset-2">{{ $lhu->namaPenanda() }}</p>
+        @if ($lhu->nipPenanda())<p>NIP. {{ $lhu->nipPenanda() }}</p>@endif
       </div>
     </div>
 

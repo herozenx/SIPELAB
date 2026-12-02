@@ -48,6 +48,18 @@ class Permohonan extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** Pelanggan yang dicetak di LHP: diisi petugas (permohonan surveilen dll.) atau instansi/nama akun pemohon. */
+    public function namaPelanggan(): string
+    {
+        return (string) ($this->pelanggan ?: ($this->pemohon?->instansi ?: $this->pemohon?->nama));
+    }
+
+    /** true = permohonan dimasukkan petugas Balai atas nama pelanggan (bukan diajukan pengguna jasa). */
+    public function diinputPetugas(): bool
+    {
+        return $this->pelanggan !== null;
+    }
+
     public function labSaatIni(): BelongsTo
     {
         return $this->belongsTo(Lab::class, 'current_lab_id');

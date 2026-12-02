@@ -38,6 +38,31 @@ class Lhu extends Model
         return self::JABATAN[$this->jabatan_penanda] ?? ['Kepala UPT/Penanggung jawab Laboratorium**)', 'Head of TIU/Laboratory in Charge**)'];
     }
 
+    /** @return array<string, array{nama:string, nip:string}> daftar penandatangan LHP dari Pengaturan, kunci = urutan. */
+    public static function pilihanPenanda(): array
+    {
+        $pilihan = [];
+        foreach (preg_split('/\R/', Setting::get('penanda_lhp')) ?: [] as $baris) {
+            [$nama, $nip] = array_map('trim', explode('|', $baris, 2) + [1 => '']);
+            if ($nama !== '') {
+                $pilihan['p'.(count($pilihan) + 1)] = ['nama' => $nama, 'nip' => $nip];
+            }
+        }
+
+        return $pilihan;
+    }
+
+    /** Nama yang dicetak di LHP: penanda tangan terpilih, atau akun Penanggung Jawab untuk LHP lama. */
+    public function namaPenanda(): ?string
+    {
+        return $this->penanda_nama ?: $this->validator?->nama;
+    }
+
+    public function nipPenanda(): ?string
+    {
+        return $this->penanda_nama ? ($this->penanda_nip ?: null) : $this->validator?->nip;
+    }
+
     /** Pejabat yang mengesahkan (Penanggung Jawab Lab). */
     public function validator(): BelongsTo
     {

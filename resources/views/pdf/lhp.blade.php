@@ -34,19 +34,7 @@
 @foreach ($halaman as $hal)
   @php $perBidang = $hal['parameter']->groupBy('bidang'); @endphp
   <div @if (! $loop->last) style="page-break-after:always" @endif>
-  <table class="kop">
-    <tr>
-      <td style="width:24mm"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:19mm;height:17.3mm"></td>
-      <td class="tengah">
-        {{-- Sesuai "KOP ORI 2026" dari Balai. --}}
-        <div style="font-size:9.5pt;font-weight:bold">KEMENTERIAN KELAUTAN DAN PERIKANAN</div>
-        <div style="font-size:8pt;font-weight:bold">BADAN PENGENDALIAN DAN PENGAWASAN MUTU HASIL KELAUTAN DAN PERIKANAN</div>
-        <div style="font-size:8pt;font-weight:bold">BALAI PENGENDALIAN DAN PENGAWASAN MUTU HASIL KELAUTAN DAN PERIKANAN SURABAYA II</div>
-        <div style="font-size:6.6pt;line-height:1.15">KANTOR : PASAR INDUK MODERN AGROBISNIS "PUSPA AGRO"<br>JALAN SAWUNGGALING NO. 177 - 183, DS. JEMUNDO, KEC. TAMAN - SIDOARJO<br>TELEPON (031) 7873151 FAKSIMILE (031) 7873148<br>LAMAN www.kkp.go.id SUREL bppmhkpsurabaya2@kkp.go.id; lab.bkiperak@gmail.com</div>
-      </td>
-      <td style="width:24mm"></td>
-    </tr>
-  </table>
+  @include('pdf._kop')
 
   <h1>Hasil Uji</h1>
   <div class="tengah"><i>Test Result</i></div>
@@ -55,7 +43,7 @@
   <p style="margin:6px 0 2px">Menyatakan bahwa :<br><i>This is certify that</i></p>
   <table class="data">
     @foreach ([
-      ['Pelanggan', 'Customer', $pemohon->instansi ?: $pemohon->nama],
+      ['Pelanggan', 'Customer', $p->namaPelanggan()],
       ['Alamat', 'Address', $p->alamat ?: ($pemohon->alamat ?: '-')],
       ['Tanggal Penerimaan', 'Receipt date', $tgl($p->diterima_at ?? $p->created_at)],
       ['Jenis sampel', 'Type of sample', $hal['nama']],
@@ -141,9 +129,15 @@
         {{ $S::get('kota_lhp') }}, {{ $tgl($lhu->validated_at) }}<br>
         {{ $lhu->jabatan()[0] }}<br>
         <i>{{ $lhu->jabatan()[1] }}</i><br>
-        <div style="height:10mm;padding-top:3mm;font-size:6.5pt;color:#2f6b3a">DISAHKAN SECARA ELEKTRONIK</div>
-        <b style="text-decoration:underline">{{ $lhu->validator?->nama }}</b><br>
-        @if ($lhu->validator?->nip)NIP. {{ $lhu->validator->nip }}@endif
+        @php $ttd = $p->persetujuan->where('jenis', \App\Models\Persetujuan::SAH)->sortByDesc('created_at')->first()?->paraf_gambar; @endphp
+        @if ($ttd)
+          <div style="font-size:6.5pt;color:#2f6b3a;text-align:center">DISAHKAN SECARA ELEKTRONIK</div>
+          <div style="text-align:center;height:16mm;margin:1mm 0"><img src="{{ $ttd }}" style="max-height:16mm;max-width:55mm"></div>
+        @else
+          <div style="height:10mm;padding-top:3mm;font-size:6.5pt;color:#2f6b3a">DISAHKAN SECARA ELEKTRONIK</div>
+        @endif
+        <b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b><br>
+        @if ($lhu->nipPenanda())NIP. {{ $lhu->nipPenanda() }}@endif
       </td>
     </tr>
   </table>

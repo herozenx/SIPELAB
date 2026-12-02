@@ -20,7 +20,7 @@
           @foreach ($list as $r)
             <tr class="{{ $r->aktif ? '' : 'opacity-60' }}">
               <td class="kode whitespace-nowrap">{{ $r->kode }}</td>
-              <td class="min-w-[200px]"><span class="font-semibold">{{ $r->nama }}</span>@unless($r->akreditasi)<span class="ml-1 text-xs text-kabut-500" title="Belum terakreditasi">*</span>@endunless<span class="block text-xs text-kabut-500">{{ $r->metode }}@if($r->satuan) · {{ $r->satuan }}@endif</span>@unless($r->aktif)<span class="badge-bad mt-1">Nonaktif</span>@endunless</td>
+              <td class="min-w-[200px]"><span class="font-semibold">{{ $r->nama }}</span>@unless($r->akreditasi)<span class="ml-1 text-xs text-kabut-500" title="Belum terakreditasi">*</span>@endunless<span class="block text-xs text-kabut-500">{{ $r->metode }}@if($r->satuan) · {{ $r->satuan }}@endif · {{ $r->lama_uji_hari ?? $r->lab->norma_hari }} hari{{ $r->lama_uji_hari ? '' : ' (norma lab)' }}</span>@unless($r->aktif)<span class="badge-bad mt-1">Nonaktif</span>@endunless</td>
               <td class="whitespace-nowrap" data-label="Lab">{{ $r->lab->nama }}</td>
               <td class="text-sm text-kabut-600" data-label="Persyaratan">{{ $r->persyaratan ?: '–' }}</td>
               <td class="num whitespace-nowrap text-right {{ $r->tarif ? '' : 'text-karang-600' }}" data-label="Tarif">{{ rupiah($r->tarif) }}</td>
@@ -58,6 +58,12 @@
       <div class="grid grid-cols-2 gap-3">
         <div><label for="p-tarif" class="label">Tarif per pengujian (Rp)</label><input id="p-tarif" name="tarif" type="number" min="0" step="500" value="{{ old('tarif', $e?->tarif ?? 0) }}" class="input num" required>@error('tarif')<p class="error">{{ $message }}</p>@enderror</div>
         <div><label for="p-urutan" class="label">Urutan</label><input id="p-urutan" name="urutan" type="number" min="0" max="999" value="{{ old('urutan', $e?->urutan ?? 99) }}" class="input num"></div>
+      </div>
+      <div>
+        <label for="p-lama" class="label">Lama uji (hari kerja)</label>
+        <input id="p-lama" name="lama_uji_hari" type="number" min="1" max="60" value="{{ old('lama_uji_hari', $e?->lama_uji_hari) }}" class="input num max-w-[10rem]" placeholder="norma lab">
+        <p class="hint">Waktu maksimal pengujian sejak tanggal pengujian. Kosong = memakai norma lab.</p>
+        @error('lama_uji_hari')<p class="error">{{ $message }}</p>@enderror
       </div>
       <label class="flex items-center gap-2 text-sm font-semibold"><input type="hidden" name="akreditasi" value="0"><input type="checkbox" name="akreditasi" value="1" class="h-4 w-4 accent-laut-600" @checked(old('akreditasi', $e?->akreditasi ?? true))> Ruang lingkup akreditasi</label>
       <label class="flex items-center gap-2 text-sm font-semibold"><input type="hidden" name="aktif" value="0"><input type="checkbox" name="aktif" value="1" class="h-4 w-4 accent-laut-600" @checked(old('aktif', $e?->aktif ?? true))> Aktif (bisa dipilih pengguna jasa)</label>
