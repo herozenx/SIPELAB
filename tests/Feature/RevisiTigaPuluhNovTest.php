@@ -120,7 +120,8 @@ class RevisiTigaPuluhNovTest extends TestCase
         $this->as('pj@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Nama penanda tangan')->assertSee('Wiryadi, A.Md');
         $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ'])->assertSessionHasErrors('penanda');
         $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p99'])->assertSessionHasErrors('penanda');
-        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2'])->assertSessionHasNoErrors();
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2'])->assertSessionHasErrors('paraf');
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2', 'paraf' => $this->paraf()])->assertSessionHasNoErrors();
 
         $lhu = $p->fresh()->lhu;
         $this->assertSame('Dyah Setyawati, S.Pi, M.P', $lhu->penanda_nama);

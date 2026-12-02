@@ -7,7 +7,7 @@
 <div style="font-family:Helvetica, Arial, sans-serif;color:#000;margin-bottom:6pt">
   <table style="width:100%;border-collapse:collapse">
     <tr>
-      <td style="width:29mm;vertical-align:middle;padding:0"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:28.5mm;height:29.4mm" alt="Logo KKP"></td>
+      <td style="width:29mm;vertical-align:middle;padding:0"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:28.5mm;height:25.9mm" alt="Logo KKP"></td>
       <td style="vertical-align:middle;text-align:center;padding:0 1mm;line-height:1.08">
         <div style="font-size:11.8pt;font-weight:bold;color:#0000FF">KEMENTERIAN KELAUTAN DAN PERIKANAN</div>
         <div style="font-size:13.5pt;color:#0000FF">BADAN PENGENDALIAN DAN PENGAWASAN</div>

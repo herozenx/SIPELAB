@@ -611,6 +611,13 @@
                 @error('penanda')<p class="error">{{ $message }}</p>@enderror
               </div>
             @endif
+            <div data-paraf>
+              <label class="label" for="ttd-kanvas">Tanda tangan penanda tangan</label>
+              <canvas id="ttd-kanvas" width="480" height="180" class="block w-full max-w-md touch-none rounded-lg border-2 border-dashed border-kabut-300 bg-white" aria-label="Kotak tanda tangan: gambar dengan mouse, jari, atau pen tablet"></canvas>
+              <input type="hidden" name="paraf" value="">
+              <div class="mt-2 flex items-center gap-3"><button type="button" class="btn-ghost btn-sm" data-paraf-hapus>Hapus</button><span class="hint !mt-0">Bisa pakai mouse, layar sentuh, atau pen tablet. Tanda tangan dicetak di atas nama penanda tangan LHP.</span></div>
+              @error('paraf')<p class="error">{{ $message }}</p>@enderror
+            </div>
             <button class="btn-ok" data-confirm="Sahkan LHP {{ $p->kodeTampil() }}? Nomor LHP dibuat dan tidak bisa dibatalkan."><x-ikon n="perisai" class="h-4 w-4" />Sahkan LHP</button>
           </form>
         </section>

@@ -755,7 +755,7 @@ class Workflow
      * Mandiri => selesai. Lainnya => menunggu billing (bayar di belakang).
      */
     /** @param array{nama:string, nip:string}|null $penanda penandatangan LHP yang dipilih (Lhu::pilihanPenanda) */
-    public function sahkan(Permohonan $p, User $pj, ?string $jabatan = null, ?array $penanda = null): Lhu
+    public function sahkan(Permohonan $p, User $pj, ?string $jabatan = null, ?array $penanda = null, ?string $ttd = null): Lhu
     {
         if ($pj->role !== Role::PenanggungJawab) {
             throw new WorkflowException('Hanya Penanggung Jawab Laboratorium yang dapat mengesahkan LHP.');
@@ -764,7 +764,7 @@ class Workflow
             throw new WorkflowException('Jabatan penanda tangan tidak dikenal.');
         }
 
-        return $this->tx(function () use ($p, $pj, $jabatan, $penanda) {
+        return $this->tx(function () use ($p, $pj, $jabatan, $penanda, $ttd) {
             $this->kunci($p);
             $this->pastikanStatus($p, Status::MenungguPengesahan);
             $sidik = $this->sidikHasil($p);
@@ -772,7 +772,8 @@ class Workflow
             if ($kadaluarsa) {
                 throw new WorkflowException('Hasil uji berubah setelah diperiksa/diparaf. Kembalikan ke lab untuk diperiksa ulang.');
             }
-            $this->setujui($p, Persetujuan::SAH, null, $pj);
+            // Tanda tangan digambar saat pengesahan; disimpan di kolom paraf_gambar yang sudah ada, tanpa migrasi baru.
+            $this->setujui($p, Persetujuan::SAH, null, $pj, null, $ttd ?: null);
 
             // Nomor LHP = nomor agenda buku sampel; bulan Romawi = bulan sampel diterima (bukan bulan pengesahan).
             // Contoh dokumen Balai: SP.E/290626.02, No. agenda 437, disahkan 1 Juli -> 0437/.../VI/2026.

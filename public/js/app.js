@@ -1134,7 +1134,32 @@
     const selesai = () => {
       if (!gambar) return;
       gambar = false;
-      if (ada) input.value = kanvas.toDataURL('image/png');
+      if (ada) input.value = potong();
+    };
+    // Simpan hanya area coretan supaya tanda tangan/paraf pas di tengah saat dicetak, tanpa ruang kosong kanvas.
+    const potong = () => {
+      const { width: w, height: h } = kanvas;
+      const px = ctx.getImageData(0, 0, w, h).data;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (px[(y * w + x) * 4 + 3] > 0) {
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+          }
+        }
+      }
+      if (x1 < 0) return kanvas.toDataURL('image/png');
+      const pad = 4;
+      x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+      x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+      const hasil = document.createElement('canvas');
+      hasil.width = x1 - x0 + 1;
+      hasil.height = y1 - y0 + 1;
+      hasil.getContext('2d').drawImage(kanvas, x0, y0, hasil.width, hasil.height, 0, 0, hasil.width, hasil.height);
+      return hasil.toDataURL('image/png');
     };
     kanvas.addEventListener('pointerup', selesai);
     kanvas.addEventListener('pointercancel', selesai);

@@ -621,16 +621,16 @@ class PermohonanController extends Controller
     }
 
     /** Paraf digambar di layar (rapat 19 Nov) lalu dicetak di LHP: hanya PNG kecil dari kanvas. */
-    private function validasiParaf(Request $request): void
+    private function validasiParaf(Request $request, string $apa = 'paraf'): void
     {
         $request->validate(
-            ['paraf' => ['required', 'string', 'max:200000', 'starts_with:data:image/png;base64,', function ($attr, $v, $fail) {
+            ['paraf' => ['required', 'string', 'max:200000', 'starts_with:data:image/png;base64,', function ($attr, $v, $fail) use ($apa) {
                 $png = base64_decode(substr((string) $v, 22), true);
                 if ($png === false || ! str_starts_with($png, "\x89PNG\r\n\x1a\n")) {
-                    $fail('Gambar paraf tidak valid. Gambar ulang paraf Anda.');
+                    $fail("Gambar {$apa} tidak valid. Gambar ulang {$apa} Anda.");
                 }
             }]],
-            ['paraf.required' => 'Gambar paraf Anda di kotak paraf terlebih dahulu.', 'paraf.starts_with' => 'Gambar paraf tidak valid. Gambar ulang paraf Anda.', 'paraf.max' => 'Gambar paraf terlalu besar. Hapus lalu gambar ulang.'],
+            ['paraf.required' => "Gambar {$apa} Anda di kotak {$apa} terlebih dahulu.", 'paraf.starts_with' => "Gambar {$apa} tidak valid. Gambar ulang {$apa} Anda.", 'paraf.max' => "Gambar {$apa} terlalu besar. Hapus lalu gambar ulang."],
         );
     }
 
@@ -642,7 +642,8 @@ class PermohonanController extends Controller
             'jabatan' => ['required', Rule::in(array_keys(\App\Models\Lhu::JABATAN))],
             'penanda' => [Rule::requiredIf($pilihan !== []), 'nullable', Rule::in(array_keys($pilihan))],
         ], ['jabatan.required' => 'Pilih jabatan penanda tangan LHP.', 'penanda.required' => 'Pilih nama penanda tangan LHP.']);
-        $lhu = $this->wf->sahkan($permohonan, $request->user(), $data['jabatan'], $pilihan[$data['penanda'] ?? ''] ?? null);
+        $this->validasiParaf($request, 'tanda tangan');
+        $lhu = $this->wf->sahkan($permohonan, $request->user(), $data['jabatan'], $pilihan[$data['penanda'] ?? ''] ?? null, (string) $request->input('paraf'));
         Audit::log('SAHKAN_LHP', 'permohonan', $permohonan->id, ['nomor' => $lhu->nomor]);
 
         return back()->with('success', "LHP {$lhu->nomor} disahkan."

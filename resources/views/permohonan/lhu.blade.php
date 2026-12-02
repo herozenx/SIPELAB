@@ -41,7 +41,7 @@
     {{-- Sama dengan resources/views/pdf/_kop.blade.php, tapi memakai class karena CSP web melarang style inline. --}}
     <header class="mb-[6pt] font-[Arial,Helvetica,sans-serif] text-black">
       <div class="flex items-center">
-        <img src="{{ asset('img/logo-kkp.png') }}" alt="Logo KKP" class="h-[29.4mm] w-[28.5mm] shrink-0">
+        <img src="{{ asset('img/logo-kkp.png') }}" alt="Logo KKP" class="h-[25.9mm] w-[28.5mm] shrink-0">
         <div class="flex-1 px-[1mm] text-center leading-[1.08]">
           <p class="text-[11.8pt] font-bold text-[#0000FF]">KEMENTERIAN KELAUTAN DAN PERIKANAN</p>
           <p class="text-[13.5pt] text-[#0000FF]">BADAN PENGENDALIAN DAN PENGAWASAN</p>
@@ -153,7 +153,13 @@
         <p>{{ $S::get('kota_lhp') }}, {{ $bulanPanjang($lhu->validated_at) }}</p>
         <p>{{ $lhu->jabatan()[0] }}</p>
         <p class="text-[10.5px]"><i>{{ $lhu->jabatan()[1] }}</i></p>
-        <p class="my-2 text-[9px] font-semibold uppercase tracking-wide text-lamun-700">Disahkan secara elektronik</p>
+        @php $ttd = $p->persetujuan->where('jenis', \App\Models\Persetujuan::SAH)->sortByDesc('created_at')->first()?->paraf_gambar; @endphp
+        @if ($ttd)
+          <p class="mt-2 text-[9px] font-semibold uppercase tracking-wide text-lamun-700">Disahkan secara elektronik</p>
+          <img src="{{ $ttd }}" alt="Tanda tangan {{ $lhu->namaPenanda() }}" class="mx-auto my-1 block max-h-[16mm] max-w-[55mm]">
+        @else
+          <p class="my-2 text-[9px] font-semibold uppercase tracking-wide text-lamun-700">Disahkan secara elektronik</p>
+        @endif
         <p class="font-bold underline underline-offset-2">{{ $lhu->namaPenanda() }}</p>
         @if ($lhu->nipPenanda())<p>NIP. {{ $lhu->nipPenanda() }}</p>@endif
       </div>

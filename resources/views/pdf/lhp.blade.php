@@ -129,7 +129,13 @@
         {{ $S::get('kota_lhp') }}, {{ $tgl($lhu->validated_at) }}<br>
         {{ $lhu->jabatan()[0] }}<br>
         <i>{{ $lhu->jabatan()[1] }}</i><br>
-        <div style="height:10mm;padding-top:3mm;font-size:6.5pt;color:#2f6b3a">DISAHKAN SECARA ELEKTRONIK</div>
+        @php $ttd = $p->persetujuan->where('jenis', \App\Models\Persetujuan::SAH)->sortByDesc('created_at')->first()?->paraf_gambar; @endphp
+        @if ($ttd)
+          <div style="font-size:6.5pt;color:#2f6b3a;text-align:center">DISAHKAN SECARA ELEKTRONIK</div>
+          <div style="text-align:center;height:16mm;margin:1mm 0"><img src="{{ $ttd }}" style="max-height:16mm;max-width:55mm"></div>
+        @else
+          <div style="height:10mm;padding-top:3mm;font-size:6.5pt;color:#2f6b3a">DISAHKAN SECARA ELEKTRONIK</div>
+        @endif
         <b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b><br>
         @if ($lhu->nipPenanda())NIP. {{ $lhu->nipPenanda() }}@endif
       </td>
