@@ -111,19 +111,6 @@
             Kode verifikasi <b>{{ $lhu->kode_verifikasi }}</b>
           </td>
         </tr></table>
-        @php
-          // Zoom 26 Nov: paraf penyelia tidak dicetak di LHU; yang dicetak hanya paraf Admin Laboratorium.
-          $parafAdmin = $p->persetujuan->firstWhere('jenis', \App\Models\Persetujuan::PARAF_ADMIN);
-          $parafGambar = collect($parafAdmin?->paraf_gambar ? [[$parafAdmin, 'Admin Lab']] : []);
-        @endphp
-        @if ($parafGambar->isNotEmpty())
-          <table style="margin-top:3px"><tr>
-            <td class="kecil" style="vertical-align:middle;padding-right:4px">Paraf:</td>
-            @foreach ($parafGambar as [$pf, $ket])
-              <td class="kecil tengah" style="padding-right:6px"><img src="{{ $pf->paraf_gambar }}" style="height:9mm"><br>{{ $ket }}</td>
-            @endforeach
-          </tr></table>
-        @endif
       </td>
       <td class="tengah" style="vertical-align:bottom">
         {{ $S::get('kota_lhp') }}, {{ $tgl($lhu->validated_at) }}<br>
@@ -136,7 +123,9 @@
         @else
           <div style="height:10mm;padding-top:3mm;font-size:6.5pt;color:#2f6b3a">DISAHKAN SECARA ELEKTRONIK</div>
         @endif
-        <b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b><br>
+        {{-- Zoom 3 Des: paraf Admin Laboratorium kecil di kiri nama penanda tangan, sedikit menyentuh namanya, tanpa tulisan. --}}
+        @php $parafAdmin = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF_ADMIN)->sortByDesc('id')->first()?->paraf_gambar; @endphp
+        @if ($parafAdmin)<img src="{{ $parafAdmin }}" style="height:6mm;max-width:14mm;vertical-align:middle;margin-right:-1.5mm">@endif<b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b><br>
         @if ($lhu->nipPenanda())NIP. {{ $lhu->nipPenanda() }}@endif
       </td>
     </tr>

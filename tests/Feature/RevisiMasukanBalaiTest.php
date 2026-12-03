@@ -222,7 +222,7 @@ class RevisiMasukanBalaiTest extends TestCase
         $this->assertSame('KEPALA', $p->fresh()->lhu->jabatan_penanda);
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
             ->assertSee('Kepala UPT/<s>Penanggung jawab Laboratorium</s>**)', false)
-            ->assertSee('yang diambil/ <s>Hasil uji ini hanya berlaku untuk contoh uji yang diuji</s>**)', false)->assertSee('Paraf:')->assertSee('Admin Lab');
+            ->assertSee('yang diambil/ <s>Hasil uji ini hanya berlaku untuk contoh uji yang diuji</s>**)', false)->assertSee('alt="Paraf ', false)->assertDontSee('Paraf:')->assertDontSee('Diperiksa:')->assertDontSee('SHA-256');
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp")->assertDontSee('alt="Paraf Penyelia Organoleptik"', false)->assertDontSee('alt="Paraf Penyelia Kimia"', false);
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp.pdf")->assertOk();
 

@@ -25,7 +25,7 @@ class Setting extends Model
         'nip_kepala_lab' => '19780424 200502 1 001',
         // Penanda tangan surat tugas lain yang bisa dipilih (3 Des). Satu orang per baris: Nama | NIP.
         'penanda_surat_tugas' => 'Dyah Setyawati, S.Pi, M.P | 19780207 200212 2 001',
-        'kota_lhp' => 'Surabaya',
+        'kota_lhp' => 'Sidoarjo',
         // Penandatangan LHP (Pak Zaki, 27 Nov; nama & NIP dari KEP.80 Struktur SMMI 2026). Satu orang per baris: Nama | NIP.
         'penanda_lhp' => "R Rudi Barmara, S.Pi, M.P. | 19690414 199203 1 005\n"
             ."Dyah Setyawati, S.Pi, M.P | 19780207 200212 2 001\n"

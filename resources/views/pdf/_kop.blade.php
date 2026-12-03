@@ -10,8 +10,8 @@
       <td style="width:29mm;vertical-align:middle;padding:0"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:28.5mm;height:25.9mm" alt="Logo KKP"></td>
       <td style="vertical-align:middle;text-align:center;padding:0 1mm;line-height:1.08">
         <div style="font-size:11.8pt;font-weight:bold;color:#0000FF">KEMENTERIAN KELAUTAN DAN PERIKANAN</div>
-        <div style="font-size:13.5pt;color:#0000FF">BADAN PENGENDALIAN DAN PENGAWASAN</div>
-        <div style="font-size:13.5pt;color:#0000FF">MUTU HASIL KELAUTAN DAN PERIKANAN</div>
+        <div style="font-size:13.5pt;color:#0000FF">BADAN PENGENDALIAN DAN PENGAWASAN MUTU</div>
+        <div style="font-size:13.5pt;color:#0000FF">HASIL KELAUTAN DAN PERIKANAN</div>
         <div style="font-size:11.8pt;font-weight:bold;color:#0000FF">BALAI PENGENDALIAN DAN PENGAWASAN MUTU</div>
         <div style="font-size:11.8pt;font-weight:bold;color:#0000FF">HASIL KELAUTAN DAN PERIKANAN SURABAYA II</div>
         <div style="font-size:5.1pt;line-height:1.2">KANTOR : PASAR INDUK MODERN AGROBISNIS &ldquo;PUSPA AGRO&rdquo;</div>

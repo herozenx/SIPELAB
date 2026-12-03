@@ -691,7 +691,7 @@
         </div>
         <div class="panel-body flex flex-wrap items-end justify-between gap-4">
           <dl class="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-            <div><dt class="text-xs text-kabut-500">Nomor LHP</dt><dd class="kode mt-0.5">{{ $lhu->nomor }}</dd></div>
+            <div class="sm:col-span-2"><dt class="text-xs text-kabut-500">Nomor LHP</dt><dd class="kode mt-0.5 break-words">{{ $lhu->nomor }}</dd></div>
             <div><dt class="text-xs text-kabut-500">Disahkan</dt><dd class="mt-0.5 font-semibold">{{ tanggal($lhu->validated_at) }}</dd></div>
             @if ($u->role->bolehCetakLhp())
               <div><dt class="text-xs text-kabut-500">Kode verifikasi</dt><dd class="kode mt-0.5 tracking-wider">{{ $lhu->kode_verifikasi }}</dd></div>

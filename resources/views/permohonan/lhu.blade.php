@@ -7,10 +7,7 @@
   $rentangUji = $tglUji ? tanggal($tglUji, false).($tglUjiAkhir && tanggal($tglUjiAkhir, false) !== tanggal($tglUji, false) ? ' – '.tanggal($tglUjiAkhir, false) : '') : '–';
   $bulanPanjang = fn ($d) => $d ? $d->copy()->setTimezone(config('app.timezone'))->locale('id')->translatedFormat('j F Y') : '–';
   $paraf = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF);
-  $periksa = $p->persetujuan->firstWhere('jenis', \App\Models\Persetujuan::PERIKSA);
   $parafAdmin = $p->persetujuan->firstWhere('jenis', \App\Models\Persetujuan::PARAF_ADMIN);
-  // Zoom 26 Nov: paraf penyelia tidak dicetak di LHU; yang dicetak hanya paraf Admin Laboratorium.
-  $parafCetak = collect($parafAdmin?->paraf_gambar ? [[$parafAdmin, 'Admin Lab']] : []);
 @endphp
 <!doctype html>
 <html lang="id">
@@ -43,8 +40,8 @@
         <img src="{{ asset('img/logo-kkp.png') }}" alt="Logo KKP" class="h-[25.9mm] w-[28.5mm] shrink-0">
         <div class="flex-1 px-[1mm] text-center leading-[1.08]">
           <p class="text-[11.8pt] font-bold text-[#0000FF]">KEMENTERIAN KELAUTAN DAN PERIKANAN</p>
-          <p class="text-[13.5pt] text-[#0000FF]">BADAN PENGENDALIAN DAN PENGAWASAN</p>
-          <p class="text-[13.5pt] text-[#0000FF]">MUTU HASIL KELAUTAN DAN PERIKANAN</p>
+          <p class="text-[13.5pt] text-[#0000FF]">BADAN PENGENDALIAN DAN PENGAWASAN MUTU</p>
+          <p class="text-[13.5pt] text-[#0000FF]">HASIL KELAUTAN DAN PERIKANAN</p>
           <p class="text-[11.8pt] font-bold text-[#0000FF]">BALAI PENGENDALIAN DAN PENGAWASAN MUTU</p>
           <p class="text-[11.8pt] font-bold text-[#0000FF]">HASIL KELAUTAN DAN PERIKANAN SURABAYA II</p>
           <p class="text-[5.1pt] leading-[1.2]">KANTOR : PASAR INDUK MODERN AGROBISNIS &ldquo;PUSPA AGRO&rdquo;</p>
@@ -136,17 +133,6 @@
           <p class="font-semibold">Pindai untuk cek keaslian</p>
           <p class="num break-all">{{ $urlCek }}</p>
           <p class="mt-1">Kode verifikasi <span class="num font-bold tracking-wider">{{ $lhu->kode_verifikasi }}</span></p>
-          @if ($periksa || $parafAdmin)
-            <p class="mt-1.5 text-[8.5px] text-kabut-600">Diperiksa: {{ $periksa?->user->initials() ?? '-' }}@if($parafAdmin) · Admin Lab: {{ $parafAdmin->user->initials() }}@endif</p>
-          @endif
-          @if ($parafCetak->isNotEmpty())
-            <div class="mt-1.5 flex items-end gap-3">
-              <span class="text-[8.5px]">Paraf:</span>
-              @foreach ($parafCetak as [$pf, $ket])
-                <span class="text-center text-[8px]"><img src="{{ $pf->paraf_gambar }}" alt="Paraf {{ $pf->user->nama }}" class="h-[9mm]"><span class="block">{{ $ket }}</span></span>
-              @endforeach
-            </div>
-          @endif
         </div>
       </div>
       <div class="min-w-[62mm] text-center">
@@ -160,7 +146,8 @@
         @else
           <p class="my-2 text-[9px] font-semibold uppercase tracking-wide text-lamun-700">Disahkan secara elektronik</p>
         @endif
-        <p class="font-bold underline underline-offset-2">{{ $lhu->namaPenanda() }}</p>
+        {{-- Zoom 3 Des: paraf Admin Laboratorium kecil di kiri nama penanda tangan, tanpa tulisan. --}}
+        <p>@if ($parafAdmin?->paraf_gambar)<img src="{{ $parafAdmin->paraf_gambar }}" alt="Paraf {{ $parafAdmin->user->nama }}" class="-mr-[1.5mm] inline-block h-[6mm] max-w-[14mm] align-middle">@endif<span class="font-bold underline underline-offset-2">{{ $lhu->namaPenanda() }}</span></p>
         @if ($lhu->nipPenanda())<p>NIP. {{ $lhu->nipPenanda() }}</p>@endif
       </div>
     </div>
@@ -168,7 +155,7 @@
     <footer class="mt-6 border-t border-kabut-300 pt-2 text-[9.5px]">
       <p>*) parameter belum akreditasi/<i>parameter not yet accredited</i></p>
       <p>**) Coret yang tidak sesuai/<i>Cross out whichever does not apply</i></p>
-      <div class="mt-1 flex justify-between gap-3"><span class="num">{{ $S::get('kode_formulir_lhp') }}</span><span class="num break-all text-kabut-500">SHA-256 {{ $lhu->hash }}</span></div>
+      <p class="num mt-1">{{ $S::get('kode_formulir_lhp') }}</p>
     </footer>
   </article>
   @endforeach

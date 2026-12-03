@@ -17,8 +17,8 @@ class KopSuratTest extends TestCase
         $kop = view('pdf._kop')->render();
         foreach ([
             'KEMENTERIAN KELAUTAN DAN PERIKANAN',
-            'BADAN PENGENDALIAN DAN PENGAWASAN',
-            'MUTU HASIL KELAUTAN DAN PERIKANAN',
+            '>BADAN PENGENDALIAN DAN PENGAWASAN MUTU<',
+            '>HASIL KELAUTAN DAN PERIKANAN<',
             'BALAI PENGENDALIAN DAN PENGAWASAN MUTU',
             'HASIL KELAUTAN DAN PERIKANAN SURABAYA II',
             'PUSPA AGRO',

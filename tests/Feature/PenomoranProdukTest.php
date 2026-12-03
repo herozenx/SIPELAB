@@ -67,7 +67,7 @@ class PenomoranProdukTest extends TestCase
 
         // LHP: judul & kota sesuai dokumen asli.
         $this->as('operator@lab.local')->get("/permohonan/{$a->id}/lhp")->assertOk()
-            ->assertSee('Hasil Uji')->assertSee('Test Result')->assertSee('Surabaya, 1 Juli 2026')
+            ->assertSee('Hasil Uji')->assertSee('Test Result')->assertSee('Sidoarjo, 1 Juli 2026')
             ->assertSee('mewakili populasi yang diambil');
     }
 
@@ -160,7 +160,7 @@ class PenomoranProdukTest extends TestCase
 
     public function test_pengaturan_bawaan_sesuai_dokumen_balai(): void
     {
-        $this->assertSame('Surabaya', Setting::get('kota_lhp'));
+        $this->assertSame('Sidoarjo', Setting::get('kota_lhp'));
         $this->assertSame('Kepala/Penanggung Jawab Laboratorium Pengujian', Setting::get('jabatan_kepala_lab'));
         $this->assertSame('19780424 200502 1 001', Setting::get('nip_kepala_lab'));
     }
