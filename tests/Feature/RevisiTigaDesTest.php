@@ -80,6 +80,32 @@ class RevisiTigaDesTest extends TestCase
         $this->assertSame(Status::SiapUji, $p->fresh()->status);
     }
 
+    public function test_agenda_preparasi_terisi_otomatis_dari_permohonan(): void
+    {
+        $belum = $this->ajukan();
+        $this->verifikasi($belum); // diterima, surat tugas belum terbit: nomornya tetap terpakai
+        $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['produk' => [
+            ['komoditas' => 'Krustasea', 'nama' => 'Udang Beku', 'jumlah' => 1, 'berat' => '1 kg', 'parameter' => $this->idParameter('A', 'H', 'AOZ', 'CM')],
+            ['komoditas' => 'Ikan', 'nama' => 'Tuna Loin', 'jumlah' => 1, 'berat' => '1 kg', 'parameter' => $this->idParameter('F', 'CS', 'KA')],
+        ]]))->assertSessionHasNoErrors();
+        $p = Permohonan::query()->latest('id')->firstOrFail();
+        $this->verifikasi($p, 'SURVEILEN', 'operator@lab.local');
+        $p->parameter()->where('kode', 'H')->update(['jumlah' => 2]);
+        $this->suratTugas($p);
+
+        $baris = \App\Support\AgendaPreparasi::baris(Permohonan::query()->with(['produk', 'parameter'])->orderBy('no_agenda')->get());
+        $this->assertSame([2, null], array_column($baris, 'no'));
+        $this->assertSame(['UDANG BEKU', 'TUNA LOIN'], array_column($baris, 'jenis'));
+        $isi = fn (array $b) => array_filter(array_combine(array_map(fn ($k) => $k[0].' '.$k[1], \App\Support\AgendaPreparasi::KOLOM), $b['berat']), fn ($g) => $g !== '');
+        $this->assertSame(['KIMIA H' => '10', 'KIMIA AOZ' => '0,5', 'MIKROBIOLOGI MUTU ALT' => '25', 'MEMBRAN FILTER EC' => '500', 'MEMBRAN FILTER CL' => '500'], $isi($baris[0]));
+        $this->assertSame(['KIMIA F' => '1', 'RADIO NUKLIDA Cs-137' => '1000'], $isi($baris[1]));
+        $this->assertSame(['', 'Kadar air'], array_column($baris, 'ket'));
+
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Agenda preparasi');
+        $this->as('admin@lab.local')->get('/agenda-preparasi.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->as('pengguna@lab.local')->get('/agenda-preparasi.pdf')->assertForbidden();
+    }
+
     public function test_kesimpulan_dapat_dilayani_memilih_lab_internal_atau_eksternal(): void
     {
         $kaji = ['personel' => 1, 'bahan' => 1, 'alat' => 1];

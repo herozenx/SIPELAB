@@ -759,7 +759,7 @@
     @if (! $pengguna && $p->suratTugas->isNotEmpty())
       @php $st = $p->suratTugas; @endphp
       <section class="panel overflow-hidden">
-        <div class="panel-head"><h2>Surat tugas pengujian</h2>@can('cetakSuratTugas', $p)<a href="{{ route('permohonan.surat-tugas', $p) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm"><x-ikon n="berkas" class="h-4 w-4" />Surat tugas (PDF)</a>@endcan</div>
+        <div class="panel-head"><h2>Surat tugas pengujian</h2>@can('cetakSuratTugas', $p)<span class="flex flex-wrap gap-2"><a href="{{ route('agenda-preparasi.pdf', ['bulan' => ($p->diterima_at ?? now())->format('Y-m')]) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm"><x-ikon n="berkas" class="h-4 w-4" />Agenda preparasi</a><a href="{{ route('permohonan.surat-tugas', $p) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm"><x-ikon n="berkas" class="h-4 w-4" />Surat tugas (PDF)</a></span>@endcan</div>
         <div class="panel-body text-sm">
           <p>No. FPPC <span class="num font-semibold">{{ $st->first()->nomor }}</span> <span class="text-kabut-500">· {{ tanggal($st->first()->created_at) }}</span></p>
           <ul class="mt-2 space-y-1">

@@ -49,6 +49,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/permohonan/{permohonan}/surat-tugas.pdf', [PermohonanController::class, 'cetakSuratTugas'])
         ->whereNumber('permohonan')->name('permohonan.surat-tugas');
     Route::get('/disposisi.pdf', [PermohonanController::class, 'lembarDisposisi'])->middleware('role:superadmin,administrasi,admin_lab,operator,penyelia,penanggung_jawab')->name('disposisi.pdf');
+    Route::get('/agenda-preparasi.pdf', [PermohonanController::class, 'agendaPreparasi'])->middleware('role:superadmin,administrasi,admin_lab,operator,penyelia,penanggung_jawab,petugas_lab')->name('agenda-preparasi.pdf');
     Route::get('/agenda-mikro.pdf', [PermohonanController::class, 'agendaMikro'])->middleware('role:superadmin,administrasi,admin_lab,operator,penyelia,penanggung_jawab,petugas_lab')->name('agenda-mikro.pdf');
 
     // Tindakan alur; hak akses per tindakan diatur PermohonanPolicy.

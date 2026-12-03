@@ -634,6 +634,21 @@ class PermohonanController extends Controller
             'Agenda '.$def['jenis'].' '.$bulan->format('Y-m').'.pdf', $request->boolean('unduh'), ($def['tegak'] ?? false) ? 'portrait' : 'landscape');
     }
 
+    /** Agenda Preparasi Contoh Uji satu bulan, terisi otomatis dari permohonan yang surat tugasnya sudah terbit. */
+    public function agendaPreparasi(Request $request)
+    {
+        $ym = (string) $request->query('bulan');
+        $ym = preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $ym) ? $ym : now()->format('Y-m');
+        $bulan = \Illuminate\Support\Carbon::createFromFormat('Y-m-d H:i:s', $ym.'-01 00:00:00', config('app.timezone'));
+        $diterima = Permohonan::query()->whereNotNull('kode_sampel')
+            ->whereBetween('diterima_at', [$bulan->copy(), $bulan->copy()->endOfMonth()])
+            ->with(['produk', 'parameter'])->orderBy('no_agenda')->orderBy('id')->get();
+        Audit::log('CETAK_AGENDA_PREPARASI', 'permohonan', null, ['bulan' => $ym]);
+
+        return Pdf::respons('pdf.agenda-preparasi', ['bulan' => $bulan, 'baris' => \App\Support\AgendaPreparasi::baris($diterima)],
+            'Agenda Preparasi '.$ym.'.pdf', $request->boolean('unduh'), 'landscape');
+    }
+
     /** Admin Laboratorium: periksa kesesuaian data LHP dengan permohonan. */
     public function periksa(Request $request, Permohonan $permohonan)
     {
