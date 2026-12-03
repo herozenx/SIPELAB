@@ -36,10 +36,40 @@ class PermohonanController extends Controller
         } elseif ($u->isLab()) {
             $q->whereHas('tahap', fn ($t) => $t->where('lab_id', $u->lab_id));
         }
+        // Pemetaan 5 kelompok fase agar filter di halaman daftar ringkas dan mudah dipindai.
+        $kelompokFase = [
+            'awal' => [Status::Diajukan->value, Status::Diterima->value],
+            'bayar' => [Status::MenungguBilling->value, Status::MenungguPembayaran->value, Status::MenungguKonfirmasiBayar->value],
+            'uji' => [
+                Status::SiapUji->value,
+                Status::DiLab->value,
+                Status::MenungguParaf->value,
+                Status::MenungguPemeriksaan->value,
+                Status::MenungguParafAdmin->value,
+                Status::MenungguPengesahan->value,
+            ],
+            'selesai' => [Status::Selesai->value],
+            'ditolak' => [Status::Ditolak->value],
+        ];
+
+        $fase = (string) $request->query('fase', '');
         $status = Status::tryFrom((string) $request->query('status'));
-        if ($status) {
+
+        if (isset($kelompokFase[$fase])) {
+            $q->whereIn('status', $kelompokFase[$fase]);
+            $status = null;
+        } elseif ($status) {
             $q->where('status', $status->value);
+            foreach ($kelompokFase as $kodeFase => $daftarStatus) {
+                if (in_array($status->value, $daftarStatus, true)) {
+                    $fase = $kodeFase;
+                    break;
+                }
+            }
+        } else {
+            $fase = '';
         }
+
         $cari = trim((string) $request->query('cari'));
         if ($cari !== '') {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], mb_substr($cari, 0, 60)).'%';
@@ -53,10 +83,24 @@ class PermohonanController extends Controller
             });
         }
 
+        $perHalaman = (int) $request->query('per_halaman', 10);
+        if (! in_array($perHalaman, [10, 20, 50], true)) {
+            $perHalaman = 10;
+        }
+
+        $urut = (string) $request->query('urut', 'terbaru');
+        if (! in_array($urut, ['terbaru', 'terlama'], true)) {
+            $urut = 'terbaru';
+        }
+        $urut === 'terlama' ? $q->oldest('created_at') : $q->latest('created_at');
+
         return view('permohonan.index', [
-            'rows' => $q->latest('updated_at')->paginate(15)->withQueryString(),
+            'rows' => $q->paginate($perHalaman)->withQueryString(),
             'status' => $status,
+            'fase' => $fase,
             'cari' => $cari,
+            'perHalaman' => $perHalaman,
+            'urut' => $urut,
             'labs' => $this->wf->labAktif(),
         ]);
     }

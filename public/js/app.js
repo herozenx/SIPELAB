@@ -5,19 +5,21 @@
     const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
     const rupiah = (n) => "Rp" + Math.round(n).toLocaleString("id-ID");
 
-    // Navigasi samping di layar kecil
+    // Navigasi samping di layar kecil: buka/tutup laci samping dengan animasi halus melalui class .is-open
     const nav = $("[data-nav]");
     const backdrop = $("[data-nav-backdrop]");
     const toggle = $("[data-nav-toggle]");
     const setNav = (open) => {
         if (!nav) return;
-        nav.classList.toggle("hidden", !open);
-        nav.classList.toggle("flex", open);
-        backdrop?.classList.toggle("hidden", !open);
+        nav.classList.toggle("is-open", open);
+        backdrop?.classList.toggle("is-open", open);
         toggle?.setAttribute("aria-expanded", String(open));
+        toggle?.setAttribute("aria-label", open ? "Tutup menu" : "Buka menu");
+        $("[data-nav-open]", toggle)?.classList.toggle("hidden", open);
+        $("[data-nav-close]", toggle)?.classList.toggle("hidden", !open);
     };
     toggle?.addEventListener("click", () =>
-        setNav(nav.classList.contains("hidden")),
+        setNav(!nav.classList.contains("is-open")),
     );
     backdrop?.addEventListener("click", () => setNav(false));
     document.addEventListener("keydown", (e) => {
@@ -73,6 +75,261 @@
     $$("[data-autosubmit]").forEach((el) =>
         el.addEventListener("change", () => el.form?.submit()),
     );
+
+    // Pencarian otomatis langsung, dropdown custom seragam (auto-flip & navigasi keyboard), loading state, serta sinkronisasi riwayat Back/Forward
+    const liveForm = $("[data-live-form]");
+    if (liveForm) {
+        const searchInput = $("[data-live-search]", liveForm);
+        const clearBtn = $("[data-search-clear]", liveForm);
+        const statusInput = $("[data-status-input]", liveForm);
+        const gerakBerkurang = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let activeController = null;
+        let lastLoadedUrl = window.location.href;
+
+        const sinkronTombolHapus = () => {
+            if (!clearBtn || !searchInput) return;
+            clearBtn.classList.toggle("hidden", searchInput.value.trim() === "");
+        };
+
+        const setLoading = (aktif) => {
+            ["[data-permohonan-tabel]", "[data-permohonan-paginasi]"].forEach((sel) => {
+                const el = $(sel);
+                if (!el) return;
+                el.classList.toggle("opacity-60", aktif);
+                el.classList.toggle("pointer-events-none", aktif);
+                el.setAttribute("aria-busy", String(aktif));
+            });
+        };
+
+        // Menyesuaikan arah buka menu dropdown (ke bawah secara bawaan, membalik ke atas jika ruang bawah layar tidak mencukupi)
+        const aturArahDropdown = (dd) => {
+            const toggleBtn = $("[data-dropdown-toggle]", dd);
+            const menu = $("[data-dropdown-menu]", dd);
+            if (!toggleBtn || !menu) return;
+
+            const rectToggle = toggleBtn.getBoundingClientRect();
+            const tinggiMenu = menu.offsetHeight || 160;
+            const ruangBawah = window.innerHeight - rectToggle.bottom;
+            const ruangAtas = rectToggle.top;
+            const bukaKeAtas = ruangBawah < tinggiMenu + 12 && ruangAtas > tinggiMenu + 12;
+
+            menu.classList.toggle("top-full", !bukaKeAtas);
+            menu.classList.toggle("mt-1.5", !bukaKeAtas);
+            menu.classList.toggle("bottom-full", bukaKeAtas);
+            menu.classList.toggle("mb-1.5", bukaKeAtas);
+        };
+
+        const tutupSemuaDropdown = (kecuali = null) => {
+            $$("[data-custom-dropdown]").forEach((dd) => {
+                if (dd === kecuali) return;
+                const toggleBtn = $("[data-dropdown-toggle]", dd);
+                const menu = $("[data-dropdown-menu]", dd);
+                const chevron = $("[data-dropdown-chevron]", dd);
+                toggleBtn?.setAttribute("aria-expanded", "false");
+                menu?.classList.add("invisible", "opacity-0");
+                chevron?.classList.remove("rotate-180");
+            });
+        };
+
+        const bukaDropdown = (dd, fokusTerpilih = false) => {
+            const toggleBtn = $("[data-dropdown-toggle]", dd);
+            const menu = $("[data-dropdown-menu]", dd);
+            const chevron = $("[data-dropdown-chevron]", dd);
+            if (!toggleBtn || !menu) return;
+
+            tutupSemuaDropdown(dd);
+            aturArahDropdown(dd);
+            toggleBtn.setAttribute("aria-expanded", "true");
+            menu.classList.remove("invisible", "opacity-0");
+            chevron?.classList.add("rotate-180");
+
+            if (fokusTerpilih) {
+                const terpilih = $("[data-dropdown-option][aria-selected='true']", dd) || $("[data-dropdown-option]", dd);
+                terpilih?.focus();
+            }
+        };
+
+        const sinkronStatusOpsiDropdown = (dd, nilaiAktif) => {
+            const hiddenInput = $("[data-dropdown-input]", dd);
+            const labelEl = $("[data-dropdown-label]", dd);
+            const opts = $$("[data-dropdown-option]", dd);
+            let teksTerpilih = hiddenInput?.dataset.defaultLabel ?? "";
+
+            opts.forEach((opt) => {
+                const aktif = (opt.dataset.dropdownOption ?? "") === nilaiAktif;
+                opt.setAttribute("aria-selected", String(aktif));
+                opt.classList.toggle("bg-kabut-100", aktif);
+                opt.classList.toggle("font-semibold", aktif);
+                $("[data-dropdown-check]", opt)?.classList.toggle("opacity-0", !aktif);
+                if (aktif) teksTerpilih = opt.dataset.dropdownText ?? teksTerpilih;
+            });
+
+            if (hiddenInput) hiddenInput.value = nilaiAktif;
+            if (labelEl) labelEl.textContent = teksTerpilih;
+        };
+
+        // Menjaga nilai input & dropdown tetap selaras ketika pengguna menekan tombol Back/Forward browser
+        const sinkronFormDariUrl = (targetUrl) => {
+            const params = new URL(targetUrl, window.location.origin).searchParams;
+            if (searchInput) {
+                searchInput.value = params.get("cari") ?? "";
+                sinkronTombolHapus();
+            }
+            if (statusInput) statusInput.value = params.get("status") ?? "";
+
+            const faseDd = $("[data-fase-dropdown]", liveForm);
+            const urutDd = $("[data-urut-dropdown]", liveForm);
+            const perPageDd = $("[data-perpage-dropdown]");
+            if (faseDd) sinkronStatusOpsiDropdown(faseDd, params.get("fase") ?? "");
+            if (urutDd) sinkronStatusOpsiDropdown(urutDd, params.get("urut") ?? "terbaru");
+            if (perPageDd) sinkronStatusOpsiDropdown(perPageDd, params.get("per_halaman") ?? "10");
+        };
+
+        const muatUrl = async (targetUrl, opsi = {}) => {
+            const { modeRiwayat = "replace", gulirAtas = false } = opsi;
+            if (targetUrl === lastLoadedUrl && modeRiwayat !== "pop") return;
+
+            if (activeController) activeController.abort();
+            const controller = new AbortController();
+            activeController = controller;
+            setLoading(true);
+
+            try {
+                const res = await fetch(targetUrl, {
+                    headers: { "X-Requested-With": "XMLHttpRequest" },
+                    signal: controller.signal,
+                });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const html = await res.text();
+                if (controller !== activeController) return;
+
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                ["[data-permohonan-tabel]", "[data-permohonan-paginasi]", "[data-permohonan-count]"].forEach((sel) => {
+                    const baru = $(sel, doc);
+                    const lama = $(sel);
+                    if (baru && lama) lama.innerHTML = baru.innerHTML;
+                });
+
+                lastLoadedUrl = targetUrl;
+                if (modeRiwayat === "push") {
+                    window.history.pushState({ permohonanUrl: targetUrl }, "", targetUrl);
+                } else if (modeRiwayat === "replace") {
+                    window.history.replaceState({ permohonanUrl: targetUrl }, "", targetUrl);
+                }
+
+                if (gulirAtas) {
+                    const card = $("[data-permohonan-card]");
+                    card?.scrollIntoView({ behavior: gerakBerkurang ? "auto" : "smooth", block: "start" });
+                }
+            } catch (err) {
+                if (err.name !== "AbortError") window.location.assign(targetUrl);
+            } finally {
+                if (controller === activeController) setLoading(false);
+            }
+        };
+
+        const muatPermohonan = () => {
+            const url = new URL(liveForm.getAttribute("action") || window.location.pathname, window.location.origin);
+            const data = new FormData(liveForm);
+            for (const [k, v] of data.entries()) {
+                const nilai = String(v).trim();
+                if (nilai !== "") url.searchParams.set(k, nilai);
+            }
+            muatUrl(url.toString(), { modeRiwayat: "replace" });
+        };
+
+        searchInput?.addEventListener("input", () => {
+            sinkronTombolHapus();
+            muatPermohonan();
+        });
+
+        clearBtn?.addEventListener("click", () => {
+            if (!searchInput) return;
+            searchInput.value = "";
+            sinkronTombolHapus();
+            searchInput.focus();
+            muatPermohonan();
+        });
+
+        // Delegasi klik global agar semua dropdown custom dan tautan halaman tetap berfungsi setelah pembaruan AJAX
+        document.addEventListener("click", (e) => {
+            const toggleBtn = e.target.closest("[data-dropdown-toggle]");
+            if (toggleBtn) {
+                const dd = toggleBtn.closest("[data-custom-dropdown]");
+                const sedangBuka = toggleBtn.getAttribute("aria-expanded") === "true";
+                if (sedangBuka) tutupSemuaDropdown();
+                else bukaDropdown(dd, false);
+                return;
+            }
+
+            const optBtn = e.target.closest("[data-dropdown-option]");
+            if (optBtn) {
+                const dd = optBtn.closest("[data-custom-dropdown]");
+                const nilaiBaru = optBtn.dataset.dropdownOption ?? "";
+                // Mengganti fase di dropdown Tahapan akan membersihkan filter status tunggal dari beranda
+                if (dd?.hasAttribute("data-fase-dropdown") && statusInput) {
+                    statusInput.value = "";
+                }
+                sinkronStatusOpsiDropdown(dd, nilaiBaru);
+                tutupSemuaDropdown();
+                muatPermohonan();
+                return;
+            }
+
+            const pageLink = e.target.closest("[data-page-link]");
+            if (pageLink && $("[data-permohonan-paginasi]")?.contains(pageLink)) {
+                e.preventDefault();
+                muatUrl(pageLink.href, { modeRiwayat: "push", gulirAtas: true });
+                return;
+            }
+
+            if (!e.target.closest("[data-custom-dropdown]")) tutupSemuaDropdown();
+        });
+
+        // Navigasi keyboard (ArrowUp, ArrowDown, Home, End, Escape) untuk aksesibilitas dropdown custom
+        document.addEventListener("keydown", (e) => {
+            const aktifDd = e.target.closest?.("[data-custom-dropdown]");
+            if (e.key === "Escape") {
+                const ddTerbuka = $("[data-custom-dropdown] [data-dropdown-toggle][aria-expanded='true']")?.closest("[data-custom-dropdown]");
+                if (ddTerbuka) {
+                    tutupSemuaDropdown();
+                    $("[data-dropdown-toggle]", ddTerbuka)?.focus();
+                }
+                return;
+            }
+
+            if (!aktifDd || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+            e.preventDefault();
+
+            const toggleBtn = $("[data-dropdown-toggle]", aktifDd);
+            const opts = $$("[data-dropdown-option]", aktifDd);
+            if (!opts.length) return;
+
+            if (toggleBtn?.getAttribute("aria-expanded") !== "true") {
+                bukaDropdown(aktifDd, true);
+                return;
+            }
+
+            const idx = opts.indexOf(document.activeElement);
+            let targetIdx = 0;
+            if (e.key === "ArrowDown") targetIdx = idx >= 0 ? (idx + 1) % opts.length : 0;
+            else if (e.key === "ArrowUp") targetIdx = idx >= 0 ? (idx - 1 + opts.length) % opts.length : opts.length - 1;
+            else if (e.key === "End") targetIdx = opts.length - 1;
+
+            opts[targetIdx]?.focus();
+        });
+
+        window.addEventListener("popstate", () => {
+            const targetUrl = window.location.href;
+            sinkronFormDariUrl(targetUrl);
+            muatUrl(targetUrl, { modeRiwayat: "pop" });
+        });
+
+        liveForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            muatPermohonan();
+        });
+    }
 
   // Tampilkan/sembunyikan kata sandi (delegasi agar berlaku untuk kartu operator dinamis)
   document.addEventListener('click', (e) => {
