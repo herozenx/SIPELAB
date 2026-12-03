@@ -90,6 +90,29 @@ class User extends Authenticatable
         return $lain !== null && (int) ($lain->induk_id ?? $lain->id) === $this->perusahaanId();
     }
 
+    /**
+     * PT yang bisa dipakai saat mengajukan: PT akun ini dulu, lalu PT lain dalam kelompok akun yang sama
+     * (admin perusahaan dan operator aktif). Kunci = id akun pemilik nama PT.
+     *
+     * @return array<int, array{nama: string, alamat: ?string}>
+     */
+    public function pilihanPt(): array
+    {
+        $akun = self::query()->sePerusahaan($this)->orderBy('id')->get()
+            ->filter(fn (self $x) => $x->id === $this->id || $x->induk_id === null || $x->aktif)
+            ->sortBy(fn (self $x) => $x->id === $this->id ? 0 : 1);
+        $induk = $akun->firstWhere('id', $this->perusahaanId());
+        $pilihan = [];
+        foreach ($akun as $x) {
+            $nama = trim((string) ($x->instansi ?: ($x->id === $this->id ? $x->nama : '')));
+            if ($nama !== '' && ! collect($pilihan)->contains(fn ($p) => mb_strtolower($p['nama']) === mb_strtolower($nama))) {
+                $pilihan[$x->id] = ['nama' => $nama, 'alamat' => $x->alamat ?: ($x->instansi === $induk?->instansi ? $induk?->alamat : null)];
+            }
+        }
+
+        return $pilihan;
+    }
+
     public function hasRole(Role ...$roles): bool
     {
         return in_array($this->role, $roles, true);

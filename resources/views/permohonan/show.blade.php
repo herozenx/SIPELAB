@@ -105,16 +105,25 @@
             </fieldset>
             <fieldset>
               <legend class="label">Kesimpulan</legend>
-              <div class="grid gap-2 sm:grid-cols-3">
-                @foreach (['dapat' => ['Permintaan dapat dilayani', 'Order can be serviced', 'Lanjut ke registrasi sampel'], 'tidak' => ['Permintaan tidak dapat dilayani', "Order can't be serviced", 'Ditolak; pemohon menerima alasannya'], 'eksternal' => ['Laboratorium eksternal (terlampir)', 'External laboratory', 'Diterima, sebagian uji dirujuk']] as $k => [$l, $en, $ket])
-                  <label class="choice"><input type="radio" name="kesimpulan" value="{{ $k }}" @checked(old('kesimpulan', 'dapat') === $k) data-reveal="{{ $k }}"><span><span class="block font-semibold">{{ $l }}</span><span class="block text-xs italic text-kabut-500">{{ $en }}</span><span class="text-xs text-kabut-500">{{ $ket }}</span></span></label>
+              <div class="grid gap-2 sm:grid-cols-2">
+                @foreach (['dapat' => ['Permintaan dapat dilayani', 'Order can be serviced', 'Lanjut ke registrasi sampel'], 'tidak' => ['Permintaan tidak dapat dilayani', "Order can't be serviced", 'Ditolak; pemohon menerima alasannya']] as $k => [$l, $en, $ket])
+                  <label class="choice"><input type="radio" name="kesimpulan" value="{{ $k }}" @checked((old('kesimpulan', 'dapat') === 'tidak' ? 'tidak' : 'dapat') === $k) data-reveal="{{ $k }}"><span><span class="block font-semibold">{{ $l }}</span><span class="block text-xs italic text-kabut-500">{{ $en }}</span><span class="text-xs text-kabut-500">{{ $ket }}</span></span></label>
                 @endforeach
               </div>
               @error('kesimpulan')<p class="error">{{ $message }}</p>@enderror
             </fieldset>
+            <fieldset data-reveal-target="dapat">
+              <legend class="label">Diuji di</legend>
+              <div class="grid gap-2 sm:grid-cols-2">
+                @foreach (['internal' => ['Lab internal', 'Internal laboratory', 'Semua parameter diuji di lab Balai'], 'eksternal' => ['Lab eksternal', 'External laboratory', 'Ada parameter yang diuji di lab luar; isi alasannya']] as $k => [$l, $en, $ket])
+                  <label class="choice"><input type="radio" name="lab_uji" value="{{ $k }}" @checked(old('lab_uji', 'internal') === $k) data-reveal="{{ $k }}"><span><span class="block font-semibold">{{ $l }}</span><span class="block text-xs italic text-kabut-500">{{ $en }}</span><span class="text-xs text-kabut-500">{{ $ket }}</span></span></label>
+                @endforeach
+              </div>
+              @error('lab_uji')<p class="error">{{ $message }}</p>@enderror
+            </fieldset>
             <div data-reveal-target="eksternal" hidden>
-              <label for="catatan_eksternal" class="label">Laboratorium eksternal &amp; parameter yang dirujuk</label>
-              <textarea id="catatan_eksternal" name="catatan_eksternal" rows="2" maxlength="500" class="input" placeholder="Contoh: Listeria monocytogenes dirujuk ke Lab ...">{{ old('catatan_eksternal') }}</textarea>
+              <label for="catatan_eksternal" class="label">Alasan diuji di lab eksternal</label>
+              <textarea id="catatan_eksternal" name="catatan_eksternal" rows="2" maxlength="500" class="input" placeholder="Contoh: tidak ada pengujian kadar air, jadi harus diuji di lab eksternal">{{ old('catatan_eksternal') }}</textarea>
               @error('catatan_eksternal')<p class="error">{{ $message }}</p>@enderror
             </div>
             <div data-reveal-target="tidak" hidden>
@@ -152,7 +161,7 @@
                   return $wf->kodeSampelBaru($jb, $tgl);
               };
             @endphp
-            @foreach (['Layanan pengguna jasa' => $J::pilihanPengguna(), 'Layanan petugas' => $J::pilihanPetugas()] as $grup => $daftarJenis)
+            @foreach (['Layanan pengguna jasa' => $J::pilihanPengguna(), 'Layanan petugas' => array_filter($J::pilihanPetugas(), fn ($x) => ! in_array($x, $J::pilihanPengguna(), true))] as $grup => $daftarJenis)
               <fieldset>
                 <legend class="label">Tujuan permohonan <span class="font-normal text-kabut-500">· {{ $grup }}</span></legend>
                 <div class="grid gap-2 {{ count($daftarJenis) === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3' }}">
@@ -163,7 +172,7 @@
               </fieldset>
             @endforeach
             @error('jenis_bayar')<p class="error">{{ $message }}</p>@enderror
-            <p class="hint">Pilihan pengguna jasa sudah terpilih. Ganti ke layanan petugas (Surveilen, Monitoring, Uji Profisiensi, Pengujian Eksternal) bila sesuai. Kode di bawah tiap pilihan adalah kode sampel yang akan dicatat.</p>
+            <p class="hint">Pilihan pengguna jasa sudah terpilih. Ganti ke layanan petugas (Surveilen, Monitoring, Uji Profisiensi) bila sesuai. Kode di bawah tiap pilihan adalah kode sampel yang akan dicatat.</p>
             <div class="grid gap-4 sm:grid-cols-4">
               <div><label for="bentuk" class="label">Bentuk</label><select id="bentuk" name="bentuk" class="input"><option value="">–</option>@foreach (['Beku', 'Segar', 'Kering', 'Cair', 'Lainnya'] as $o)<option @selected(old('bentuk') === $o)>{{ $o }}</option>@endforeach</select></div>
               <div><label for="kemasan" class="label">Kemasan</label><select id="kemasan" name="kemasan" class="input"><option value="">–</option>@foreach (['Plastik', 'Karton (MC)', 'Kaleng', 'Botol', 'Lainnya'] as $o)<option @selected(old('kemasan') === $o)>{{ $o }}</option>@endforeach</select></div>
@@ -845,6 +854,7 @@
           <div><dt class="text-xs text-kabut-500">Kondisi saat diterima</dt><dd class="mt-0.5 font-semibold">{{ collect([$p->bentuk, $p->kemasan, $p->suhu !== null ? $p->suhu.' °C' : null, $p->berat])->filter()->join(' · ') }}</dd></div>
         @endif
         @unless ($lab)
+          @if ($pengguna)<div><dt class="text-xs text-kabut-500">Nama PT</dt><dd class="mt-0.5 font-semibold">{{ $p->namaPelanggan() }}</dd></div>@endif
           @if ($p->asal_sampel)<div><dt class="text-xs text-kabut-500">Asal</dt><dd class="mt-0.5 font-semibold">{{ $p->asal_sampel }}</dd></div>@endif
           <div><dt class="text-xs text-kabut-500">Tujuan permohonan</dt><dd class="mt-0.5 font-semibold">{{ $p->jenis_bayar->label() }}<span class="block text-xs font-normal text-kabut-500">{{ $p->jenis_bayar->keterangan() }}</span></dd></div>
           @if ($p->pemohon_setuju_at)<div><dt class="text-xs text-kabut-500">Pemohon menyetujui</dt><dd class="mt-0.5">Metode, biaya, dan waktu pengujian</dd></div>@endif
@@ -872,7 +882,7 @@
       <section class="panel">
         <div class="panel-head"><h2>Pelanggan</h2></div>
         <dl class="panel-body grid gap-3 text-sm">
-          <div><dt class="text-xs text-kabut-500">Instansi</dt><dd class="mt-0.5 font-semibold">{{ $p->pemohon->instansi ?: '–' }}</dd></div>
+          <div><dt class="text-xs text-kabut-500">Instansi</dt><dd class="mt-0.5 font-semibold">{{ $p->namaPelanggan() }}</dd></div>
           <div><dt class="text-xs text-kabut-500">Alamat</dt><dd class="mt-0.5">{{ $p->alamat ?: ($p->pemohon->alamat ?: '–') }}</dd></div>
           <div><dt class="text-xs text-kabut-500">Penanggung jawab</dt><dd class="mt-0.5 font-semibold">{{ $p->pemohon->nama }}</dd></div>
           <div><dt class="text-xs text-kabut-500">Kontak</dt><dd class="mt-0.5"><a href="mailto:{{ $p->pemohon->email }}">{{ $p->pemohon->email }}</a>@if($p->pemohon->telepon)<span class="num block">{{ $p->pemohon->telepon }}</span>@endif</dd></div>

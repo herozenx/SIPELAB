@@ -6,7 +6,7 @@
   $no = is_int($i) ? $i + 1 : '';
   $namaLama = trim((string) ($op['nama'] ?? ''));
   $emailLama = trim((string) ($op['email'] ?? ''));
-  $adaError = $e('nama') || $e('nik') || $e('email') || $e('telepon') || $e('password');
+  $adaError = $e('nama') || $e('nik') || $e('pt') || $e('alamat_pt') || $e('email') || $e('telepon') || $e('password');
   $bukaAwal = ! is_int($i) || $adaError || $namaLama === '';
 @endphp
 <div class="op-card overflow-hidden rounded-xl border border-kabut-200 bg-white" data-ulang data-operator-item>
@@ -57,6 +57,30 @@
             <span data-error-icon="{{ $id }}-nik" class="field-error-icon hidden" aria-hidden="true"><x-ikon n="peringatan" class="h-5 w-5" /></span>
           </div>
           <p data-field-error="{{ $id }}-nik" class="auth-field-error hidden"></p>
+        </div>
+
+        <div data-field>
+          <label for="{{ $id }}-pt" class="label">Nama PT operator <span class="font-normal text-kabut-600">(opsional)</span></label>
+          <div class="relative">
+            <input id="{{ $id }}-pt" name="operator[{{ $i }}][pt]" value="{{ $op['pt'] ?? '' }}"
+              class="form-input input min-h-[44px] pr-10" maxlength="150" autocomplete="off"
+              @if($e('pt')) aria-invalid="true" data-server-error="{{ $e('pt') }}" @endif>
+            <span data-error-icon="{{ $id }}-pt" class="field-error-icon hidden" aria-hidden="true"><x-ikon n="peringatan" class="h-5 w-5" /></span>
+          </div>
+          <p class="hint">Kosongkan bila sama dengan perusahaan di atas.</p>
+          <p data-field-error="{{ $id }}-pt" class="auth-field-error hidden"></p>
+        </div>
+
+        <div data-field>
+          <label for="{{ $id }}-alamat_pt" class="label">Alamat PT operator <span class="font-normal text-kabut-600">(opsional)</span></label>
+          <div class="relative">
+            <input id="{{ $id }}-alamat_pt" name="operator[{{ $i }}][alamat_pt]" value="{{ $op['alamat_pt'] ?? '' }}"
+              class="form-input input min-h-[44px] pr-10" maxlength="300" autocomplete="off"
+              @if($e('alamat_pt')) aria-invalid="true" data-server-error="{{ $e('alamat_pt') }}" @endif>
+            <span data-error-icon="{{ $id }}-alamat_pt" class="field-error-icon hidden" aria-hidden="true"><x-ikon n="peringatan" class="h-5 w-5" /></span>
+          </div>
+          <p class="hint">Wajib bila nama PT diisi; dicetak di LHP.</p>
+          <p data-field-error="{{ $id }}-alamat_pt" class="auth-field-error hidden"></p>
         </div>
 
         <div data-field>

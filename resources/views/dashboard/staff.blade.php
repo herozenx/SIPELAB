@@ -274,7 +274,7 @@
                     </div>
                     <div class="flex items-baseline justify-between gap-4">
                       <dt class="text-kabut-600">Pemohon</dt>
-                      <dd class="text-right text-tinta">{{ $r->pemohon?->instansi ?: $r->pemohon?->nama }}</dd>
+                      <dd class="text-right text-tinta">{{ $r->namaPelanggan() }}</dd>
                     </div>
                     <div class="flex items-baseline justify-between gap-4">
                       <dt class="text-kabut-600">Diajukan Pada</dt>
@@ -322,7 +322,7 @@
                           <span class="d-badge d-badge-sm mt-1 block w-fit whitespace-nowrap border border-laut-200 bg-laut-50 text-laut-700">Pelunasan setelah LHP</span>
                         @endif
                       </td>
-                      <td class="whitespace-nowrap text-sm text-tinta">{{ $r->pemohon?->instansi ?: $r->pemohon?->nama }}</td>
+                      <td class="whitespace-nowrap text-sm text-tinta">{{ $r->namaPelanggan() }}</td>
                       <td>
                         <span class="d-badge d-badge-sm whitespace-nowrap border border-lamun-200 bg-lamun-50 font-medium text-lamun-700">
                           {{ $r->jenis_bayar->label() }}
@@ -427,7 +427,7 @@
                     {{ $r->kodeTampil() }}
                   </a>
                   <p class="mt-0.5 truncate text-xs text-kabut-600">
-                    {{ $r->pemohon?->instansi ?: $r->pemohon?->nama }} &middot; LHP <span class="num">{{ $r->lhu?->nomor }}</span>
+                    {{ $r->namaPelanggan() }} &middot; LHP <span class="num">{{ $r->lhu?->nomor }}</span>
                   </p>
                 </div>
                 <a href="{{ route('permohonan.lhu', $r) }}" target="_blank" rel="noopener"

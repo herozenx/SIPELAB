@@ -181,7 +181,7 @@ class AuthController extends Controller
     private function rapikanOperator(mixed $daftar): array
     {
         return collect(is_array($daftar) ? $daftar : [])
-            ->filter(fn ($x) => is_array($x) && collect($x)->only(['nama', 'nik', 'email', 'telepon', 'password'])->filter(fn ($v) => trim((string) $v) !== '')->isNotEmpty())
+            ->filter(fn ($x) => is_array($x) && collect($x)->only(['nama', 'nik', 'pt', 'alamat_pt', 'email', 'telepon', 'password'])->filter(fn ($v) => trim((string) $v) !== '')->isNotEmpty())
             ->map(function ($x) {
                 $tel = preg_replace('/[^0-9]/', '', (string) ($x['telepon'] ?? ''));
                 $tel = str_starts_with($tel, '0') ? substr($tel, 1) : $tel;
@@ -189,6 +189,8 @@ class AuthController extends Controller
                 return [
                     'nama' => trim((string) ($x['nama'] ?? '')),
                     'nik' => preg_replace('/\D/', '', (string) ($x['nik'] ?? '')),
+                    'pt' => trim((string) ($x['pt'] ?? '')) ?: null,
+                    'alamat_pt' => trim((string) ($x['alamat_pt'] ?? '')) ?: null,
                     'email' => mb_strtolower(trim((string) ($x['email'] ?? ''))),
                     'telepon' => $tel === '' ? null : (str_starts_with($tel, '62') ? '+'.$tel : '+62'.$tel),
                     'password' => (string) ($x['password'] ?? ''),
@@ -202,6 +204,8 @@ class AuthController extends Controller
             rtrim($a, '.*') => ['nullable', 'array', 'max:'.self::MAKS_OPERATOR],
             $a.'nama' => ['required', 'string', 'min:3', 'max:100'],
             $a.'nik' => ['required', 'digits:16'],
+            $a.'pt' => ['nullable', 'string', 'min:2', 'max:150'],
+            $a.'alamat_pt' => ['nullable', 'required_with:'.$a.'pt', 'string', 'min:5', 'max:300'],
             $a.'email' => ['required', 'email:rfc', 'max:120', 'unique:users,email'],
             $a.'telepon' => ['nullable', 'regex:/^[0-9+\-\s]{8,20}$/'],
             $a.'password' => ['required', Password::defaults()],
@@ -212,6 +216,7 @@ class AuthController extends Controller
     {
         return [
             $a.'nik.digits' => 'NIK terdiri dari 16 angka.',
+            $a.'alamat_pt.required_with' => 'Isi alamat PT operator; alamat ini dicetak di LHP.',
             $a.'email.unique' => 'Email operator ini sudah terdaftar.',
             $a.'telepon.regex' => 'Nomor HP operator 8–20 digit.',
         ];
@@ -219,7 +224,7 @@ class AuthController extends Controller
 
     private function namaOperator(string $a): array
     {
-        return [$a.'nama' => 'nama operator', $a.'nik' => 'NIK operator', $a.'email' => 'email operator', $a.'telepon' => 'No. HP operator', $a.'password' => 'kata sandi operator'];
+        return [$a.'nama' => 'nama operator', $a.'nik' => 'NIK operator', $a.'pt' => 'nama PT operator', $a.'alamat_pt' => 'alamat PT operator', $a.'email' => 'email operator', $a.'telepon' => 'No. HP operator', $a.'password' => 'kata sandi operator'];
     }
 
     private function buatOperator(User $admin, array $op): User
@@ -227,7 +232,9 @@ class AuthController extends Controller
         return User::query()->create([
             'nama' => $op['nama'], 'nik' => $op['nik'], 'email' => $op['email'], 'telepon' => $op['telepon'] ?? null,
             'password' => $op['password'], 'role' => Role::PenggunaJasa, 'induk_id' => $admin->id,
-            'instansi' => $admin->instansi, 'alamat' => $admin->alamat,
+            // Nama PT dikosongkan: sama dengan PT admin perusahaan.
+            'instansi' => ($op['pt'] ?? null) ?: $admin->instansi,
+            'alamat' => ($op['pt'] ?? null) ? $op['alamat_pt'] : $admin->alamat,
         ]);
     }
 

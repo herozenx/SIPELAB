@@ -17,7 +17,7 @@
       <div class="panel-body grid gap-5">
         <fieldset>
           <legend class="label">{{ $petugas ? 'Jenis layanan' : 'Tujuan permohonan' }}</legend>
-          <div class="grid gap-2 {{ $petugas ? 'sm:grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-3' }}">
+          <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             @foreach ($petugas ? \App\Enums\JenisBayar::pilihanPetugas() : \App\Enums\JenisBayar::pilihanPengguna() as $jb)
               <label class="choice"><input type="radio" name="jenis_layanan" value="{{ $jb->value }}" @checked(old('jenis_layanan', $petugas ? 'SURVEILEN' : 'MANDIRI') === $jb->value)><span><span class="block font-semibold">{{ $jb->label() }}</span><span class="text-xs text-kabut-500">{{ $jb->penjelasan() }}</span></span></label>
             @endforeach
@@ -45,14 +45,28 @@
         </fieldset>
         @else
         <div class="rounded-lg bg-kabut-50 px-4 py-3 text-sm">
-          <p class="text-xs text-kabut-500">Pemohon (dicetak di LHP)</p>
-          <p class="mt-0.5 font-semibold">{{ $pemohon->instansi ?: $pemohon->nama }}</p>
-          @if ($alamat)
-            <p class="text-kabut-600">{{ $alamat }}</p>
+          @if (count($pilihanPt) > 1)
+            <fieldset>
+              <legend class="label">Nama PT (dicetak di LHP)</legend>
+              <div class="grid gap-2 sm:grid-cols-2">
+                @foreach ($pilihanPt as $idPt => $pt)
+                  <label class="choice bg-white"><input type="radio" name="pt" value="{{ $idPt }}" @checked((string) old('pt', $pemohon->id) === (string) $idPt)><span><span class="block font-semibold">{{ $pt['nama'] }}</span><span class="text-xs text-kabut-500">{{ $pt['alamat'] ?: 'Alamat belum diisi' }}</span></span></label>
+                @endforeach
+              </div>
+              <p class="hint">Satu akun bisa mengajukan untuk beberapa PT. Buat permohonan terpisah untuk tiap PT.</p>
+              @error('pt')<p class="error">{{ $message }}</p>@enderror
+            </fieldset>
           @else
+            <p class="text-xs text-kabut-500">Pemohon (dicetak di LHP)</p>
+            @foreach ($pilihanPt as $pt)
+              <p class="mt-0.5 font-semibold">{{ $pt['nama'] }}</p>
+              @if ($pt['alamat'])<p class="text-kabut-600">{{ $pt['alamat'] }}</p>@endif
+            @endforeach
+          @endif
+          @if (collect($pilihanPt)->contains(fn ($pt) => ! $pt['alamat']))
             {{-- Akun lama yang belum punya alamat: diisi sekali di sini, lalu tersimpan di akun. --}}
             <label for="alamat" class="label mt-2">Alamat usaha/instansi</label>
-            <input id="alamat" name="alamat" value="{{ old('alamat') }}" class="input bg-white" required maxlength="300" placeholder="Dicetak di LHP; cukup diisi sekali" @error('alamat') aria-invalid="true" @enderror>
+            <input id="alamat" name="alamat" value="{{ old('alamat') }}" class="input bg-white" maxlength="300" placeholder="Wajib bila alamat PT di atas belum ada; dicetak di LHP" @error('alamat') aria-invalid="true" @enderror>
           @endif
           @error('alamat')<p class="error">{{ $message }}</p>@enderror
         </div>

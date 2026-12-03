@@ -115,16 +115,10 @@ class PermohonanController extends Controller
             'parameter' => $this->wf->parameterAktif()->groupBy('bidang'),
             'biayaAdmin' => (int) Setting::get('biaya_admin'),
             'pemohon' => $u,
-            'alamat' => $this->alamatPemohon($u),
+            'pilihanPt' => $u->role === Role::PenggunaJasa ? $u->pilihanPt() : [],
             'maksProduk' => Workflow::MAKS_PRODUK,
             'petugas' => $u->role !== Role::PenggunaJasa,
         ]);
-    }
-
-    /** Alamat dicetak di LHP: diisi saat daftar (akun operator memakai alamat admin perusahaannya). */
-    private function alamatPemohon(\App\Models\User $u): ?string
-    {
-        return $u->alamat ?: $u->induk?->alamat;
     }
 
     public function store(Request $request)
@@ -142,9 +136,14 @@ class PermohonanController extends Controller
             ]]]);
         }
         $u = $request->user();
-        $alamatAkun = $this->alamatPemohon($u);
+        // Satu akun bisa mengajukan atas nama PT yang berbeda (3 Des); bawaan: PT akun itu sendiri.
+        $pilihanPt = $u->pilihanPt();
+        $idPt = $request->filled('pt') ? $request->input('pt') : $u->id;
+        $pt = is_scalar($idPt) ? ($pilihanPt[(int) $idPt] ?? null) : null;
+        $alamatAkun = $pt['alamat'] ?? null;
         $data = $request->validate([
             'jenis_layanan' => ['required', Rule::in(array_map(fn (JenisBayar $j) => $j->value, JenisBayar::pilihanPengguna()))],
+            'pt' => ['nullable', Rule::in(array_keys($pilihanPt))],
             'produk' => ['required', 'array', 'min:1', 'max:'.Workflow::MAKS_PRODUK],
             'produk.*.komoditas' => ['required', 'string', 'min:2', 'max:80'],
             'produk.*.nama' => ['required', 'string', 'min:2', 'max:120'],
@@ -163,7 +162,8 @@ class PermohonanController extends Controller
             'dokumen' => ['nullable', 'array', 'max:3'],
             'dokumen.*' => ['file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
         ], [
-            'jenis_layanan.required' => 'Pilih tujuan permohonan: Ekspor (Test Result), Uji Mandiri, atau Uji Banding.',
+            'jenis_layanan.required' => 'Pilih tujuan permohonan: Ekspor (Test Result), Uji Mandiri, Uji Banding, atau Pengujian Eksternal.',
+            'pt.in' => 'Pilih nama PT dari daftar.',
             'alamat.required' => 'Isi alamat usaha/instansi; alamat ini dicetak di LHP.',
             'setuju.required' => 'Centang persetujuan metode, biaya, dan waktu pengujian.',
             'setuju.*.accepted' => 'Centang persetujuan metode, biaya, dan waktu pengujian.',
@@ -197,6 +197,9 @@ class PermohonanController extends Controller
             'keterangan' => isset($data['keterangan']) ? trim($data['keterangan']) : null,
             'tujuan' => $jenis->tujuan(),
         ];
+        if ($pt && (int) $idPt !== $u->id) {
+            $isi['pelanggan'] = $pt['nama'];
+        }
 
         $p = $this->wf->ajukan($u, $isi, $produk, $request->file('dokumen', []), $jenis);
         Audit::log('AJUKAN_PERMOHONAN', 'permohonan', $p->id);
@@ -340,18 +343,24 @@ class PermohonanController extends Controller
             $request->merge(['kesimpulan' => $request->input('keputusan') === 'tolak' ? 'tidak' : 'dapat',
                 'kaji' => $request->input('kaji', ['personel' => 1, 'bahan' => 1, 'alat' => 1])]);
         }
+        // Form: dapat dilayani -> lab internal/eksternal; disimpan sebagai kesimpulan 'dapat' atau 'eksternal'.
+        $request->validate(['lab_uji' => ['nullable', Rule::in(['internal', 'eksternal'])]], ['lab_uji.in' => 'Pilih lab internal atau lab eksternal.']);
+        if ($request->input('kesimpulan') === 'dapat' && $request->input('lab_uji') === 'eksternal') {
+            $request->merge(['kesimpulan' => 'eksternal']);
+        }
         $data = $request->validate([
             'kesimpulan' => ['required', Rule::in(array_keys(Workflow::KESIMPULAN))],
             'kaji' => ['exclude_if:kesimpulan,tidak', 'required', 'array'],
             'kaji.personel' => ['exclude_if:kesimpulan,tidak', 'accepted'],
             'kaji.bahan' => ['exclude_if:kesimpulan,tidak', 'accepted'],
             'kaji.alat' => ['exclude_if:kesimpulan,tidak', 'accepted'],
-            'catatan_eksternal' => ['exclude_unless:kesimpulan,eksternal', 'required', 'string', 'max:500'],
+            'catatan_eksternal' => ['exclude_unless:kesimpulan,eksternal', 'required', 'string', 'min:5', 'max:500'],
         ], [
             'kesimpulan.required' => 'Pilih kesimpulan kaji ulang permintaan.',
             'kaji.required' => 'Lengkapi kaji ulang permintaan: personel, bahan uji, dan alat uji.',
             'kaji.*.accepted' => 'Lengkapi kaji ulang permintaan: personel, bahan uji, dan alat uji harus siap.',
-            'catatan_eksternal.required' => 'Tulis laboratorium eksternal dan parameter yang dirujuk.',
+            'catatan_eksternal.required' => 'Tulis alasan diuji di lab eksternal.',
+            'catatan_eksternal.min' => 'Alasan diuji di lab eksternal minimal 5 karakter.',
         ]);
 
         if ($data['kesimpulan'] !== 'tidak') {

@@ -128,7 +128,7 @@ class Workflow
     }
 
     // =====================================================================================
-    // 1. Pengajuan (pengguna jasa: Ekspor/Test Result, Uji Mandiri, Uji Banding)
+    // 1. Pengajuan (pengguna jasa: Ekspor/Test Result, Uji Mandiri, Uji Banding, Pengujian Eksternal)
     // =====================================================================================
 
     /**
@@ -195,13 +195,13 @@ class Workflow
                 throw new WorkflowException('Pilih minimal satu parameter uji.');
             }
             $this->kodeProduk($p, (string) $p->kode_sampel);
-            if (! empty($data['alamat']) && ! $u->alamat && $u->role === Role::PenggunaJasa) {
+            if (! empty($data['alamat']) && empty($data['pelanggan']) && ! $u->alamat && $u->role === Role::PenggunaJasa) {
                 $u->forceFill(['alamat' => $data['alamat']])->save();
             }
             $this->simpanBerkas($files, $p, Dokumen::PENDUKUNG, $u);
             $this->catat($p, Status::Diajukan, $p->diinputPetugas()
                 ? "Permohonan {$p->kode_sampel} ({$jenis->label()}) dimasukkan {$u->role->label()} {$u->nama} atas nama {$p->pelanggan}"
-                : "Permohonan {$p->kode_sampel} diajukan secara online ({$jenis->label()}). Pemohon menyetujui metode, biaya, dan waktu pengujian", $u);
+                : "Permohonan {$p->kode_sampel} diajukan secara online ({$jenis->label()})".($p->pelanggan ? " atas nama {$p->pelanggan}" : '').". Pemohon menyetujui metode, biaya, dan waktu pengujian", $u);
 
             return $p;
         });

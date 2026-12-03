@@ -210,9 +210,9 @@ class AlurLhpTest extends TestCase
         $q = $this->ajukan();
         $this->as('admin@lab.local')->post("/permohonan/{$q->id}/verifikasi", ['kesimpulan' => 'dapat', 'kaji' => ['personel' => 1]])
             ->assertSessionHasErrors('kaji.bahan');
-        $this->as('admin@lab.local')->post("/permohonan/{$q->id}/verifikasi", ['kesimpulan' => 'eksternal', 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1]])
+        $this->as('admin@lab.local')->post("/permohonan/{$q->id}/verifikasi", ['kesimpulan' => 'dapat', 'lab_uji' => 'eksternal', 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1]])
             ->assertSessionHasErrors('catatan_eksternal');
-        $this->as('admin@lab.local')->post("/permohonan/{$q->id}/verifikasi", ['kesimpulan' => 'eksternal', 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1], 'catatan_eksternal' => 'Listeria dirujuk ke lab mitra'])
+        $this->as('admin@lab.local')->post("/permohonan/{$q->id}/verifikasi", ['kesimpulan' => 'dapat', 'lab_uji' => 'eksternal', 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1], 'catatan_eksternal' => 'Tidak ada pengujian kadar air'])
             ->assertSessionHas('success');
         $this->assertSame('eksternal', $q->fresh()->kaji_ulang['kesimpulan']);
         $this->registrasi($p, 'MANDIRI', 'admin@lab.local');

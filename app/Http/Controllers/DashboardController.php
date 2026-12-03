@@ -161,7 +161,7 @@ class DashboardController extends Controller
 
         // PNBP terkonfirmasi: Mandiri setelah lunas (sudah lewat tahap bayar), lainnya setelah pelunasan (selesai).
         $lunasMandiri = [Status::SiapUji, Status::DiLab, Status::MenungguPemeriksaan, Status::MenungguParaf, Status::MenungguParafAdmin, Status::MenungguPengesahan, Status::Selesai];
-        $diAwal = array_map(fn (JenisBayar $j) => $j->value, JenisBayar::pilihanPengguna());
+        $diAwal = array_map(fn (JenisBayar $j) => $j->value, JenisBayar::bayarAwal());
         $pnbp = (int) Permohonan::query()->where(fn ($q) => $q
             ->where(fn ($m) => $m->whereIn('jenis_bayar', $diAwal)->whereIn('status', array_map(fn ($s) => $s->value, $lunasMandiri)))
             ->orWhere(fn ($m) => $m->whereNotIn('jenis_bayar', $diAwal)->where('status', Status::Selesai->value))

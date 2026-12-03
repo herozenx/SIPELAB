@@ -441,6 +441,11 @@
           if (value !== password) message = 'Kata sandi tidak cocok.';
         } else if (field.id === 'alamat' && value.length < 5) {
           message = 'Tulis alamat lengkap.';
+        } else if (field.name.endsWith('[pt]') && value.length === 1) {
+          message = 'Minimal 2 karakter.';
+        } else if (field.name.endsWith('[alamat_pt]') && value.length < 5
+          && (value !== '' || field.closest('[data-operator-item]')?.querySelector('input[name$="[pt]"]')?.value.trim())) {
+          message = 'Tulis alamat lengkap PT operator.';
         } else if (field.name.endsWith('[nik]') && !/^\d{16}$/.test(value)) {
           message = 'NIK terdiri dari 16 angka.';
         } else if (field.name.endsWith('[email]')) {
@@ -858,9 +863,11 @@
         const radios = $$("input[type=radio][data-reveal]", form);
         if (!radios.length) return;
         const sync = () => {
-            const val = radios.find((r) => r.checked)?.dataset.reveal;
+            // Urutan dokumen: blok luar dulu, jadi pilihan di dalam blok tersembunyi (disabled) tidak dihitung.
             $$("[data-reveal-target]", form).forEach((el) => {
-                const on = el.dataset.revealTarget === val;
+                const on = radios.some(
+                    (r) => r.checked && !r.disabled && r.dataset.reveal === el.dataset.revealTarget,
+                );
                 el.hidden = !on;
                 $$("input, textarea, select", el).forEach((f) => {
                     f.disabled = !on;

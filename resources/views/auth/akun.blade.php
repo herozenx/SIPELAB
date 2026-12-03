@@ -51,11 +51,12 @@
     <p class="panel-body !pb-0 text-sm text-kabut-600">Operator adalah personel yang dihubungi Balai. Mereka masuk dengan akunnya sendiri, bisa mengajukan uji, dan melihat semua permohonan perusahaan.</p>
     @if ($operator->isNotEmpty())
       <div class="overflow-x-auto"><table class="tabel mt-4">
-        <thead><tr><th>Nama</th><th>NIK</th><th>Email</th><th>No. HP</th><th>Status</th><th class="sr-only">Aksi</th></tr></thead>
+        <thead><tr><th>Nama</th><th>Nama PT</th><th>NIK</th><th>Email</th><th>No. HP</th><th>Status</th><th class="sr-only">Aksi</th></tr></thead>
         <tbody>
           @foreach ($operator as $op)
             <tr>
               <td class="font-semibold">{{ $op->nama }}</td>
+              <td>{{ $op->instansi ?: '–' }}</td>
               <td class="num">{{ $op->nik }}</td>
               <td>{{ $op->email }}</td>
               <td class="num">{{ $op->telepon ?: '–' }}</td>
@@ -74,7 +75,7 @@
       <form method="post" action="{{ route('akun.operator') }}" class="panel-body mt-2 grid gap-4 border-t border-kabut-200 sm:grid-cols-2" novalidate>
         @csrf
         <h3 class="text-sm font-bold sm:col-span-2">Tambah operator</h3>
-        @foreach ([['nama', 'Nama lengkap', 'text', 'off', 100], ['nik', 'NIK (16 angka)', 'text', 'off', 16], ['email', 'Email (untuk masuk)', 'email', 'off', 120], ['telepon', 'No. HP (opsional)', 'tel', 'off', 20], ['password', 'Kata sandi operator', 'password', 'new-password', 128]] as [$f, $l, $t, $ac, $max])
+        @foreach ([['nama', 'Nama lengkap', 'text', 'off', 100], ['nik', 'NIK (16 angka)', 'text', 'off', 16], ['pt', 'Nama PT operator (opsional)', 'text', 'off', 150], ['alamat_pt', 'Alamat PT operator (opsional)', 'text', 'off', 300], ['email', 'Email (untuk masuk)', 'email', 'off', 120], ['telepon', 'No. HP (opsional)', 'tel', 'off', 20], ['password', 'Kata sandi operator', 'password', 'new-password', 128]] as [$f, $l, $t, $ac, $max])
           <div @class(['sm:col-span-2' => $f === 'password'])>
             <label for="op-{{ $f }}" class="label">{{ $l }}</label>
             @if ($f === 'password')
@@ -93,8 +94,10 @@
                 <input id="op-telepon" name="op[telepon]" type="tel" value="{{ preg_replace('/^\+?62/', '', (string) old('op.telepon', '')) }}" maxlength="{{ $max }}" autocomplete="{{ $ac }}" class="input num min-h-[44px] min-w-0 border-0 bg-white px-3 shadow-none focus:shadow-none" inputmode="tel" @error('op.telepon') aria-invalid="true" @enderror>
               </div>
             @else
-              <input id="op-{{ $f }}" name="op[{{ $f }}]" type="{{ $t }}" value="{{ old("op.$f") }}" maxlength="{{ $max }}" autocomplete="{{ $ac }}" class="input {{ in_array($f, ['nik', 'telepon']) ? 'num' : '' }}" @if($f !== 'telepon') required @endif @error("op.$f") aria-invalid="true" @enderror>
+              <input id="op-{{ $f }}" name="op[{{ $f }}]" type="{{ $t }}" value="{{ old("op.$f") }}" maxlength="{{ $max }}" autocomplete="{{ $ac }}" class="input {{ in_array($f, ['nik', 'telepon']) ? 'num' : '' }}" @if(! in_array($f, ['telepon', 'pt', 'alamat_pt'])) required @endif @error("op.$f") aria-invalid="true" @enderror>
             @endif
+            @if ($f === 'pt')<p class="hint">Kosongkan bila sama dengan {{ $user->instansi ?: 'perusahaan Anda' }}.</p>@endif
+            @if ($f === 'alamat_pt')<p class="hint">Wajib bila nama PT diisi; dicetak di LHP.</p>@endif
             @error("op.$f")<p class="error">{{ $message }}</p>@enderror
           </div>
         @endforeach
