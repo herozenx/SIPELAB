@@ -25,7 +25,13 @@ class PermohonanPolicy
 
     public function create(User $u): bool
     {
-        return $u->role === Role::PenggunaJasa;
+        return $u->role === Role::PenggunaJasa || $this->inputPetugas($u);
+    }
+
+    /** Pak Eka 25 Nov: surveilen, monitoring, uji profisiensi, dan pengujian eksternal untuk Operator dan Admin Laboratorium. */
+    public function inputPetugas(User $u): bool
+    {
+        return $u->hasRole(Role::AdminLab, Role::Operator);
     }
 
     public function bayar(User $u, Permohonan $p): bool

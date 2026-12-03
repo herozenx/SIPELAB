@@ -15,7 +15,8 @@ use Tests\Feature\Concerns\AlurUji;
 use Tests\TestCase;
 
 /**
- * Masukan 27-30 Nov 2026: bug tabel agenda, norma waktu per parameter (Pak Zaki), penandatangan LHP dipilih, dan akun personel sesuai Struktur SMMI 2026.
+ * Masukan 27-30 Nov 2026: bug tabel agenda, norma waktu per parameter (Pak Zaki), permohonan dimasukkan petugas
+ * (Amidya), penandatangan LHP dipilih, dan akun personel sesuai Struktur SMMI 2026.
  */
 class RevisiTigaPuluhNovTest extends TestCase
 {
@@ -63,39 +64,38 @@ class RevisiTigaPuluhNovTest extends TestCase
         $this->assertSame(2, $ka->fresh()->lama_uji_hari);
     }
 
-    public function test_petugas_tidak_bisa_memasukkan_permohonan(): void
+    public function test_petugas_memasukkan_permohonan_surveilen_atas_nama_pelanggan(): void
     {
+        $this->as('admin@lab.local')->get('/permohonan/baru')->assertOk()
+            ->assertSee('Masukkan permohonan')->assertSee('Surveilen')->assertDontSee('Uji Banding');
+        $this->as('operator@lab.local')->get('/permohonan/baru')->assertOk()->assertSee('Pengujian Eksternal');
+
         $isi = [
-            'jenis_layanan' => 'SURVEILEN', 'pelanggan' => 'PT Samudra Jaya', 'alamat' => 'Jl. Tambak Oso 12, Sidoarjo',
-            'produk' => [['komoditas' => 'Krustasea', 'nama' => 'Udang Beku', 'jumlah' => 1, 'berat' => '500 g', 'parameter' => $this->idParameter('O')]],
+            'pelanggan' => 'PT Samudra Jaya', 'alamat' => 'Jl. Tambak Oso 12, Sidoarjo', 'pelanggan_telepon' => '031 7654321',
+            'produk' => [['komoditas' => 'Krustasea', 'nama' => 'Udang Beku', 'jumlah' => 1, 'berat' => '500 g', 'parameter' => $this->idParameter('O', 'E1', 'H')]],
         ];
-        $sebelum = Permohonan::query()->count();
-        foreach (['superadmin', 'administrasi', 'admin', 'operator', 'bendahara', 'mikro'] as $akun) {
+        // Hanya Admin Lab dan Operator (Pak Eka 25 Nov); peran lain tidak melihat menunya dan ditolak.
+        foreach (['superadmin', 'administrasi', 'bendahara', 'pj', 'mikro'] as $akun) {
             $this->as("{$akun}@lab.local")->get('/permohonan/baru')->assertForbidden();
-            $this->as("{$akun}@lab.local")->post('/permohonan', $isi)->assertForbidden();
+            $this->as("{$akun}@lab.local")->post('/permohonan', $isi + ['jenis_layanan' => 'EKSTERNAL'])->assertForbidden();
             $this->as("{$akun}@lab.local")->get('/permohonan')->assertOk()->assertDontSee('Masukkan permohonan')->assertDontSee('Masukkan Permohonan');
         }
-        $this->assertSame($sebelum, Permohonan::query()->count());
-        $this->as('pengguna@lab.local')->get('/permohonan/baru')->assertOk()->assertSee('Uji Banding')->assertSee('Pemohon menyetujui');
-    }
+        // Pengujian Eksternal: kode SP.PE.
+        $this->as('admin@lab.local')->post('/permohonan', $isi + ['jenis_layanan' => 'EKSTERNAL'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertStringStartsWith('SP.PE/', Permohonan::query()->latest('id')->firstOrFail()->kode_sampel);
+        // Jenis layanan pengguna jasa tidak bisa dipilih petugas; pelanggan wajib diisi.
+        $this->as('admin@lab.local')->post('/permohonan', $isi + ['jenis_layanan' => 'MANDIRI'])->assertSessionHasErrors('jenis_layanan');
+        $this->as('admin@lab.local')->post('/permohonan', ['pelanggan' => ''] + $isi + ['jenis_layanan' => 'SURVEILEN'])->assertSessionHasErrors('pelanggan');
 
-    /** Fitur input petugas (30 Nov - 3 Des) sudah dihapus; permohonan yang terlanjur dibuat tetap bisa diproses sampai LHP. */
-    public function test_permohonan_lama_yang_dimasukkan_petugas_tetap_bisa_diproses(): void
-    {
-        $petugas = User::query()->where('email', 'administrasi@lab.local')->firstOrFail();
-        $jenis = \App\Enums\JenisBayar::from('SURVEILEN');
-        $p = app(Workflow::class)->ajukan($petugas, [
-            'pelanggan' => 'PT Samudra Jaya', 'pelanggan_telepon' => '031 7654321', 'alamat' => 'Jl. Tambak Oso 12, Sidoarjo',
-            'keterangan' => null, 'tujuan' => $jenis->tujuan(), 'pemohon_setuju_at' => null,
-        ], [['komoditas' => 'Krustasea', 'nama' => 'Udang Beku', 'jumlah' => 1, 'berat' => '500 g',
-            'parameter' => array_fill_keys($this->idParameter('O', 'E1', 'H'), 1)]], [], $jenis);
-        $p->refresh();
+        $this->as('operator@lab.local')->post('/permohonan', $isi + ['jenis_layanan' => 'SURVEILEN'])->assertRedirect()->assertSessionHasNoErrors();
+        $p = Permohonan::query()->latest('id')->firstOrFail();
+        $this->assertSame('PT Samudra Jaya', $p->pelanggan);
         $this->assertSame('PT Samudra Jaya', $p->namaPelanggan());
         $this->assertStringStartsWith('SP.S/', $p->kode_sampel);
         $this->assertSame(Status::Diajukan, $p->status);
         $this->assertNull($p->pemohon_setuju_at);
         $this->as('administrasi@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertDontSee('Pemohon menyetujui');
-        $this->assertNull(User::query()->where('email', 'administrasi@lab.local')->value('alamat')); // alamat akun petugas tidak diubah
+        $this->assertNull(User::query()->where('email', 'operator@lab.local')->value('alamat')); // alamat akun petugas tidak diubah
         $this->as('operator@lab.local')->get('/permohonan?cari=Samudra')->assertOk()->assertSee($p->kode_sampel);
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertNotFound();
 
