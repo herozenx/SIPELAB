@@ -6,7 +6,6 @@
   $mulai = $p->tahap->min('masuk_at');
   $akhir = $p->tahap->max('selesai_at');
   $rentang = $mulai ? $tgl($mulai).($akhir && $tgl($akhir) !== $tgl($mulai) ? ' – '.$tgl($akhir) : '') : '-';
-  $belumAkreditasi = $parameter->contains(fn ($x) => ! $x->akreditasi);
 @endphp
 <!doctype html>
 <html lang="id">
@@ -143,7 +142,7 @@
   </table>
 
   <div class="kecil" style="margin-top:6px;border-top:0.6px solid #999;padding-top:3px">
-    @if ($belumAkreditasi)*) parameter belum akreditasi/<i>parameter not yet accredited</i><br>@endif
+    *) parameter belum akreditasi/<i>parameter not yet accredited</i><br>
     **) Coret yang tidak sesuai/<i>Cross out whichever does not apply</i><br>
     {{ $S::get('kode_formulir_lhp') }}
   </div>

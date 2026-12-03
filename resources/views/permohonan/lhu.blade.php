@@ -6,7 +6,6 @@
   $tglUjiAkhir = $p->tahap->max('selesai_at');
   $rentangUji = $tglUji ? tanggal($tglUji, false).($tglUjiAkhir && tanggal($tglUjiAkhir, false) !== tanggal($tglUji, false) ? ' – '.tanggal($tglUjiAkhir, false) : '') : '–';
   $bulanPanjang = fn ($d) => $d ? $d->copy()->setTimezone(config('app.timezone'))->locale('id')->translatedFormat('j F Y') : '–';
-  $belumAkreditasi = $parameter->contains(fn ($x) => ! $x->akreditasi);
   $paraf = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF);
   $periksa = $p->persetujuan->firstWhere('jenis', \App\Models\Persetujuan::PERIKSA);
   $parafAdmin = $p->persetujuan->firstWhere('jenis', \App\Models\Persetujuan::PARAF_ADMIN);
@@ -166,7 +165,7 @@
     </div>
 
     <footer class="mt-6 border-t border-kabut-300 pt-2 text-[9.5px]">
-      @if ($belumAkreditasi)<p>*) parameter belum akreditasi/<i>parameter not yet accredited</i></p>@endif
+      <p>*) parameter belum akreditasi/<i>parameter not yet accredited</i></p>
       <p>**) Coret yang tidak sesuai/<i>Cross out whichever does not apply</i></p>
       <div class="mt-1 flex justify-between gap-3"><span class="num">{{ $S::get('kode_formulir_lhp') }}</span><span class="num break-all text-kabut-500">SHA-256 {{ $lhu->hash }}</span></div>
     </footer>
