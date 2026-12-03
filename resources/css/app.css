@@ -9,7 +9,8 @@
 @tailwind utilities;
 
 @layer base {
-  html { @apply bg-kabut-100 text-tinta antialiased; font-feature-settings: 'ss01'; scroll-behavior: smooth; }
+  /* Kanvas #EDF2F5 memberi pemisahan visual yang jelas terhadap permukaan kartu putih (#FFFFFF) */
+  html { @apply bg-[#EDF2F5] text-tinta antialiased; font-feature-settings: 'ss01'; scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { @apply min-h-screen text-[0.9375rem] leading-relaxed; }
   h1, h2, h3 { @apply text-tinta font-bold tracking-tight; }
@@ -20,11 +21,21 @@
   a:hover { @apply underline; }
   main a,
   main button,
-  footer a { transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+  footer a,
+  .nav-link,
+  .btn,
+  .d-btn,
+  .d-card { transition: color 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
   @media (prefers-reduced-motion: reduce) {
     main a,
     main button,
     footer a,
+    .nav-link,
+    .btn,
+    .d-btn,
+    .d-card,
+    .app-nav-drawer,
+    .app-nav-backdrop,
     .public-mobile-menu,
     .op-panel,
     .op-card,
@@ -76,7 +87,17 @@
   .auth-inline-link { @apply font-semibold text-laut-700 no-underline transition-colors duration-200 hover:text-laut-500 hover:no-underline; }
   .public-nav-link { @apply inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-kabut-600 no-underline transition-colors duration-200 hover:text-laut-700 hover:no-underline; }
   .mobile-nav-link { @apply flex min-h-[48px] items-center border-b border-kabut-100 text-base font-semibold text-tinta no-underline transition-colors duration-200 hover:bg-kabut-50 hover:px-2 hover:no-underline; }
-  .public-mobile-menu { @apply absolute left-0 right-0 top-full border-t border-kabut-200 bg-white px-0 opacity-0 shadow-[0_12px_24px_rgba(19,35,43,0.10)] transition-all duration-200; transform: translateY(-8px); visibility: hidden; pointer-events: none; }
+  /* Laci navigasi samping & tirai latar untuk layar kecil dengan animasi geser mulus */
+  .app-nav-drawer { transform: translateX(-100%); visibility: hidden; pointer-events: none; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), visibility 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .app-nav-drawer.is-open { transform: translateX(0); visibility: visible; pointer-events: auto; }
+  @media (min-width: 1024px) {
+    .app-nav-drawer { transform: translateX(0); visibility: visible; pointer-events: auto; }
+  }
+  .app-nav-backdrop { opacity: 0; pointer-events: none; transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .app-nav-backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+  /* Menu dropdown halaman publik pada layar kecil dengan animasi buka-tutup mulus */
+  .public-mobile-menu { @apply absolute left-0 right-0 top-full border-t border-kabut-200 bg-white px-0 opacity-0 shadow-[0_12px_24px_rgba(19,35,43,0.10)]; transform: translateY(-10px); visibility: hidden; pointer-events: none; transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 260ms cubic-bezier(0.22, 1, 0.36, 1); }
   .public-mobile-menu.is-open { @apply opacity-100; transform: translateY(0); visibility: visible; pointer-events: auto; }
   /* Tombol: satu bentuk, tiga bobot. */
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold leading-none no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-60; }

@@ -38,10 +38,10 @@
         @endauth
       </div>
 
-      <button type="button" data-menu-toggle class="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 text-tinta hover:bg-kabut-100 md:hidden" aria-label="Buka menu" aria-expanded="false" aria-controls="menu-hp">
+      {{-- Tombol hamburger layar kecil: cukup ikon 3 garis tanpa teks tambahan --}}
+      <button type="button" data-menu-toggle class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-tinta transition-colors duration-200 hover:bg-kabut-100 md:hidden" aria-label="Buka menu" aria-expanded="false" aria-controls="menu-hp">
         <svg data-menu-open viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         <svg data-menu-close viewBox="0 0 24 24" class="hidden h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        <span class="text-sm font-semibold">Menu</span>
       </button>
     </div>
 

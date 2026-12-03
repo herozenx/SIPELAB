@@ -20,5 +20,39 @@ export default {
       maxWidth: { prose: '68ch' },
     },
   },
-  plugins: [require('@tailwindcss/forms')({ strategy: 'class' })],
+  plugins: [
+    require('@tailwindcss/forms')({ strategy: 'class' }),
+    require('daisyui'),
+  ],
+  // Gunakan prefix "d-" agar class komponen DaisyUI tidak bentrok dengan class lama (.btn, .badge, .alert) di resources/css/app.css.
+  daisyui: {
+    prefix: 'd-',
+    logs: false,
+    themes: [
+      {
+        sipelab: {
+          primary: '#0E4D64',
+          'primary-content': '#FFFFFF',
+          secondary: '#1C6F8C',
+          'secondary-content': '#FFFFFF',
+          accent: '#24624A',
+          'accent-content': '#FFFFFF',
+          neutral: '#13232B',
+          'neutral-content': '#FFFFFF',
+          'base-100': '#FFFFFF',
+          'base-200': '#F7F9FA',
+          'base-300': '#E3E9EC',
+          'base-content': '#13232B',
+          info: '#0E4D64',
+          'info-content': '#FFFFFF',
+          success: '#24624A',
+          'success-content': '#FFFFFF',
+          warning: '#975A16',
+          'warning-content': '#FFFFFF',
+          error: '#B42318',
+          'error-content': '#FFFFFF',
+        },
+      },
+    ],
+  },
 };
