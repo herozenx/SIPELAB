@@ -92,6 +92,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/pengguna', [UserController::class, 'index'])->name('users');
         Route::post('/pengguna', [UserController::class, 'store'])->name('users.store');
         Route::put('/pengguna/{user}', [UserController::class, 'update'])->whereNumber('user')->name('users.update');
+        Route::delete('/pengguna/{user}', [UserController::class, 'destroy'])->whereNumber('user')->name('users.destroy');
         Route::post('/pengguna/{user}/reset', [UserController::class, 'resetPassword'])->whereNumber('user')->name('users.reset');
         Route::post('/pengguna/{user}/buka-kunci', [UserController::class, 'unlock'])->whereNumber('user')->name('users.unlock');
         Route::get('/lab', [LabController::class, 'index'])->name('labs');

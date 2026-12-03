@@ -87,7 +87,11 @@
         @if ($e->locked_until && $e->locked_until->isFuture())
           <form method="post" action="{{ route('admin.users.unlock', $e) }}">@csrf<button class="btn-ghost btn-sm">Buka kunci akun</button></form>
         @endif
+        @unless ($e->is(auth()->user()))
+          <form method="post" action="{{ route('admin.users.destroy', $e) }}">@csrf @method('delete')<button class="btn-danger btn-sm" data-confirm="Hapus permanen akun {{ $e->email }}? Tindakan ini tidak bisa dibatalkan.">Hapus akun</button></form>
+        @endunless
       </div>
+      <p class="px-5 pb-4 text-xs text-kabut-500">Akun yang sudah punya permohonan, hasil uji, paraf, LHP, atau chat tidak bisa dihapus. Nonaktifkan saja.</p>
     @endif
   </section>
 </div>

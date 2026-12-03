@@ -8,7 +8,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Lab;
 use App\Models\User;
 use App\Support\Audit;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -83,6 +85,59 @@ class UserController extends Controller
         Audit::log('USER_BUKA_KUNCI', 'user', $user->id);
 
         return back()->with('success', "Akun {$user->email} dibuka kembali.");
+    }
+
+    /** Hapus permanen. Akun yang sudah punya jejak kerja ditolak supaya LHP, paraf, dan riwayat tetap utuh. */
+    public function destroy(Request $request, User $user)
+    {
+        if ($user->is($request->user())) {
+            return back()->with('error', 'Anda tidak bisa menghapus akun Anda sendiri.');
+        }
+        $tolak = fn (string $alasan) => back()->with('error', "Akun {$user->email} tidak bisa dihapus karena {$alasan}. Nonaktifkan saja: pilih Ubah, hilangkan centang Akun aktif, lalu simpan.");
+        if ($jejak = $this->jejak($user)) {
+            return $tolak('sudah punya '.implode(', ', $jejak));
+        }
+
+        $detail = ['email' => $user->email, 'nama' => $user->nama, 'role' => $user->role->value];
+        try {
+            DB::transaction(function () use ($user, $detail) {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+                $user->delete();
+                Audit::log('USER_HAPUS', 'user', $user->id, $detail);
+            });
+        } catch (QueryException $e) {
+            report($e);
+
+            return $tolak('masih dipakai data lain');
+        }
+
+        return redirect()->route('admin.users')->with('success', "Akun {$detail['email']} dihapus permanen.");
+    }
+
+    /** @return list<string> jenis data yang mencatat akun ini */
+    private function jejak(User $user): array
+    {
+        $rujukan = [
+            'akun operator perusahaan' => [['users', 'induk_id']],
+            'permohonan' => [['permohonan', 'user_id'], ['permohonan', 'diterima_oleh']],
+            'hasil uji' => [['permohonan_parameter', 'diinput_oleh'], ['permohonan_parameter', 'analis_id'], ['tahap_operator', 'user_id']],
+            'surat tugas' => [['surat_tugas', 'penyelia_id'], ['surat_tugas', 'dibuat_oleh']],
+            'paraf atau persetujuan' => [['persetujuan', 'user_id'], ['pengembalian', 'oleh']],
+            'pengesahan LHP' => [['lhu', 'validated_by']],
+            'dokumen' => [['dokumen', 'uploaded_by']],
+            'riwayat proses permohonan' => [['status_log', 'user_id']],
+            'chat' => [['chat_messages', 'sender_id']],
+        ];
+        $ada = fn (array $kolom) => collect($kolom)->contains(fn ($k) => DB::table($k[0])->where($k[1], $user->id)->exists());
+
+        $jejak = array_keys(array_filter($rujukan, $ada));
+        // Percakapan milik akun ini ikut terhapus bersama akunnya, jadi pesan dari petugas pun dihitung.
+        if (! in_array('chat', $jejak, true) && DB::table('chat_messages')
+            ->whereIn('thread_id', DB::table('chat_threads')->where('user_id', $user->id)->select('id'))->exists()) {
+            $jejak[] = 'chat';
+        }
+
+        return $jejak;
     }
 
     private function validated(Request $request, ?User $user): array
