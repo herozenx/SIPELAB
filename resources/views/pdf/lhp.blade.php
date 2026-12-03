@@ -1,6 +1,7 @@
 @php
   $S = \App\Models\Setting::class;
   $pemohon = $p->pemohon;
+  $catatanSatu = \App\Models\Lhu::catatanHtml($lhu->coret());
   $urlCek = route('verifikasi', $lhu->kode_verifikasi);
   $tgl = fn ($d) => $d ? $d->copy()->setTimezone(config('app.timezone'))->locale('id')->translatedFormat('j F Y') : '-';
   $mulai = $p->tahap->min('masuk_at');
@@ -91,8 +92,8 @@
     <tr>
       <td style="width:16mm">Catatan/<br><i>Note</i></td><td style="width:3mm">:</td>
       <td>
-        1. Hasil uji ini mewakili populasi yang diambil/ Hasil uji ini hanya berlaku untuk contoh uji yang diuji**)<br>
-        <i>This result of the test represent the population taken/ This result of the test are only valid for the tested sample**)</i><br>
+        1. {!! $catatanSatu[0] !!}<br>
+        <i>{!! $catatanSatu[1] !!}</i><br>
         2. Laporan hasil uji ini terdiri dari 1 (satu) lembar asli (Stempel Asli)/ <i>This report of test consists of 1 (one) page original (Original Sign).</i><br>
         3. Laporan hasil uji ini tidak boleh digandakan, kecuali secara lengkap dan seijin tertulis Kepala Balai PPMHKP Surabaya II (Stempel Copy)/
         <i>This report of test shall not be reproduced (copied) except for the completed one and with the written permission of the Head of the Technical Implementation Unit (Copy Sign).</i>
@@ -126,8 +127,8 @@
       </td>
       <td class="tengah" style="vertical-align:bottom">
         {{ $S::get('kota_lhp') }}, {{ $tgl($lhu->validated_at) }}<br>
-        {{ $lhu->jabatan()[0] }}<br>
-        <i>{{ $lhu->jabatan()[1] }}</i><br>
+        {!! $lhu->jabatanHtml()[0] !!}<br>
+        <i>{!! $lhu->jabatanHtml()[1] !!}</i><br>
         @php $ttd = $p->persetujuan->where('jenis', \App\Models\Persetujuan::SAH)->sortByDesc('created_at')->first()?->paraf_gambar; @endphp
         @if ($ttd)
           <div style="font-size:6.5pt;color:#2f6b3a;text-align:center">DISAHKAN SECARA ELEKTRONIK</div>

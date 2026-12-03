@@ -32,10 +32,38 @@ class Lhu extends Model
         'KEPALA' => ['Kepala UPT', 'Head of TIU'],
     ];
 
-    /** LHP lama (sebelum ada pilihan) tetap mencetak kedua jabatan seperti format Balai. */
-    public function jabatan(): array
+    /** Bagian catatan nomor 1 yang bisa dicoret saat pengesahan (3 Des, sesuai LHP asli): [Indonesia, Inggris]. */
+    public const CORET = [
+        'POPULASI' => ['Hasil uji ini mewakili populasi yang diambil', 'This result of the test represent the population taken'],
+        'CONTOH' => ['Hasil uji ini hanya berlaku untuk contoh uji yang diuji', 'This result of the test are only valid for the tested sample'],
+    ];
+
+    /** Kedua jabatan dicetak seperti format Balai; yang tidak dipilih dicoret. Berisi HTML: [Indonesia, Inggris]. */
+    public function jabatanHtml(): array
     {
-        return self::JABATAN[$this->jabatan_penanda] ?? ['Kepala UPT/Penanggung jawab Laboratorium**)', 'Head of TIU/Laboratory in Charge**)'];
+        $coret = fn (string $kode, string $teks) => isset(self::JABATAN[$this->jabatan_penanda]) && $this->jabatan_penanda !== $kode ? "<s>{$teks}</s>" : $teks;
+
+        return [
+            $coret('KEPALA', 'Kepala UPT').'/'.$coret('PJ', 'Penanggung jawab Laboratorium').'**)',
+            $coret('KEPALA', 'Head of TIU').'/'.$coret('PJ', 'Laboratory in Charge').'**)',
+        ];
+    }
+
+    /** Kode bagian catatan nomor 1 yang dicoret; disimpan di catatan pengesahan. LHP lama: null (tidak ada coretan). */
+    public function coret(): ?string
+    {
+        $kode = Persetujuan::query()->where('permohonan_id', $this->permohonan_id)->where('jenis', Persetujuan::SAH)->latest('id')->value('catatan');
+
+        return isset(self::CORET[$kode]) ? $kode : null;
+    }
+
+    /** Catatan nomor 1 dengan coretan. Berisi HTML: [Indonesia, Inggris]. */
+    public static function catatanHtml(?string $dicoret): array
+    {
+        return array_map(
+            fn (int $bahasa) => collect(self::CORET)->map(fn ($teks, $kode) => $kode === $dicoret ? "<s>{$teks[$bahasa]}</s>" : $teks[$bahasa])->join('/ ').'**)',
+            [0, 1],
+        );
     }
 
     /** @return array<string, array{nama:string, nip:string}> daftar penandatangan LHP dari Pengaturan, kunci = urutan. */

@@ -598,7 +598,15 @@
                 <label class="choice"><input type="radio" name="jabatan" value="{{ $kode }}" @checked(old('jabatan') === $kode)><span><span class="block font-semibold">{{ $id }}</span><span class="text-xs italic text-kabut-500">{{ $en }}</span></span></label>
               @endforeach
             </fieldset>
+            <p class="hint">Jabatan yang tidak dipilih dicetak dengan coretan di LHP.</p>
             @error('jabatan')<p class="error">{{ $message }}</p>@enderror
+            <fieldset class="grid gap-2 sm:grid-cols-2">
+              <legend class="label">Catatan nomor 1: kalimat yang dicoret</legend>
+              @foreach (\App\Models\Lhu::CORET as $kode => [$id, $en])
+                <label class="choice"><input type="radio" name="coret" value="{{ $kode }}" @checked(old('coret') === $kode)><span><s class="block font-semibold">{{ $id }}</s><s class="text-xs italic text-kabut-500">{{ $en }}</s></span></label>
+              @endforeach
+            </fieldset>
+            @error('coret')<p class="error">{{ $message }}</p>@enderror
             @php $penandaLhp = \App\Models\Lhu::pilihanPenanda(); @endphp
             @if ($penandaLhp)
               <div>
@@ -889,7 +897,7 @@
         <div class="panel-head"><h2>Pemeriksaan &amp; paraf</h2></div>
         <ul class="panel-body space-y-3 text-sm">
           @foreach ($p->persetujuan as $ps)
-            <li class="flex items-start gap-2"><x-ikon n="cek" class="mt-0.5 h-4 w-4 shrink-0 text-lamun-600" /><span><span class="font-semibold">{{ $ps->label() }}{{ $ps->lab ? ' (Lab '.$ps->lab->nama.')' : '' }}</span><span class="block text-xs text-kabut-500">{{ $ps->user->nama }}, {{ tanggal($ps->created_at) }}</span>@if($ps->catatan)<span class="block text-xs text-kabut-600">{{ $ps->catatan }}</span>@endif</span></li>
+            <li class="flex items-start gap-2"><x-ikon n="cek" class="mt-0.5 h-4 w-4 shrink-0 text-lamun-600" /><span><span class="font-semibold">{{ $ps->label() }}{{ $ps->lab ? ' (Lab '.$ps->lab->nama.')' : '' }}</span><span class="block text-xs text-kabut-500">{{ $ps->user->nama }}, {{ tanggal($ps->created_at) }}</span>@if($ps->catatan)<span class="block text-xs text-kabut-600">{{ isset(\App\Models\Lhu::CORET[$ps->catatan]) ? 'Dicoret di catatan nomor 1: '.\App\Models\Lhu::CORET[$ps->catatan][0] : $ps->catatan }}</span>@endif</span></li>
           @endforeach
         </ul>
       </section>

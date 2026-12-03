@@ -120,7 +120,8 @@
       <tbody class="[&_td]:align-top">
         <tr><td class="w-20">Catatan/<br><i>Note</i></td><td class="w-3">:</td><td>
           <ol class="list-decimal space-y-1 pl-4">
-            <li>Hasil uji ini mewakili populasi yang diambil/ Hasil uji ini hanya berlaku untuk contoh uji yang diuji**)<br><i>This result of the test represent the population taken/ This result of the test are only valid for the tested sample**)</i></li>
+            @php $catatanSatu = \App\Models\Lhu::catatanHtml($lhu->coret()); @endphp
+            <li>{!! $catatanSatu[0] !!}<br><i>{!! $catatanSatu[1] !!}</i></li>
             <li>Laporan hasil uji ini terdiri dari 1 (satu) lembar asli (Stempel Asli).<br><i>This report of test consists of 1 (one) page original (Original Sign).</i></li>
             <li>Laporan hasil uji ini tidak boleh digandakan, kecuali secara lengkap dan seijin tertulis Kepala Balai PPMHKP Surabaya II (Stempel Copy).<br><i>This report of test shall not be reproduced (copied) except for the completed one and with the written permission of the Head of the Technical Implementation Unit (Copy Sign).</i></li>
           </ol>
@@ -150,8 +151,8 @@
       </div>
       <div class="min-w-[62mm] text-center">
         <p>{{ $S::get('kota_lhp') }}, {{ $bulanPanjang($lhu->validated_at) }}</p>
-        <p>{{ $lhu->jabatan()[0] }}</p>
-        <p class="text-[10.5px]"><i>{{ $lhu->jabatan()[1] }}</i></p>
+        <p>{!! $lhu->jabatanHtml()[0] !!}</p>
+        <p class="text-[10.5px]"><i>{!! $lhu->jabatanHtml()[1] !!}</i></p>
         @php $ttd = $p->persetujuan->where('jenis', \App\Models\Persetujuan::SAH)->sortByDesc('created_at')->first()?->paraf_gambar; @endphp
         @if ($ttd)
           <p class="mt-2 text-[9px] font-semibold uppercase tracking-wide text-lamun-700">Disahkan secara elektronik</p>

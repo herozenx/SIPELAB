@@ -144,16 +144,29 @@ class RevisiTigaPuluhNovTest extends TestCase
         $this->as('pj@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Nama penanda tangan')->assertSee('Wiryadi, A.Md');
         $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ'])->assertSessionHasErrors('penanda');
         $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p99'])->assertSessionHasErrors('penanda');
-        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2'])->assertSessionHasErrors('paraf');
-        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2', 'paraf' => $this->paraf()])->assertSessionHasNoErrors();
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2', 'coret' => 'POPULASI'])->assertSessionHasErrors('paraf');
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2', 'paraf' => $this->paraf()])->assertSessionHasErrors('coret');
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2', 'coret' => 'X', 'paraf' => $this->paraf()])->assertSessionHasErrors('coret');
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2', 'coret' => 'POPULASI', 'paraf' => $this->paraf()])->assertSessionHasNoErrors();
 
         $lhu = $p->fresh()->lhu;
         $this->assertSame('Dyah Setyawati, S.Pi, M.P', $lhu->penanda_nama);
         $this->assertSame('19780207 200212 2 001', $lhu->penanda_nip);
-        $this->assertSame(5, $lhu->versi_sidik);
+        $this->assertSame(6, $lhu->versi_sidik);
         $this->assertTrue(app(Workflow::class)->lhuUtuh($lhu));
         $this->as('pj@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
             ->assertSee('Dyah Setyawati, S.Pi, M.P')->assertSee('NIP. 19780207 200212 2 001')->assertDontSee('Penanggung Jawab Lab</p>', false);
+
+        // Yang tidak sesuai dicoret seperti LHP asli; pilihannya ikut disidik.
+        $this->as('pj@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
+            ->assertSee('<s>Kepala UPT</s>/Penanggung jawab Laboratorium**)', false)
+            ->assertSee('<s>Hasil uji ini mewakili populasi yang diambil</s>/ Hasil uji ini hanya berlaku', false);
+        $this->as('pj@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Dicoret di catatan nomor 1: Hasil uji ini mewakili populasi yang diambil');
+        $sah = \App\Models\Persetujuan::query()->where('permohonan_id', $p->id)->where('jenis', 'SAH');
+        (clone $sah)->update(['catatan' => 'CONTOH']);
+        $this->assertFalse(app(Workflow::class)->lhuUtuh($lhu->fresh()));
+        (clone $sah)->update(['catatan' => 'POPULASI']);
+        $this->assertTrue(app(Workflow::class)->lhuUtuh($lhu->fresh()));
 
         // Nama penanda tangan ikut disidik: diubah di database -> LHP tidak lagi utuh.
         $lhu->forceFill(['penanda_nama' => 'Orang Lain'])->save();

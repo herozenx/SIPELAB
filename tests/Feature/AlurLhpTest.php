@@ -114,7 +114,7 @@ class AlurLhpTest extends TestCase
         $lhu = $p->lhu;
         $this->assertSame('0001/LAB/BPPMHKP.SBY.II/KI.310/XI/2026', $lhu->nomor);
         $this->assertSame(StatusIzin::Lulus, $lhu->status_izin);
-        $this->assertSame(5, $lhu->versi_sidik);
+        $this->assertSame(6, $lhu->versi_sidik);
         $this->assertSame(1, $p->no_agenda);
         $this->assertSame(['PARAF', 'PARAF', 'PARAF', 'PARAF_ADM', 'PERIKSA', 'SAH'], Persetujuan::query()->where('permohonan_id', $p->id)->pluck('jenis')->sort()->values()->all());
 
@@ -381,7 +381,7 @@ class AlurLhpTest extends TestCase
         $this->parafAdmin($p);
 
         PermohonanParameter::query()->where('permohonan_id', $p->id)->where('kode', 'H')->update(['hasil' => '150 mg/kg']);
-        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p3', 'paraf' => $this->paraf()])->assertSessionHas('error');
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p3', 'coret' => 'POPULASI', 'paraf' => $this->paraf()])->assertSessionHas('error');
         $this->assertSame(Status::MenungguPengesahan, $p->fresh()->status);
 
         PermohonanParameter::query()->where('permohonan_id', $p->id)->where('kode', 'H')->update(['hasil' => 'Negatif']);

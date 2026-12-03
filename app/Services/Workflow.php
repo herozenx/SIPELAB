@@ -755,7 +755,7 @@ class Workflow
      * Mandiri => selesai. Lainnya => menunggu billing (bayar di belakang).
      */
     /** @param array{nama:string, nip:string}|null $penanda penandatangan LHP yang dipilih (Lhu::pilihanPenanda) */
-    public function sahkan(Permohonan $p, User $pj, ?string $jabatan = null, ?array $penanda = null, ?string $ttd = null): Lhu
+    public function sahkan(Permohonan $p, User $pj, ?string $jabatan = null, ?array $penanda = null, ?string $ttd = null, ?string $coret = null): Lhu
     {
         if ($pj->role !== Role::PenanggungJawab) {
             throw new WorkflowException('Hanya Penanggung Jawab Laboratorium yang dapat mengesahkan LHP.');
@@ -763,8 +763,11 @@ class Workflow
         if ($jabatan !== null && ! isset(Lhu::JABATAN[$jabatan])) {
             throw new WorkflowException('Jabatan penanda tangan tidak dikenal.');
         }
+        if ($coret !== null && ! isset(Lhu::CORET[$coret])) {
+            throw new WorkflowException('Pilihan coretan catatan LHP tidak dikenal.');
+        }
 
-        return $this->tx(function () use ($p, $pj, $jabatan, $penanda, $ttd) {
+        return $this->tx(function () use ($p, $pj, $jabatan, $penanda, $ttd, $coret) {
             $this->kunci($p);
             $this->pastikanStatus($p, Status::MenungguPengesahan);
             $sidik = $this->sidikHasil($p);
@@ -772,8 +775,8 @@ class Workflow
             if ($kadaluarsa) {
                 throw new WorkflowException('Hasil uji berubah setelah diperiksa/diparaf. Kembalikan ke lab untuk diperiksa ulang.');
             }
-            // Tanda tangan digambar saat pengesahan; disimpan di kolom paraf_gambar yang sudah ada, tanpa migrasi baru.
-            $this->setujui($p, Persetujuan::SAH, null, $pj, null, $ttd ?: null);
+            // Tanda tangan & pilihan coretan disimpan di kolom paraf_gambar dan catatan yang sudah ada, tanpa migrasi baru.
+            $this->setujui($p, Persetujuan::SAH, null, $pj, $coret, $ttd ?: null);
 
             // Nomor LHP = nomor agenda buku sampel; bulan Romawi = bulan sampel diterima (bukan bulan pengesahan).
             // Contoh dokumen Balai: SP.E/290626.02, No. agenda 437, disahkan 1 Juli -> 0437/.../VI/2026.
@@ -792,7 +795,7 @@ class Workflow
             $memenuhi = PermohonanParameter::query()->where('permohonan_id', $p->id)->where('memenuhi', false)->doesntExist();
             $lhu = Lhu::query()->firstOrNew(['permohonan_id' => $p->id]);
             $lhu->fill([
-                'nomor' => $nomor, 'tahun' => $tahun, 'nomor_urut' => $urut, 'versi_sidik' => 5,
+                'nomor' => $nomor, 'tahun' => $tahun, 'nomor_urut' => $urut, 'versi_sidik' => 6,
                 'status_izin' => $memenuhi ? StatusIzin::Lulus : StatusIzin::TidakLulus,
                 'kode_verifikasi' => strtoupper(bin2hex(random_bytes(6))), 'validated_by' => $pj->id, 'validated_at' => now(),
                 'jabatan_penanda' => $jabatan,
@@ -946,6 +949,11 @@ class Workflow
                 $isi['v'] = 5;
                 $isi['penanda'] = [$lhu->penanda_nama, $lhu->penanda_nip, $lhu->jabatan_penanda];
                 $isi['pelanggan'] = $p->namaPelanggan();
+            }
+            if ((int) $lhu->versi_sidik >= 6) {
+                // Bagian catatan nomor 1 yang dicoret (3 Des) ikut disidik.
+                $isi['v'] = 6;
+                $isi['coret'] = $lhu->coret();
             }
             $isi = json_encode($isi, JSON_UNESCAPED_UNICODE);
         }
