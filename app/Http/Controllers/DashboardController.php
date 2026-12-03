@@ -22,15 +22,15 @@ class DashboardController extends Controller
      * Super Admin dan Administrator melihat semua antrean (memantau dari awal sampai akhir).
      */
     private const ANTREAN = [
-        [Status::Diajukan, 'Verifikasi permohonan', 'Periksa berkas, data, dan kaji ulang permintaan: dapat dilayani, tidak, atau lab eksternal.', [Role::Administrasi, Role::AdminLab]],
-        [Status::Diterima, 'Registrasi sampel', 'Terima sampel fisik, kaji ulang permintaan, tetapkan jenis layanan, catat ke buku sampel.', [Role::Operator, Role::AdminLab]],
-        [Status::MenungguBilling, 'Terbitkan billing SIMPONI', 'Layanan pengguna jasa sebelum diuji; layanan petugas setelah LHP disahkan.', [Role::Bendahara]],
-        [Status::MenungguKonfirmasiBayar, 'Cek pembayaran', 'Cocokkan bukti setor dengan dana masuk di SIMPONI.', [Role::Bendahara]],
-        [Status::SiapUji, 'Terbitkan surat tugas', 'Surat tugas pengujian ke penyelia setiap bidang yang terlibat.', [Role::AdminLab]],
-        [Status::MenungguParaf, 'Menunggu paraf penyelia', 'Penyelia tiap bidang memaraf hasil bidangnya.', []],
-        [Status::MenungguPemeriksaan, 'Validasi hasil pengujian', 'Periksa kesesuaian hasil dengan permohonan dan pastikan semua parameter terisi.', [Role::Administrasi]],
+        [Status::Diajukan, 'Verifikasi Permohonan', 'Periksa Kelengkapan Dokumen dan Data Permohonan', [Role::Administrasi, Role::AdminLab]],
+        [Status::Diterima, 'Registrasi Sampel', 'Terima Sampel Fisik, Kaji Ulang Permintaan, Tetapkan Jenis Layanan, Catat ke Buku Sampel.', [Role::Operator, Role::AdminLab]],
+        [Status::MenungguBilling, 'Terbitkan Billing SIMPONI', 'Layanan pengguna jasa sebelum diuji adalah layanan petugas setelah LHP disahkan.', [Role::Bendahara]],
+        [Status::MenungguKonfirmasiBayar, 'Cek Pembayaran', 'Cocokkan Bukti Setor dengan Dana Masuk di SIMPONI.', [Role::Bendahara]],
+        [Status::SiapUji, 'Terbitkan Surat Tugas', 'Surat tugas pengujian ke penyelia setiap bidang yang terlibat.', [Role::AdminLab]],
+        [Status::MenungguParaf, 'Menunggu Paraf penyelia', 'Penyelia tiap bidang memaraf hasil bidangnya.', []],
+        [Status::MenungguPemeriksaan, 'Validasi Hasil Pengujian', 'Periksa kesesuaian hasil dengan permohonan dan pastikan semua parameter terisi.', [Role::Administrasi]],
         [Status::MenungguParafAdmin, 'Paraf Admin Laboratorium', 'Paraf LHP yang sudah divalidasi Administrator.', [Role::AdminLab]],
-        [Status::MenungguPengesahan, 'Validasi akhir LHP', 'Validasi akhir dan pengesahan LHP bernomor.', [Role::PenanggungJawab]],
+        [Status::MenungguPengesahan, 'Validasi Akhir LHP', 'Validasi akhir dan pengesahan LHP bernomor.', [Role::PenanggungJawab]],
     ];
 
     public function index(Request $request)
@@ -54,7 +54,7 @@ class DashboardController extends Controller
                 'status' => $a[0], 'judul' => $a[1], 'ket' => $a[2],
                 'rows' => Permohonan::query()->with(['pemohon', 'lhu'])->where('status', $a[0]->value)
                     ->when($a[0] === Status::MenungguBilling, fn ($q) => $q->with('lhu'))
-                    ->oldest('updated_at')->limit(30)->get(),
+                    ->latest('created_at')->limit(5)->get(),
             ])->values();
 
         // LHP selesai yang perlu dicetak/diserahkan di kantor (Operator & petugas yang boleh mencetak).
