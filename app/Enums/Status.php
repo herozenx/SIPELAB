@@ -29,19 +29,19 @@ enum Status: string
     public function label(): string
     {
         return match ($this) {
-            self::Diajukan => 'Menunggu verifikasi',
+            self::Diajukan => 'Menunggu Verifikasi',
             self::Ditolak => 'Ditolak',
-            self::Diterima => 'Menunggu registrasi sampel',
-            self::MenungguBilling => 'Menunggu kode billing',
-            self::MenungguPembayaran => 'Menunggu pembayaran',
-            self::MenungguKonfirmasiBayar => 'Cek pembayaran',
-            self::SiapUji => 'Menunggu surat tugas',
-            self::DiLab => 'Sedang diuji',
-            self::MenungguPemeriksaan => 'Validasi hasil',
-            self::MenungguParaf => 'Menunggu paraf penyelia',
-            self::MenungguParafAdmin => 'Menunggu paraf Admin Lab',
-            self::MenungguPengesahan => 'Validasi akhir',
-            self::Selesai => 'LHP selesai',
+            self::Diterima => 'Menunggu Registrasi sampel',
+            self::MenungguBilling => 'Menunggu Kode Billing',
+            self::MenungguPembayaran => 'Menunggu Pembayaran',
+            self::MenungguKonfirmasiBayar => 'Cek Pembayaran',
+            self::SiapUji => 'Menunggu Surat Tugas',
+            self::DiLab => 'Sedang Diuji',
+            self::MenungguPemeriksaan => 'Validasi Hasil',
+            self::MenungguParaf => 'Menunggu Paraf Penyelia',
+            self::MenungguParafAdmin => 'Menunggu Paraf Admin Lab',
+            self::MenungguPengesahan => 'Validasi Akhir',
+            self::Selesai => 'LHP Selesai',
         };
     }
 
@@ -49,15 +49,15 @@ enum Status: string
     public function labelPengguna(): string
     {
         return match ($this) {
-            self::Diajukan => 'Menunggu verifikasi',
+            self::Diajukan => 'Menunggu Verifikasi',
             self::Ditolak => 'Ditolak',
-            self::Diterima => 'Diterima, serahkan sampel',
-            self::MenungguBilling => 'Menunggu kode billing',
-            self::MenungguPembayaran => 'Menunggu pembayaran',
-            self::MenungguKonfirmasiBayar => 'Pembayaran sedang dicek',
-            self::SiapUji, self::DiLab => 'Sedang diproses/pengujian',
+            self::Diterima => 'Diterima',
+            self::MenungguBilling => 'Menunggu Kode Billing',
+            self::MenungguPembayaran => 'Menunggu Pembayaran',
+            self::MenungguKonfirmasiBayar => 'Pembayaran Sedang Diperiksa',
+            self::SiapUji, self::DiLab => 'Sedang Diproses',
             self::MenungguPemeriksaan, self::MenungguParaf, self::MenungguParafAdmin, self::MenungguPengesahan => 'Penyusunan LHP',
-            self::Selesai => 'LHP selesai',
+            self::Selesai => 'LHP Selesai',
         };
     }
 
