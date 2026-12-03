@@ -696,8 +696,7 @@ class PermohonanController extends Controller
             'coret' => ['required', Rule::in(array_keys(\App\Models\Lhu::CORET))],
             'penanda' => [Rule::requiredIf($pilihan !== []), 'nullable', Rule::in(array_keys($pilihan))],
         ], ['jabatan.required' => 'Pilih jabatan penanda tangan LHP.', 'coret.required' => 'Pilih kalimat catatan nomor 1 yang dicoret.', 'penanda.required' => 'Pilih nama penanda tangan LHP.']);
-        $this->validasiParaf($request, 'tanda tangan');
-        $lhu = $this->wf->sahkan($permohonan, $request->user(), $data['jabatan'], $pilihan[$data['penanda'] ?? ''] ?? null, (string) $request->input('paraf'), $data['coret']);
+        $lhu = $this->wf->sahkan($permohonan, $request->user(), $data['jabatan'], $pilihan[$data['penanda'] ?? ''] ?? null, $data['coret']);
         Audit::log('SAHKAN_LHP', 'permohonan', $permohonan->id, ['nomor' => $lhu->nomor]);
 
         return back()->with('success', "LHP {$lhu->nomor} disahkan."

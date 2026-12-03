@@ -116,13 +116,11 @@
         {{ $S::get('kota_lhp') }}, {{ $tgl($lhu->validated_at) }}<br>
         {!! $lhu->jabatanHtml()[0] !!}<br>
         <i>{!! $lhu->jabatanHtml()[1] !!}</i><br>
-        @php $ttd = $p->persetujuan->where('jenis', \App\Models\Persetujuan::SAH)->sortByDesc('created_at')->first()?->paraf_gambar; @endphp
-        @if ($ttd)
-          <div style="font-size:6.5pt;color:#2f6b3a;text-align:center">DISAHKAN SECARA ELEKTRONIK</div>
-          <div style="text-align:center;height:16mm;margin:1mm 0"><img src="{{ $ttd }}" style="max-height:16mm;max-width:55mm"></div>
-        @else
-          <div style="height:10mm;padding-top:3mm;font-size:6.5pt;color:#2f6b3a">DISAHKAN SECARA ELEKTRONIK</div>
-        @endif
+        {{-- TTE sesuai contoh Pak Eka 3 Des: logo KKP + tulisan, tanpa gambar tangan. --}}
+        <table style="margin:1.5mm auto;border-collapse:collapse"><tr>
+          <td style="padding:0 2mm 0 0;vertical-align:middle"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:16.5mm;height:15mm"></td>
+          <td style="padding:0;vertical-align:middle;text-align:left;font-family:Helvetica, Arial, sans-serif;font-size:8.6pt;font-weight:bold;line-height:1.2">Ditandatangani<br>Secara Elektronik</td>
+        </tr></table>
         {{-- Zoom 3 Des: paraf Admin Laboratorium kecil di kiri nama penanda tangan, sedikit menyentuh namanya, tanpa tulisan. --}}
         @php $parafAdmin = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF_ADMIN)->sortByDesc('id')->first()?->paraf_gambar; @endphp
         @if ($parafAdmin)<img src="{{ $parafAdmin }}" style="height:6mm;max-width:14mm;vertical-align:middle;margin-right:-1.5mm">@endif<b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b><br>

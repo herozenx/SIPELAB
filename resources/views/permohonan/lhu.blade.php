@@ -139,13 +139,11 @@
         <p>{{ $S::get('kota_lhp') }}, {{ $bulanPanjang($lhu->validated_at) }}</p>
         <p>{!! $lhu->jabatanHtml()[0] !!}</p>
         <p class="text-[10.5px]"><i>{!! $lhu->jabatanHtml()[1] !!}</i></p>
-        @php $ttd = $p->persetujuan->where('jenis', \App\Models\Persetujuan::SAH)->sortByDesc('created_at')->first()?->paraf_gambar; @endphp
-        @if ($ttd)
-          <p class="mt-2 text-[9px] font-semibold uppercase tracking-wide text-lamun-700">Disahkan secara elektronik</p>
-          <img src="{{ $ttd }}" alt="Tanda tangan {{ $lhu->namaPenanda() }}" class="mx-auto my-1 block max-h-[16mm] max-w-[55mm]">
-        @else
-          <p class="my-2 text-[9px] font-semibold uppercase tracking-wide text-lamun-700">Disahkan secara elektronik</p>
-        @endif
+        {{-- TTE sesuai contoh Pak Eka 3 Des: logo KKP + tulisan, tanpa gambar tangan. --}}
+        <div class="my-[1.5mm] flex items-center justify-center gap-[2mm]">
+          <img src="{{ asset('img/logo-kkp.png') }}" alt="" class="h-[15mm] w-[16.5mm]">
+          <p class="text-left font-[Arial,Helvetica,sans-serif] text-[11px] font-bold leading-tight">Ditandatangani<br>Secara Elektronik</p>
+        </div>
         {{-- Zoom 3 Des: paraf Admin Laboratorium kecil di kiri nama penanda tangan, tanpa tulisan. --}}
         <p>@if ($parafAdmin?->paraf_gambar)<img src="{{ $parafAdmin->paraf_gambar }}" alt="Paraf {{ $parafAdmin->user->nama }}" class="-mr-[1.5mm] inline-block h-[6mm] max-w-[14mm] align-middle">@endif<span class="font-bold underline underline-offset-2">{{ $lhu->namaPenanda() }}</span></p>
         @if ($lhu->nipPenanda())<p>NIP. {{ $lhu->nipPenanda() }}</p>@endif
