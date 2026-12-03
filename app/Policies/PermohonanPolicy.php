@@ -25,13 +25,7 @@ class PermohonanPolicy
 
     public function create(User $u): bool
     {
-        return $u->role === Role::PenggunaJasa || $this->inputPetugas($u);
-    }
-
-    /** Masukan Balai 30 Nov: petugas administrasi dapat memasukkan permohonan surveilen, monitoring, dll. */
-    public function inputPetugas(User $u): bool
-    {
-        return $u->hasRole(Role::Superadmin, Role::Administrasi, Role::AdminLab, Role::Operator);
+        return $u->role === Role::PenggunaJasa;
     }
 
     public function bayar(User $u, Permohonan $p): bool

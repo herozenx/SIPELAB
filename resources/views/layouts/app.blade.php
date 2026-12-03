@@ -11,9 +11,6 @@
   }
   if ($u->isStaff()) {
       $nav[] = ['permohonan.index', 'Semua permohonan', 'daftar', 'permohonan.index|permohonan.show|permohonan.lhu'];
-      if ($u->can('create', \App\Models\Permohonan::class)) {
-          $nav[] = ['permohonan.create', 'Masukkan permohonan', 'tambah', 'permohonan.create'];
-      }
       $nav[] = ['chat', 'Chat pengguna', 'chat', 'chat'];
       if ($u->hasRole($R::Superadmin, $R::Administrasi, $R::AdminLab)) {
           $nav[] = ['tim.index', 'Tim lab', 'tim', 'tim.*'];

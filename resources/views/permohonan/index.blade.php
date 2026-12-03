@@ -159,15 +159,6 @@
           <span>Ajukan Uji Baru</span>
         </a>
       @endunless
-      @if ($staff)
-        @can('create', \App\Models\Permohonan::class)
-          <a href="{{ route('permohonan.create') }}"
-             class="d-btn d-btn-primary hidden min-h-[44px] shrink-0 items-center gap-2 rounded-lg border-0 bg-laut-600 px-4 text-sm font-semibold text-white normal-case no-underline shadow-[0_4px_12px_rgba(14,77,100,0.20)] transition-all duration-200 hover:bg-laut-700 hover:no-underline hover:shadow-[0_6px_16px_rgba(14,77,100,0.28)] sm:inline-flex">
-            <x-ikon n="tambah" class="h-4 w-4" />
-            <span>Masukkan Permohonan</span>
-          </a>
-        @endcan
-      @endif
     </div>
 
     {{-- Kontainer isi tabel (diperbarui asinkron saat mencari, menyaring, atau berpindah halaman) --}}
@@ -319,15 +310,4 @@
     </a>
   </div>
 @endunless
-@if ($staff)
-  @can('create', \App\Models\Permohonan::class)
-    <div class="mt-4 sm:hidden">
-      <a href="{{ route('permohonan.create') }}"
-         class="d-btn d-btn-primary min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border-0 bg-laut-600 px-4 text-sm font-semibold text-white normal-case no-underline shadow-[0_4px_12px_rgba(14,77,100,0.20)] hover:bg-laut-700 hover:no-underline">
-        <x-ikon n="tambah" class="h-4 w-4" />
-        <span>Masukkan Permohonan</span>
-      </a>
-    </div>
-  @endcan
-@endif
 @endsection

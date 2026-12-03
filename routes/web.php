@@ -37,8 +37,8 @@ Route::middleware('auth')->group(function () {
 
     // Permohonan
     Route::get('/permohonan', [PermohonanController::class, 'index'])->name('permohonan.index');
-    Route::get('/permohonan/baru', [PermohonanController::class, 'create'])->name('permohonan.create');
-    Route::post('/permohonan', [PermohonanController::class, 'store'])->middleware('throttle:aksi')->name('permohonan.store');
+    Route::get('/permohonan/baru', [PermohonanController::class, 'create'])->middleware('role:pengguna_jasa')->name('permohonan.create');
+    Route::post('/permohonan', [PermohonanController::class, 'store'])->middleware(['role:pengguna_jasa', 'throttle:aksi'])->name('permohonan.store');
     Route::get('/permohonan/{permohonan}', [PermohonanController::class, 'show'])->whereNumber('permohonan')->name('permohonan.show');
     Route::get('/permohonan/{permohonan}/dokumen/{dokumen}', [PermohonanController::class, 'dokumen'])
         ->whereNumber(['permohonan', 'dokumen'])->name('permohonan.dokumen');
