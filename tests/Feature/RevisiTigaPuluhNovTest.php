@@ -114,6 +114,22 @@ class RevisiTigaPuluhNovTest extends TestCase
         $this->assertTrue(app(Workflow::class)->lhuUtuh($p->lhu));
     }
 
+    public function test_bu_dyah_bisa_dipilih_sebagai_penanda_surat_tugas(): void
+    {
+        $p = $this->ajukan();
+        $this->verifikasi($p);
+        $this->bayarLunas($p);
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()
+            ->assertSeeInOrder(['Ricat Pahlefi Hidayat', 'Dyah Setyawati, S.Pi, M.P']);
+
+        $penyelia = User::query()->where('role', 'penyelia')->get()->unique('lab_id')->pluck('id', 'lab_id')->all();
+        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penyelia' => $penyelia, 'penanda' => 's1'])->assertSessionHasNoErrors();
+        $surat = \App\Models\SuratTugas::query()->where('permohonan_id', $p->id)->firstOrFail();
+        $this->assertSame('Dyah Setyawati, S.Pi, M.P', $surat->penanda_nama);
+        $this->assertSame('19780207 200212 2 001', $surat->penanda_nip);
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}/surat-tugas.pdf")->assertOk();
+    }
+
     public function test_penanda_tangan_lhp_dipilih_dan_dicetak(): void
     {
         $p = $this->ajukan();
