@@ -57,7 +57,7 @@
           <td class="kiri" style="width:29mm">{{ $b['jenis'] }}</td>
           <td class="kiri nw">□ Ginjal<br>□ Mata, Otak<br>□ Jar. Otot<br>□ Utuh</td>
           @foreach ($b['berat'] as $g)<td style="width:5.4mm">{{ $g }}</td>@endforeach
-          <td class="kiri">{{ $b['ket'] }}</td>
+          <td></td>
         </tr>
       @empty
         <tr><td colspan="{{ count($kolom) + 7 }}" style="padding:10px">Belum ada sampel yang surat tugasnya terbit di bulan ini.</td></tr>

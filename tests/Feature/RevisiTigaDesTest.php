@@ -99,7 +99,8 @@ class RevisiTigaDesTest extends TestCase
         $isi = fn (array $b) => array_filter(array_combine(array_map(fn ($k) => $k[0].' '.$k[1], \App\Support\AgendaPreparasi::KOLOM), $b['berat']), fn ($g) => $g !== '');
         $this->assertSame(['KIMIA H' => '10', 'KIMIA AOZ' => '0,5', 'MIKROBIOLOGI MUTU ALT' => '25', 'MEMBRAN FILTER EC' => '500', 'MEMBRAN FILTER CL' => '500'], $isi($baris[0]));
         $this->assertSame(['KIMIA F' => '1', 'RADIO NUKLIDA Cs-137' => '1000'], $isi($baris[1]));
-        $this->assertSame(['', 'Kadar air'], array_column($baris, 'ket'));
+        $k = $p->fresh()->kode_sampel;
+        $this->assertSame([$k, $k.'B'], array_column($baris, 'kode'));
 
         $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Agenda preparasi');
         $this->as('admin@lab.local')->get('/agenda-preparasi.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');

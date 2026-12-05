@@ -49,11 +49,10 @@ final class AgendaPreparasi
      * Nomor dihitung dari semua sampel yang diterima di bulan itu supaya tidak bergeser saat surat tugas lain terbit.
      *
      * @param  Collection<int, Permohonan>  $diterima  semua permohonan bulan itu, urut nomor agenda
-     * @return array<int, array{no:?int, tanggal:mixed, kode:string, jenis:string, berat:array<int,string>, ket:string}>
+     * @return array<int, array{no:?int, tanggal:mixed, kode:string, jenis:string, berat:array<int,string>}>
      */
     public static function baris(Collection $diterima): array
     {
-        $dikenal = array_merge(...array_column(self::KOLOM, 3));
         $baris = [];
         foreach ($diterima->values() as $i => $p) {
             if (! $p->masuk_lab_at) {
@@ -65,15 +64,14 @@ final class AgendaPreparasi
                 $baris[] = [
                     'no' => $n === 0 ? $i + 1 : null,
                     'tanggal' => $n === 0 ? $p->diterima_at : null,
-                    'kode' => (string) ($pr->kode ?: $p->kode_sampel),
+                    // Seperti buku sampel: produk pertama tanpa akhiran A (.02, .02B, .02C).
+                    'kode' => $n === 0 ? (string) $p->kode_sampel : (string) ($pr->kode ?: $p->kode_sampel),
                     'jenis' => mb_strtoupper((string) $pr->nama),
                     'berat' => array_map(function (array $k) use ($param) {
                         $gram = $k[2] * $param->whereIn('kode', $k[3])->sum('jumlah');
 
                         return $gram > 0 ? str_replace('.', ',', (string) $gram) : '';
                     }, self::KOLOM),
-                    // Parameter yang tidak punya kolom di formulir (mis. Listeria, kadar air) tetap terbaca petugas preparasi.
-                    'ket' => $param->whereNotIn('kode', $dikenal)->pluck('nama')->unique()->join(', '),
                 ];
             }
         }
