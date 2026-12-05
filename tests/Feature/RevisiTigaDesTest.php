@@ -80,6 +80,22 @@ class RevisiTigaDesTest extends TestCase
         $this->assertSame(Status::SiapUji, $p->fresh()->status);
     }
 
+    public function test_pengujian_eksternal_nama_pt_diketik_bebas_seperti_bkhit(): void
+    {
+        $this->as('pengguna@lab.local')->get('/permohonan/baru')->assertOk()->assertSee('atas nama PT lain');
+        // Hanya untuk Pengujian Eksternal, dan alamatnya wajib.
+        $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['pt_lain' => 'PT Kirana Food', 'alamat_lain' => 'Jl. Tambak 1, Sidoarjo']))->assertSessionHasErrors('pt_lain');
+        $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['jenis_layanan' => 'EKSTERNAL', 'pt_lain' => 'PT Kirana Food']))->assertSessionHasErrors('alamat_lain');
+
+        $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['jenis_layanan' => 'EKSTERNAL', 'pt_lain' => 'PT Kirana Food', 'alamat_lain' => 'Jl. Tambak 1, Sidoarjo']))->assertSessionHasNoErrors();
+        $p = Permohonan::query()->latest('id')->firstOrFail();
+        $this->assertSame(['PT Kirana Food', 'Jl. Tambak 1, Sidoarjo'], [$p->namaPelanggan(), $p->alamat]);
+        $this->assertFalse($p->diinputPetugas());
+        $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['jenis_layanan' => 'EKSTERNAL', 'pt_lain' => 'PT Marin Cipta Agung', 'alamat_lain' => 'Jl. Dermaga 2, Surabaya']))->assertSessionHasNoErrors();
+        $this->assertSame('PT Marin Cipta Agung', Permohonan::query()->latest('id')->firstOrFail()->namaPelanggan());
+        $this->assertNotSame('Jl. Tambak 1, Sidoarjo', User::query()->where('email', 'pengguna@lab.local')->value('alamat'));
+    }
+
     public function test_agenda_preparasi_terisi_otomatis_dari_permohonan(): void
     {
         $belum = $this->ajukan();

@@ -144,10 +144,13 @@ class PermohonanController extends Controller
         $pilihanPt = $u->pilihanPt();
         $idPt = $request->filled('pt') ? $request->input('pt') : $u->id;
         $pt = is_scalar($idPt) ? ($pilihanPt[(int) $idPt] ?? null) : null;
+        // Pengujian Eksternal, mis. BKHIT: nama PT di LHP boleh diketik bebas (3 Des).
+        $ptLain = trim((string) $request->input('pt_lain', ''));
         $alamatAkun = $pt['alamat'] ?? null;
         $data = $request->validate([
             'jenis_layanan' => ['required', Rule::in(array_map(fn (JenisBayar $j) => $j->value, JenisBayar::pilihanPengguna()))],
             'pt' => ['nullable', Rule::in(array_keys($pilihanPt))],
+            'pt_lain' => ['nullable', 'string', 'min:2', 'max:150', Rule::prohibitedIf($request->input('jenis_layanan') !== JenisBayar::Eksternal->value)],
             'produk' => ['required', 'array', 'min:1', 'max:'.Workflow::MAKS_PRODUK],
             'produk.*.komoditas' => ['required', 'string', 'min:2', 'max:80'],
             'produk.*.nama' => ['required', 'string', 'min:2', 'max:120'],
@@ -157,7 +160,8 @@ class PermohonanController extends Controller
             'produk.*.parameter.*' => ['integer', 'exists:parameter_uji,id'],
             'produk.*.jumlah_uji' => ['nullable', 'array'],
             'produk.*.jumlah_uji.*' => ['nullable', 'integer', 'min:1', 'max:500'],
-            'alamat' => [Rule::requiredIf($alamatAkun === null), 'nullable', 'string', 'min:5', 'max:300'],
+            'alamat_lain' => [Rule::requiredIf($ptLain !== ''), 'nullable', 'string', 'min:5', 'max:300'],
+            'alamat' => [Rule::requiredIf($alamatAkun === null && $ptLain === ''), 'nullable', 'string', 'min:5', 'max:300'],
             'setuju' => ['required', 'array'],
             'setuju.metode' => ['accepted'],
             'setuju.biaya' => ['accepted'],
@@ -168,6 +172,8 @@ class PermohonanController extends Controller
         ], [
             'jenis_layanan.required' => 'Pilih tujuan permohonan: Ekspor (Test Result), Uji Mandiri, Uji Banding, atau Pengujian Eksternal.',
             'pt.in' => 'Pilih nama PT dari daftar.',
+            'alamat_lain.required' => 'Isi alamat PT tersebut; alamat ini dicetak di LHP.',
+            'pt_lain.prohibited' => 'Nama PT lain hanya bisa diketik untuk tujuan Pengujian Eksternal.',
             'alamat.required' => 'Isi alamat usaha/instansi; alamat ini dicetak di LHP.',
             'setuju.required' => 'Centang persetujuan metode, biaya, dan waktu pengujian.',
             'setuju.*.accepted' => 'Centang persetujuan metode, biaya, dan waktu pengujian.',
@@ -197,11 +203,13 @@ class PermohonanController extends Controller
         })->all();
         $jenis = JenisBayar::from($data['jenis_layanan']);
         $isi = [
-            'alamat' => trim((string) ($alamatAkun ?? $data['alamat'])),
+            'alamat' => trim((string) ($ptLain !== '' ? $data['alamat_lain'] : ($alamatAkun ?? $data['alamat']))),
             'keterangan' => isset($data['keterangan']) ? trim($data['keterangan']) : null,
             'tujuan' => $jenis->tujuan(),
         ];
-        if ($pt && (int) $idPt !== $u->id) {
+        if ($ptLain !== '') {
+            $isi['pelanggan'] = $ptLain;
+        } elseif ($pt && (int) $idPt !== $u->id) {
             $isi['pelanggan'] = $pt['nama'];
         }
 

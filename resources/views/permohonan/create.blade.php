@@ -63,6 +63,16 @@
               @if ($pt['alamat'])<p class="text-kabut-600">{{ $pt['alamat'] }}</p>@endif
             @endforeach
           @endif
+          <details class="mt-3 rounded-lg border border-kabut-200 bg-white px-3 py-2" @if(old('pt_lain') || $errors->has('pt_lain')) open @endif>
+            <summary class="cursor-pointer font-semibold">Pengujian Eksternal atas nama PT lain, mis. BKHIT</summary>
+            <label for="pt_lain" class="label mt-2">Nama PT (dicetak di LHP)</label>
+            <input id="pt_lain" name="pt_lain" value="{{ old('pt_lain') }}" class="input" maxlength="150" placeholder="mis. PT Kirana Food" @error('pt_lain') aria-invalid="true" @enderror>
+            @error('pt_lain')<p class="error">{{ $message }}</p>@enderror
+            <p class="hint">Isi bila sampel ini milik perusahaan lain. Pilih tujuan Pengujian Eksternal dan isi juga alamat PT tersebut. Buat permohonan terpisah untuk tiap PT.</p>
+            <label for="alamat_lain" class="label mt-2">Alamat PT</label>
+            <input id="alamat_lain" name="alamat_lain" value="{{ old('alamat_lain') }}" class="input" maxlength="300" placeholder="Dicetak di LHP" @error('alamat_lain') aria-invalid="true" @enderror>
+            @error('alamat_lain')<p class="error">{{ $message }}</p>@enderror
+          </details>
           @if (collect($pilihanPt)->contains(fn ($pt) => ! $pt['alamat']))
             {{-- Akun lama yang belum punya alamat: diisi sekali di sini, lalu tersimpan di akun. --}}
             <label for="alamat" class="label mt-2">Alamat usaha/instansi</label>
