@@ -235,8 +235,8 @@ class AlurLhpTest extends TestCase
         $this->as('mikro@lab.local')->post("/permohonan/{$p->id}/paraf")->assertForbidden();
         $this->parafSemua($p);
         $this->as('operator@lab.local')->post("/permohonan/{$p->id}/periksa", ['cek' => ['identitas' => 1, 'parameter' => 1, 'hasil' => 1]])->assertForbidden();
-        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/periksa", ['cek' => ['identitas' => 1, 'parameter' => 1, 'hasil' => 1]])->assertForbidden();
-        $this->periksa($p);
+        // Zoom 3 Des: Admin Lab juga boleh memvalidasi hasil.
+        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/periksa", ['cek' => ['identitas' => 1, 'parameter' => 1, 'hasil' => 1]])->assertSessionHas('success');
         $this->as('administrasi@lab.local')->post("/permohonan/{$p->id}/paraf-admin", ['paraf' => $this->paraf()])->assertForbidden();
         $this->parafAdmin($p);
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/sahkan")->assertForbidden();

@@ -532,16 +532,11 @@ class PermohonanController extends Controller
             'hasil.*.memenuhi' => ['nullable', Rule::in(['0', '1'])],
             'hasil.*.keterangan' => ['nullable', 'string', 'max:300'],
             'lk' => ['nullable', 'array'],
-            'lampiran' => ['nullable', 'array', 'max:3'],
-            'lampiran.*' => ['file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
-        ], [
-            'lampiran.max' => 'Lampiran maksimal 3 berkas.',
-            'lampiran.*.max' => 'Ukuran tiap lampiran maksimal 5 MB.',
-            'lampiran.*.mimes' => 'Format lampiran harus PDF, JPG, atau PNG.',
         ]);
 
         $selesai = $data['aksi'] === 'selesai';
-        $semua = $this->wf->simpanHasil($permohonan, $request->user(), $data['hasil'] ?? [], $request->file('lampiran', []), $selesai, $data['lk'] ?? []);
+        // Tanpa lampiran: dihapus karena data rahasia (Zoom 3 Des).
+        $semua = $this->wf->simpanHasil($permohonan, $request->user(), $data['hasil'] ?? [], [], $selesai, $data['lk'] ?? []);
         Audit::log($selesai ? 'HASIL_SELESAI' : 'HASIL_SIMPAN', 'permohonan', $permohonan->id);
         $kode = $permohonan->kodeTampil();
 
@@ -599,7 +594,7 @@ class PermohonanController extends Controller
         $rows = $q->get()->sortBy(fn ($p) => [preg_match('#\.(\d+)$#', (string) $p->kode_sampel, $m) ? (int) $m[1] : 0, $p->id])->values();
         $labs = Lab::query()->aktif()->orderBy('urutan')->with('penyelia')->get();
         $kodeParam = $rows->flatMap(fn ($p) => $p->parameter)->sortBy(fn ($x) => [$x->lab?->urutan, $x->parameter_id])
-            ->map(fn ($x) => $x->kode ?: $x->nama)->unique()->values();
+            ->map(fn ($x) => $x->nama)->unique()->values(); // Zoom 3 Des: ditulis lengkap (Formalin, bukan F)
         Audit::log('CETAK_DISPOSISI', 'permohonan', null, ['tanggal' => $tanggal->format('Y-m-d')]);
 
         return Pdf::respons('pdf.disposisi', [

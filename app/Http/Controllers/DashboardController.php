@@ -28,7 +28,7 @@ class DashboardController extends Controller
         [Status::MenungguKonfirmasiBayar, 'Cek Pembayaran', 'Cocokkan Bukti Setor dengan Dana Masuk di SIMPONI.', [Role::Bendahara]],
         [Status::SiapUji, 'Terbitkan Surat Tugas', 'Surat tugas pengujian ke penyelia setiap bidang yang terlibat.', [Role::AdminLab]],
         [Status::MenungguParaf, 'Menunggu Paraf penyelia', 'Penyelia tiap bidang memaraf hasil bidangnya.', []],
-        [Status::MenungguPemeriksaan, 'Validasi Hasil Pengujian', 'Periksa kesesuaian hasil dengan permohonan dan pastikan semua parameter terisi.', [Role::Administrasi]],
+        [Status::MenungguPemeriksaan, 'Validasi Hasil Pengujian', 'Periksa kesesuaian hasil dengan permohonan dan pastikan semua parameter terisi.', [Role::Administrasi, Role::AdminLab]],
         [Status::MenungguParafAdmin, 'Paraf Admin Laboratorium', 'Paraf LHP yang sudah divalidasi Administrator.', [Role::AdminLab]],
         [Status::MenungguPengesahan, 'Validasi Akhir LHP', 'Validasi akhir dan pengesahan LHP bernomor.', [Role::PenanggungJawab]],
     ];

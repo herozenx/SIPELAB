@@ -13,7 +13,7 @@
               }
               $analis[$lab->id] = $nama->join(', ');
           }
-          $jumlah = $param->groupBy(fn ($x) => $x->kode ?: $x->nama)->map(fn ($g) => $g->sum('jumlah'));
+          $jumlah = $param->groupBy(fn ($x) => $x->nama)->map(fn ($g) => $g->sum('jumlah'));
           $baris->push(['kode' => $pr->kode ?: $p->kode_sampel, 'nama' => $pr->nama, 'analis' => $analis, 'jumlah' => $jumlah]);
       }
   }
@@ -83,7 +83,6 @@
     </tr>
   </table>
 
-  <p class="kecil" style="margin-top:10px">Ket : Kode parameter mengikuti daftar parameter uji (mis. A = ALT, E1/E2 = E. coli, S = Salmonella, VP = Vibrio parahaemolyticus, VC = Vibrio cholerae, SA = Staphylococcus aureus, C = Total Coliform, F = Formalin, H = Histamin, CAP = Chloramphenicol, CS = Cesium-137, O = Organoleptik).</p>
   <p class="kecil" style="font-style:italic">FL/OK/SUB II/8.5.2.a</p>
 </body>
 </html>

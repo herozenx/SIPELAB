@@ -241,11 +241,11 @@ class RevisiMasukanBalaiTest extends TestCase
         $this->verifikasi($p);
         $this->bayarLunas($p);
         $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()
-            ->assertDontSee('(Kepala/Penanggung Jawab Laboratorium Pengujian)')->assertSee('Ricat Pahlefi Hidayat')->assertSee('Dr. Contoh Penanggung');
+            ->assertDontSee('(Kepala/Penanggung Jawab Laboratorium Pengujian)')->assertDontSee('Ricat Pahlefi Hidayat')->assertDontSee('Dr. Contoh Penanggung');
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 'xx'])->assertSessionHasErrors('penanda');
-        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 'u'.$pj2->id])->assertSessionHas('success');
+        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 's2'])->assertSessionHas('success');
         $st = \App\Models\SuratTugas::query()->where('permohonan_id', $p->id)->first();
-        $this->assertSame(['Dr. Contoh Penanggung', '19800101 200501 1 002'], [$st->penanda_nama, $st->penanda_nip]);
+        $this->assertSame(['R Rudi Barmara, S.Pi, M.P.', '19690414 199203 1 005'], [$st->penanda_nama, $st->penanda_nip]);
         $this->as('penyelia.kimia@lab.local')->get("/permohonan/{$p->id}/surat-tugas.pdf")->assertOk();
 
         // Penyelia tidak lagi menekan "Tangani sampel"; analis masih bisa.

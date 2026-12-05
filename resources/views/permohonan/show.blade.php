@@ -487,13 +487,6 @@
               @if ($x->diinput_at)<p class="mt-2 text-xs text-kabut-500">Terakhir diisi {{ $x->penginput?->nama }}, {{ tanggal($x->diinput_at) }}</p>@endif
             </fieldset>
           @endforeach
-          <div>
-            <label for="lampiran" class="label">Lampiran <span class="font-normal text-kabut-500">(opsional)</span></label>
-            <input id="lampiran" name="lampiran[]" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-laut-50 file:px-4 file:py-2.5 file:font-semibold file:text-laut-700" data-max-files="3" data-max-size="5242880">
-            <p class="hint">Lembar kerja atau foto, maksimal 3 berkas, masing-masing 5 MB. Hanya terlihat oleh lab Anda dan petugas kantor.</p>
-            @error('lampiran')<p class="error">{{ $message }}</p>@enderror
-            @error('lampiran.*')<p class="error">{{ $message }}</p>@enderror
-          </div>
           <div class="flex flex-wrap gap-2">
             <button class="btn-ghost" name="aksi" value="simpan">Simpan sementara</button>
             <button class="btn-primary" name="aksi" value="selesai" data-confirm="Selesaikan pengujian Lab {{ $u->lab->nama }}? Semua parameter harus sudah terisi.">Selesai &amp; kirim ke paraf penyelia</button>
@@ -504,7 +497,7 @@
       <div class="alert-warning"><x-ikon n="info" class="mt-0.5 h-4 w-4 shrink-0" />Pengujian Lab {{ $u->lab?->nama }} untuk sampel ini sudah selesai. Menunggu lab lain.</div>
     @endif
 
-    {{-- 7. Validasi hasil pengujian (Administrator) --}}
+    {{-- 7. Validasi hasil pengujian (Administrator atau Admin Lab) --}}
     @if ($p->status === $S::MenungguPemeriksaan)
       @php $perbaikan = $p->pengembalian->where('jenis', \App\Models\Pengembalian::PERBAIKAN)->whereNull('selesai_at')->last(); @endphp
       @can('periksa', $p)

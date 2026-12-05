@@ -66,9 +66,10 @@ class PermohonanPolicy
         return $u->isLab() && $this->wf->tahapTerbuka($p, $u->lab_id) !== null;
     }
 
+    /** Validasi hasil: Administrator, dan Admin Laboratorium juga bisa (Zoom 3 Des). */
     public function periksa(User $u, Permohonan $p): bool
     {
-        return $u->hasRole(Role::Superadmin, Role::Administrasi);
+        return $u->hasRole(Role::Superadmin, Role::Administrasi, Role::AdminLab);
     }
 
     public function paraf(User $u, Permohonan $p): bool

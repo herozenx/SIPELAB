@@ -107,6 +107,35 @@ class RevisiTigaDesTest extends TestCase
         $this->as('pengguna@lab.local')->get('/agenda-preparasi.pdf')->assertForbidden();
     }
 
+    public function test_alur_lab_zoom_tiga_des(): void
+    {
+        $p = $this->ajukan('pengguna@lab.local', ['F', 'H']);
+        $this->verifikasi($p);
+        $this->bayarLunas($p);
+        // Penanda tangan surat tugas hanya Bu Dyah dan Pak Rudi Barmara.
+        $this->assertSame(['Dyah Setyawati, S.Pi, M.P', 'R Rudi Barmara, S.Pi, M.P.'], array_column(\App\Models\SuratTugas::pilihanPenanda(), 'nama'));
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertDontSee('Ricat Pahlefi Hidayat');
+        $this->suratTugas($p);
+
+        // Lampiran opsional di input hasil tidak ada lagi.
+        $this->as('kimia@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Input hasil')->assertDontSee('name="lampiran[]"', false);
+
+        // Lembar disposisi menulis nama parameter lengkap.
+        $html = view('pdf.disposisi', ['tanggal' => now(), 'rows' => Permohonan::query()->whereKey($p->id)->with(['produk', 'parameter.analis', 'parameter.lab', 'tahap.operator'])->get(),
+            'labs' => \App\Models\Lab::query()->with('penyelia')->get(), 'kodeParam' => collect(['Formalin', 'Histamin'])])->render();
+        $this->assertStringContainsString('Formalin', $html);
+        $this->assertStringNotContainsString('Ket : Kode parameter', $html);
+        $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
+
+        // Validasi hasil bisa dilakukan Admin Lab.
+        $this->ujiLab($p, 'kimia@lab.local');
+        $this->parafSemua($p, ['penyelia.kimia@lab.local']);
+        $this->assertSame(Status::MenungguPemeriksaan, $p->fresh()->status);
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Validasi hasil pengujian');
+        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/periksa", ['cek' => ['identitas' => 1, 'parameter' => 1, 'hasil' => 1]])->assertSessionHas('success');
+        $this->assertSame(Status::MenungguParafAdmin, $p->fresh()->status);
+    }
+
     public function test_kesimpulan_dapat_dilayani_memilih_lab_internal_atau_eksternal(): void
     {
         $kaji = ['personel' => 1, 'bahan' => 1, 'alat' => 1];

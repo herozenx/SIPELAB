@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\Role;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -29,26 +28,17 @@ class SuratTugas extends Model
     }
 
     /**
-     * Pilihan penanda tangan surat tugas: nama di Pengaturan, daftar penanda_surat_tugas, lalu akun Penanggung Jawab Lab yang aktif.
+     * Pilihan penanda tangan surat tugas (Zoom 3 Des): hanya Bu Dyah dan Pak Rudi Barmara, masing-masing dengan NIP-nya.
      *
      * @return array<string, array{nama: string, nip: string}>
      */
     public static function pilihanPenanda(): array
     {
         $pilihan = [];
-        if (($nama = trim(Setting::get('nama_kepala_lab'))) !== '') {
-            $pilihan['setelan'] = ['nama' => $nama, 'nip' => trim(Setting::get('nip_kepala_lab'))];
-        }
-        foreach (preg_split('/\R/',Setting::get('penanda_surat_tugas')) ?: [] as $i => $baris) {
+        foreach (preg_split('/\R/',Setting::get('ttd_surat_tugas')) ?: [] as $i => $baris) {
             [$nama, $nip] = array_map('trim', explode('|', $baris, 2) + [1 => '']);
-            if ($nama !== '' && ! collect($pilihan)->contains(fn ($x) => $x['nama'] === $nama)) {
+            if ($nama !== '') {
                 $pilihan['s'.($i + 1)] = ['nama' => $nama, 'nip' => $nip];
-            }
-        }
-        $pj = User::query()->where('role', Role::PenanggungJawab->value)->where('aktif', true)->orderBy('nama')->get(['id', 'nama', 'nip']);
-        foreach ($pj as $u) {
-            if (! collect($pilihan)->contains(fn ($x) => $x['nama'] === $u->nama)) {
-                $pilihan['u'.$u->id] = ['nama' => $u->nama, 'nip' => (string) $u->nip];
             }
         }
 

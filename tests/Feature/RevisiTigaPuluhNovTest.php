@@ -120,7 +120,7 @@ class RevisiTigaPuluhNovTest extends TestCase
         $this->verifikasi($p);
         $this->bayarLunas($p);
         $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()
-            ->assertSeeInOrder(['Ricat Pahlefi Hidayat', 'Dyah Setyawati, S.Pi, M.P']);
+            ->assertSeeInOrder(['Dyah Setyawati, S.Pi, M.P', 'R Rudi Barmara, S.Pi, M.P.'])->assertDontSee('Ricat Pahlefi Hidayat');
 
         $penyelia = User::query()->where('role', 'penyelia')->get()->unique('lab_id')->pluck('id', 'lab_id')->all();
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penyelia' => $penyelia, 'penanda' => 's1'])->assertSessionHasNoErrors();
