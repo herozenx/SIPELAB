@@ -11,7 +11,7 @@
 <style>
   @page { margin: 9mm 8mm 13mm; }
   body { font-family: 'DejaVu Sans', sans-serif; color: #111; font-size: 6pt; }
-  .judul { text-align: center; font-weight: bold; font-size: 9pt; line-height: 1.3; margin-bottom: 7px; }
+  .judul { text-align: center; font-weight: bold; font-size: 9pt; line-height: 1.3; }
   table { width: 100%; border-collapse: collapse; }
   th, td { border: 0.6pt solid #111; padding: 1.5px 1px; vertical-align: middle; text-align: center; }
   th { font-size: 5.2pt; }
@@ -23,12 +23,16 @@
 </head>
 <body>
   <div class="kaki">{{ \App\Support\AgendaPreparasi::KODE_FORMULIR }}</div>
-  <div class="judul">FORMULIR SISTEM MANAJEMEN INTEGRASI<br>UPT BALAI PENGENDALIAN DAN PENGAWASAN<br>MUTU HASIL KELAUTAN DAN PERIKANAN SURABAYA II<br>AGENDA PREPARASI CONTOH UJI</div>
+  {{-- Logo KKP di kiri judul, seperti gambar di sheet asli. --}}
+  <table style="width:auto;margin:0 auto 7px"><tr>
+    <td style="border:0;padding:0 5mm 0 0"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:19mm;height:17mm" alt="Logo KKP"></td>
+    <td class="judul" style="border:0;padding:0">FORMULIR SISTEM MANAJEMEN INTEGRASI<br>UPT BALAI PENGENDALIAN DAN PENGAWASAN<br>MUTU HASIL KELAUTAN DAN PERIKANAN SURABAYA II<br>AGENDA PREPARASI CONTOH UJI</td>
+  </tr></table>
   <table>
     <thead>
       <tr>
         <th rowspan="3">No</th>
-        <th rowspan="3">Tanggal</th>
+        <th rowspan="3" colspan="2">Tanggal</th>
         <th rowspan="3">Nomor Contoh Uji</th>
         <th rowspan="3">Jenis Contoh Uji</th>
         <th rowspan="3">Target Organ</th>
@@ -47,7 +51,8 @@
       @forelse ($baris as $b)
         <tr>
           <td>{{ $b['no'] }}</td>
-          <td class="nw">{{ $b['tanggal']?->locale('id')->translatedFormat('j F Y') }}</td>
+          <td>{{ $b['tanggal']?->format('j') }}</td>
+          <td class="nw">{{ $b['tanggal']?->locale('id')->translatedFormat('F Y') }}</td>
           <td class="nw">{{ $b['kode'] }}</td>
           <td class="kiri" style="width:29mm">{{ $b['jenis'] }}</td>
           <td class="kiri nw">□ Ginjal<br>□ Mata, Otak<br>□ Jar. Otot<br>□ Utuh</td>
@@ -55,7 +60,7 @@
           <td class="kiri">{{ $b['ket'] }}</td>
         </tr>
       @empty
-        <tr><td colspan="{{ count($kolom) + 6 }}" style="padding:10px">Belum ada sampel yang surat tugasnya terbit di bulan ini.</td></tr>
+        <tr><td colspan="{{ count($kolom) + 7 }}" style="padding:10px">Belum ada sampel yang surat tugasnya terbit di bulan ini.</td></tr>
       @endforelse
     </tbody>
   </table>

@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 /** Membuat dokumen PDF dari view Blade (LHP, bukti terima). Tanpa akses jaringan/berkas luar. */
 class Pdf
 {
-    public static function dari(string $view, array $data, string $orientasi = 'portrait'): string
+    public static function dari(string $view, array $data, string $orientasi = 'portrait', string $kertas = 'A4'): string
     {
         $opsi = new Options;
         $opsi->set('defaultFont', 'DejaVu Sans'); // mendukung µ, β, ³, ⁵
@@ -21,15 +21,15 @@ class Pdf
 
         $pdf = new Dompdf($opsi);
         $pdf->loadHtml(view($view, $data)->render(), 'UTF-8');
-        $pdf->setPaper('A4', $orientasi);
+        $pdf->setPaper($kertas, $orientasi);
         $pdf->render();
 
         return (string) $pdf->output();
     }
 
-    public static function respons(string $view, array $data, string $namaBerkas, bool $unduh = false, string $orientasi = 'portrait'): Response
+    public static function respons(string $view, array $data, string $namaBerkas, bool $unduh = false, string $orientasi = 'portrait', string $kertas = 'A4'): Response
     {
-        return response(self::dari($view, $data, $orientasi), 200, [
+        return response(self::dari($view, $data, $orientasi, $kertas), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => HeaderUtils::makeDisposition($unduh ? 'attachment' : 'inline', $namaBerkas, preg_replace('/[^A-Za-z0-9._-]/', '_', $namaBerkas)),
             'Cache-Control' => 'private, no-store',

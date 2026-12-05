@@ -646,7 +646,7 @@ class PermohonanController extends Controller
         Audit::log('CETAK_AGENDA_PREPARASI', 'permohonan', null, ['bulan' => $ym]);
 
         return Pdf::respons('pdf.agenda-preparasi', ['bulan' => $bulan, 'baris' => \App\Support\AgendaPreparasi::baris($diterima)],
-            'Agenda Preparasi '.$ym.'.pdf', $request->boolean('unduh'), 'landscape');
+            'Agenda Preparasi '.$ym.'.pdf', $request->boolean('unduh'), 'landscape', 'folio'); // kertas folio seperti sheet Balai
     }
 
     /** Admin Laboratorium: periksa kesesuaian data LHP dengan permohonan. */
