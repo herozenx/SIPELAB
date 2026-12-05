@@ -128,7 +128,7 @@ class AlurLhpTest extends TestCase
         $this->as('mikro@lab.local')->get("/permohonan/{$p->id}/lhp")->assertNotFound();
 
         // Cek keaslian publik.
-        $this->get('/verifikasi/'.$lhu->kode_verifikasi)->assertOk()->assertSee('LHP asli')->assertSee('SP.M/191126.01');
+        $this->get('/verifikasi/'.$lhu->kode_verifikasi)->assertOk()->assertSee('LHP asli')->assertSee('SP.M/191126.01')->assertSee($p->fresh()->namaPelanggan());
     }
 
     public function test_eksternal_dan_surveilen_ditetapkan_operator_dan_dibayar_di_belakang(): void

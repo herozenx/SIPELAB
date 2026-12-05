@@ -25,6 +25,7 @@
       <dl class="grid grid-cols-1 gap-x-6 gap-y-4 px-5 py-5 text-sm sm:grid-cols-2">
         <div><dt class="text-kabut-500">Nomor LHP</dt><dd class="kode mt-0.5">{{ $lhu->nomor }}</dd></div>
         <div><dt class="text-kabut-500">Tanggal disahkan</dt><dd class="mt-0.5 font-semibold">{{ tanggal($lhu->validated_at) }}</dd></div>
+        <div class="sm:col-span-2"><dt class="text-kabut-500">Pelanggan</dt><dd class="mt-0.5 font-semibold">{{ $p->namaPelanggan() }}</dd></div>
         <div><dt class="text-kabut-500">Sampel</dt><dd class="mt-0.5 font-semibold">{{ $p->nama_sampel }} ({{ $p->jenis_komoditas }})@if($p->kode_sampel)<span class="num block text-xs font-normal text-kabut-500">Kode sampel {{ $p->kode_sampel }}</span>@endif</dd></div>
         <div><dt class="text-kabut-500">Jumlah dan tujuan</dt><dd class="mt-0.5 font-semibold">{{ $p->jumlah_sampel }} sampel, {{ $p->tujuan->label() }}</dd></div>
         <div class="sm:col-span-2"><dt class="text-kabut-500">Kesesuaian persyaratan mutu</dt><dd class="mt-1"><span class="{{ $lulus ? 'badge-ok' : 'badge-bad' }} text-sm">{{ $lulus ? 'Seluruh parameter memenuhi persyaratan' : 'Ada parameter yang tidak memenuhi persyaratan' }}</span></dd></div>
