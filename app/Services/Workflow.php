@@ -466,10 +466,24 @@ class Workflow
                 ]));
                 $this->masukLab($p, $lab);
             }
-            $this->transisi($p, Status::SiapUji, ['status' => Status::DiLab->value],
-                "Surat tugas pengujian {$nomor} diterbitkan untuk bidang ".$labs->pluck('nama')->join(', ', ' dan ').'. Sampel mulai diuji', $operator);
+            // Zoom 3 Des: setelah surat tugas, sampel ke preparasi dulu baru ke penyelia tiap lab.
+            $this->transisi($p, Status::SiapUji, ['status' => Status::Preparasi->value],
+                "Surat tugas pengujian {$nomor} diterbitkan untuk bidang ".$labs->pluck('nama')->join(', ', ' dan ').'. Sampel menuju preparasi', $operator);
 
             return $surat;
+        });
+    }
+
+    /** Penyelia preparasi selesai menyiapkan sampel; sampel diteruskan ke penyelia tiap lab dan namanya menjadi Petugas Preparasi di Lembar Disposisi. */
+    public function selesaiPreparasi(Permohonan $p, User $petugas): void
+    {
+        $this->tx(function () use ($p, $petugas) {
+            $this->kunci($p);
+            $this->pastikanStatus($p, Status::Preparasi);
+            $this->setujui($p, Persetujuan::PREPARASI, null, $petugas);
+            $labs = Lab::query()->whereIn('id', $p->suratTugas()->pluck('lab_id'))->orderBy('urutan')->pluck('nama');
+            $this->transisi($p, Status::Preparasi, ['status' => Status::DiLab->value],
+                "Preparasi selesai oleh {$petugas->nama}. Sampel diteruskan ke penyelia bidang ".$labs->join(', ', ' dan '), $petugas);
         });
     }
 
@@ -771,7 +785,7 @@ class Workflow
             $this->kunci($p);
             $this->pastikanStatus($p, Status::MenungguPengesahan);
             $sidik = $this->sidikHasil($p);
-            $kadaluarsa = Persetujuan::query()->where('permohonan_id', $p->id)->where('sidik', '!=', $sidik)->exists();
+            $kadaluarsa = Persetujuan::query()->where('permohonan_id', $p->id)->where('jenis', '!=', Persetujuan::PREPARASI)->where('sidik', '!=', $sidik)->exists();
             if ($kadaluarsa) {
                 throw new WorkflowException('Hasil uji berubah setelah diperiksa/diparaf. Kembalikan ke lab untuk diperiksa ulang.');
             }
@@ -855,7 +869,7 @@ class Workflow
                     'oleh' => $oleh->id, 'dari_status' => $p->status->value, 'created_at' => now(),
                 ]);
                 // Paraf penyelia tetap berlaku (hasil uji tidak berubah); validasi dan paraf sesudahnya diulang.
-                Persetujuan::query()->where('permohonan_id', $p->id)->where('jenis', '!=', Persetujuan::PARAF)->delete();
+                Persetujuan::query()->where('permohonan_id', $p->id)->whereNotIn('jenis', [Persetujuan::PARAF, Persetujuan::PREPARASI])->delete();
                 $this->transisi($p, $p->status, ['status' => Status::MenungguPemeriksaan->value],
                     "Hasil belum disetujui, perlu perbaikan data. Dikembalikan ke validasi hasil (Administrator) oleh {$oleh->nama}: {$catatan}", $oleh);
 
@@ -885,7 +899,7 @@ class Workflow
                 'permohonan_id' => $p->id, 'lab_id' => $labId, 'jenis' => $jenis, 'catatan' => mb_substr($catatan, 0, 1000),
                 'oleh' => $oleh->id, 'dari_status' => $p->status->value, 'data_lama' => $lama, 'created_at' => now(),
             ]);
-            Persetujuan::query()->where('permohonan_id', $p->id)->delete();
+            Persetujuan::query()->where('permohonan_id', $p->id)->where('jenis', '!=', Persetujuan::PREPARASI)->delete();
 
             $label = $jenis === Pengembalian::UJI_ULANG ? 'uji ulang sampel' : 'revisi data';
             $this->transisi($p, $p->status, ['status' => Status::DiLab->value],
@@ -1008,6 +1022,11 @@ class Workflow
         }
         if ($u->role === Role::PenggunaJasa) {
             return $u->sePerusahaanDengan($p->user_id);
+        }
+
+        // Penyelia preparasi: sampel yang surat tugasnya sudah terbit.
+        if ($u->role === Role::Preparasi) {
+            return SuratTugas::query()->where('permohonan_id', $p->id)->exists();
         }
 
         // Analis & penyelia: hanya sampel yang pernah/sedang diuji di lab-nya.

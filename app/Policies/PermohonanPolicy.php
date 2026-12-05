@@ -61,6 +61,12 @@ class PermohonanPolicy
         return $u->hasRole(Role::AdminLab, Role::Superadmin, Role::Administrasi);
     }
 
+    /** Selesai preparasi: Penyelia Preparasi (Zoom 3 Des). */
+    public function preparasi(User $u, Permohonan $p): bool
+    {
+        return $p->status === Status::Preparasi && $u->hasRole(Role::Preparasi, Role::Superadmin);
+    }
+
     public function inputHasil(User $u, Permohonan $p): bool
     {
         return $u->isLab() && $this->wf->tahapTerbuka($p, $u->lab_id) !== null;
@@ -121,6 +127,6 @@ class PermohonanPolicy
     public function cetakSuratTugas(User $u, Permohonan $p): bool
     {
         return $u->hasRole(Role::AdminLab, Role::Superadmin, Role::Administrasi, Role::Operator)
-            || ($u->isLab() && $this->view($u, $p));
+            || (($u->isLab() || $u->role === Role::Preparasi) && $this->view($u, $p));
     }
 }

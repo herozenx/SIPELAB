@@ -8,7 +8,8 @@
   $J = \App\Enums\JenisBayar::class;
   $staff = $u->isStaff();
   $pengguna = $u->role === $R::PenggunaJasa;
-  $lab = $u->isLab();
+  // Penyelia preparasi diperlakukan seperti petugas lab: tanpa identitas klien dan tagihan.
+  $lab = $u->isLab() || $u->role === $R::Preparasi;
   $mandiri = $p->mandiri();
   $lhpTerbit = $p->lhpTerbit();
   $tolakBayar = $pengguna && $p->status === $S::MenungguPembayaran ? $p->riwayat->last(fn ($r) => str_starts_with((string) $r->keterangan, 'Bukti pembayaran ditolak')) : null;
@@ -384,6 +385,27 @@
       </div></section>
     @endif
 
+    {{-- 5b. Preparasi (Penyelia Preparasi, Zoom 3 Des) --}}
+    @if ($p->status === $S::Preparasi)
+      <section class="panel {{ Gate::allows('preparasi', $p) ? 'ring-2 ring-laut-500' : '' }}">
+        <div class="panel-head"><h2>Preparasi sampel</h2></div>
+        <div class="panel-body space-y-3">
+          <p class="text-sm text-kabut-600">Surat tugas sudah terbit. Sampel disiapkan petugas preparasi, lalu diteruskan ke penyelia bidang {{ $p->suratTugas->map(fn ($s) => $s->lab->nama)->join(', ', ' dan ') }}.</p>
+          @can('preparasi', $p)
+            <div class="flex flex-wrap gap-2">
+              <a href="{{ route('agenda-preparasi.pdf', ['bulan' => ($p->diterima_at ?? now())->format('Y-m')]) }}" target="_blank" rel="noopener" class="btn-ghost"><x-ikon n="berkas" class="h-4 w-4" />Agenda preparasi</a>
+              <form method="post" action="{{ route('permohonan.preparasi', $p) }}">
+                @csrf
+                <button class="btn-primary" data-confirm="Preparasi {{ $p->kodeTampil() }} selesai? Sampel diteruskan ke penyelia tiap lab."><x-ikon n="cek" class="h-4 w-4" />Selesai preparasi, teruskan ke penyelia</button>
+              </form>
+            </div>
+          @else
+            <p class="text-sm">Menunggu penyelia preparasi.</p>
+          @endcan
+        </div>
+      </section>
+    @endif
+
     {{-- 6. Input hasil per parameter (Analis/Penyelia lab) --}}
     @if ($tahapSaya)
       @php $balik = $kembaliTerbuka->last(); @endphp
@@ -493,7 +515,7 @@
           </div>
         </form>
       </section>
-    @elseif ($lab && $p->status === $S::DiLab)
+    @elseif ($u->isLab() && $p->status === $S::DiLab)
       <div class="alert-warning"><x-ikon n="info" class="mt-0.5 h-4 w-4 shrink-0" />Pengujian Lab {{ $u->lab?->nama }} untuk sampel ini sudah selesai. Menunggu lab lain.</div>
     @endif
 
@@ -525,7 +547,7 @@
     @endif
 
     {{-- 6b. Paraf (Penyelia), sebelum validasi Administrator --}}
-    @if ($p->status === $S::MenungguParaf && ($staff || $lab))
+    @if ($p->status === $S::MenungguParaf && ($staff || $u->isLab()))
       <section class="panel {{ Gate::allows('paraf', $p) && ! $paraf->contains('lab_id', $u->lab_id) ? 'ring-2 ring-laut-500' : '' }}">
         <div class="panel-head"><h2>Paraf penyelia</h2></div>
         <div class="panel-body space-y-4">

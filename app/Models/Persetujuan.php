@@ -15,6 +15,7 @@ class Persetujuan extends Model
     public const PARAF = 'PARAF';
     public const PARAF_ADMIN = 'PARAF_ADM';
     public const SAH = 'SAH';
+    public const PREPARASI = 'PREPARASI';
 
     public const UPDATED_AT = null;
 
@@ -39,6 +40,7 @@ class Persetujuan extends Model
             self::PARAF => 'Diparaf',
             self::PARAF_ADMIN => 'Diparaf Admin Lab',
             self::SAH => 'Disahkan',
+            self::PREPARASI => 'Preparasi selesai',
             default => $this->jenis,
         };
     }

@@ -85,6 +85,13 @@ trait AlurUji
     protected function suratTugas(Permohonan $p): void
     {
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 's1'])->assertSessionHas('success');
+        $this->preparasi($p);
+    }
+
+    /** Penyelia preparasi menyelesaikan preparasi; sampel masuk ke lab. */
+    protected function preparasi(Permohonan $p): void
+    {
+        $this->as('preparasi@lab.local')->post("/permohonan/{$p->id}/preparasi")->assertSessionHasNoErrors()->assertSessionHas('success');
     }
 
     /** Analis lab mengisi semua parameter lab-nya lalu menyelesaikan. */

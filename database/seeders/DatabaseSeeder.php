@@ -52,6 +52,7 @@ class DatabaseSeeder extends Seeder
             ['Penyelia Mikrobiologi', 'penyelia.mikro@lab.local', Role::Penyelia, $lab('Mikrobiologi'), null, null],
             ['Penyelia Kimia', 'penyelia.kimia@lab.local', Role::Penyelia, $lab('Kimia'), null, null],
             ['Penyelia Radionuklida', 'penyelia.radio@lab.local', Role::Penyelia, $lab('Radionuklida'), null, null],
+            ['Penyelia Preparasi', 'preparasi@lab.local', Role::Preparasi, null, null, null],
             ['Analis Organoleptik', 'organo@lab.local', Role::PetugasLab, $lab('Organoleptik'), null, null],
             ['Analis Mikrobiologi', 'mikro@lab.local', Role::PetugasLab, $lab('Mikrobiologi'), null, null],
             ['Dewi Mikrobiologi', 'mikro2@lab.local', Role::PetugasLab, $lab('Mikrobiologi'), null, null],

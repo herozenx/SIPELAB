@@ -8,8 +8,8 @@ use Illuminate\Support\Collection;
 
 /**
  * Menyusun stasiun "jalur uji" sebuah permohonan:
- * - Mandiri  : Verifikasi -> Registrasi -> Pembayaran -> Surat tugas -> Pengujian -> Paraf penyelia -> Validasi -> Paraf Admin Lab -> Pengesahan.
- * - Lainnya  : Verifikasi -> Registrasi -> Surat tugas -> Pengujian -> Paraf penyelia -> Validasi -> Paraf Admin Lab -> Pengesahan -> Pelunasan.
+ * - Mandiri  : Verifikasi -> Registrasi -> Pembayaran -> Surat tugas -> Preparasi -> Pengujian -> Paraf penyelia -> Validasi -> Paraf Admin Lab -> Pengesahan.
+ * - Lainnya  : Verifikasi -> Registrasi -> Surat tugas -> Preparasi -> Pengujian -> Paraf penyelia -> Validasi -> Paraf Admin Lab -> Pengesahan -> Pelunasan.
  * Setiap stasiun berstatus done | now | todo | fail.
  */
 class Jalur
@@ -23,6 +23,7 @@ class Jalur
             $st[] = ['nama' => 'Pembayaran', 'sub' => 'SIMPONI', 'kunci' => 'bayar'];
         }
         $st[] = ['nama' => 'Surat tugas', 'sub' => 'Ke penyelia', 'kunci' => 'surat'];
+        $st[] = ['nama' => 'Preparasi', 'sub' => 'Penyelia preparasi', 'kunci' => 'preparasi'];
         $st[] = ['nama' => 'Pengujian', 'sub' => 'Lab', 'kunci' => 'lab'];
         $st[] = ['nama' => 'Paraf', 'sub' => 'Penyelia', 'kunci' => 'paraf'];
         $st[] = ['nama' => 'Validasi', 'sub' => 'Administrator', 'kunci' => 'periksa'];
@@ -39,6 +40,7 @@ class Jalur
             Status::Diterima => $idx('registrasi'),
             Status::MenungguBilling, Status::MenungguPembayaran, Status::MenungguKonfirmasiBayar => $idx('bayar'),
             Status::SiapUji => $idx('surat'),
+            Status::Preparasi => $idx('preparasi'),
             Status::DiLab => $idx('lab'),
             Status::MenungguPemeriksaan => $idx('periksa'),
             Status::MenungguParaf => $idx('paraf'),

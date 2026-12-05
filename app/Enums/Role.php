@@ -15,6 +15,7 @@ enum Role: string
     case Operator = 'operator';
     case Bendahara = 'bendahara';
     case Penyelia = 'penyelia';
+    case Preparasi = 'preparasi';
     case PetugasLab = 'petugas_lab';
     case PenanggungJawab = 'penanggung_jawab';
     case PenggunaJasa = 'pengguna_jasa';
@@ -28,6 +29,7 @@ enum Role: string
             self::Operator => 'Operator',
             self::Bendahara => 'Operator Bendahara',
             self::Penyelia => 'Penyelia',
+            self::Preparasi => 'Penyelia Preparasi',
             self::PetugasLab => 'Analis/Laboran',
             self::PenanggungJawab => 'Penanggung Jawab Lab',
             self::PenggunaJasa => 'Pengguna Jasa',
@@ -44,6 +46,7 @@ enum Role: string
             self::Operator => 'Penerimaan sampel, menetapkan jenis layanan, dan registrasi sampel ke buku sampel',
             self::Bendahara => 'Menerbitkan billing SIMPONI dan mengonfirmasi pembayaran',
             self::Penyelia => 'Menerima surat tugas bidangnya, memantau analis, dan memaraf LHP',
+            self::Preparasi => 'Menyiapkan sampel setelah surat tugas terbit, mengisi agenda preparasi, lalu meneruskan ke penyelia tiap lab',
             self::PetugasLab => 'Menguji sampel dan menginput hasil parameter di labnya',
             self::PenanggungJawab => 'Validasi akhir dan pengesahan LHP',
             self::PenggunaJasa => 'Mengajukan permohonan uji dan membayar tagihan',

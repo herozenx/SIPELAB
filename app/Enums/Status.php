@@ -5,8 +5,8 @@ namespace App\Enums;
 /**
  * Alur permohonan.
  * Mandiri  : Diajukan -> Diterima (registrasi sampel) -> Menunggu billing -> Menunggu pembayaran -> Cek pembayaran -> Siap uji (surat tugas)
- *            -> Di lab -> Paraf penyelia -> Validasi Administrator -> Paraf Admin Lab -> Pengesahan -> Selesai.
- * Lainnya  : Diajukan -> Diterima -> Siap uji -> Di lab -> Paraf penyelia -> Validasi -> Paraf Admin Lab -> Pengesahan
+ *            -> Preparasi -> Di lab -> Paraf penyelia -> Validasi Administrator -> Paraf Admin Lab -> Pengesahan -> Selesai.
+ * Lainnya  : Diajukan -> Diterima -> Siap uji -> Preparasi -> Di lab -> Paraf penyelia -> Validasi -> Paraf Admin Lab -> Pengesahan
  *            -> Menunggu billing -> Menunggu pembayaran -> Cek pembayaran -> Selesai (bayar di belakang).
  */
 enum Status: string
@@ -18,6 +18,7 @@ enum Status: string
     case MenungguPembayaran = 'MENUNGGU_PEMBAYARAN';
     case MenungguKonfirmasiBayar = 'MENUNGGU_KONFIRMASI_BAYAR';
     case SiapUji = 'SIAP_UJI';
+    case Preparasi = 'PREPARASI';
     case DiLab = 'DI_LAB';
     case MenungguPemeriksaan = 'MENUNGGU_PEMERIKSAAN';
     case MenungguParaf = 'MENUNGGU_PARAF';
@@ -36,6 +37,7 @@ enum Status: string
             self::MenungguPembayaran => 'Menunggu Pembayaran',
             self::MenungguKonfirmasiBayar => 'Cek Pembayaran',
             self::SiapUji => 'Menunggu Surat Tugas',
+            self::Preparasi => 'Preparasi Sampel',
             self::DiLab => 'Sedang Diuji',
             self::MenungguPemeriksaan => 'Validasi Hasil',
             self::MenungguParaf => 'Menunggu Paraf Penyelia',
@@ -55,7 +57,7 @@ enum Status: string
             self::MenungguBilling => 'Menunggu Kode Billing',
             self::MenungguPembayaran => 'Menunggu Pembayaran',
             self::MenungguKonfirmasiBayar => 'Pembayaran Sedang Diperiksa',
-            self::SiapUji, self::DiLab => 'Sedang Diproses',
+            self::SiapUji, self::Preparasi, self::DiLab => 'Sedang Diproses',
             self::MenungguPemeriksaan, self::MenungguParaf, self::MenungguParafAdmin, self::MenungguPengesahan => 'Penyusunan LHP',
             self::Selesai => 'LHP Selesai',
         };
@@ -68,7 +70,7 @@ enum Status: string
             self::Diajukan, self::Diterima, self::MenungguBilling, self::MenungguKonfirmasiBayar,
             self::MenungguPemeriksaan, self::MenungguParaf, self::MenungguParafAdmin, self::MenungguPengesahan => 'wait',
             self::MenungguPembayaran => 'info',
-            self::SiapUji, self::DiLab => 'lab',
+            self::SiapUji, self::Preparasi, self::DiLab => 'lab',
             self::Selesai => 'ok',
             self::Ditolak => 'bad',
         };

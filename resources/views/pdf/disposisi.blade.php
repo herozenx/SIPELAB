@@ -77,8 +77,8 @@
     </tr>
     <tr><td colspan="{{ 2 + $labDipakai->count() }}" style="height:16mm"></td></tr>
     <tr>
-      <td>( ................................ )</td>
-      <td>( ................................ )</td>
+      <td>( {{ ($mengetahui ?? '') ?: '................................' }} )</td>
+      <td>( {{ ($petugasPreparasi ?? '') ?: '................................' }} )</td>
       @foreach ($labDipakai as $lab)<td>( {{ $lab->penyelia->first()?->nama ?? '................................' }} )</td>@endforeach
     </tr>
   </table>

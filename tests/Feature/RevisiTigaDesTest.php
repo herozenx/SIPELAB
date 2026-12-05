@@ -136,6 +136,35 @@ class RevisiTigaDesTest extends TestCase
         $this->assertSame(Status::MenungguParafAdmin, $p->fresh()->status);
     }
 
+    public function test_preparasi_setelah_surat_tugas_sebelum_penyelia_lab(): void
+    {
+        $p = $this->ajukan();
+        $this->verifikasi($p);
+        $this->bayarLunas($p);
+        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 's1'])->assertSessionHas('success');
+        $this->assertSame(Status::Preparasi, $p->fresh()->status);
+
+        // Belum masuk antrean penyelia lab; muncul di antrean penyelia preparasi tanpa nama pelanggan.
+        $this->as('penyelia.kimia@lab.local')->get('/beranda'); // habiskan pesan flash surat tugas
+        $this->as('penyelia.kimia@lab.local')->get('/beranda')->assertOk()->assertDontSee($p->kodeTampil());
+        $this->as('preparasi@lab.local')->get('/beranda')->assertOk()->assertSee('Preparasi Sampel')->assertSee($p->kodeTampil())->assertDontSee('CV Bahari Demo');
+        $this->as('preparasi@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Selesai preparasi')->assertDontSee('CV Bahari Demo')->assertDontSee('Kode billing SIMPONI');
+        $this->as('preparasi@lab.local')->get('/agenda-preparasi.pdf')->assertOk();
+        $this->as('kimia@lab.local')->post("/permohonan/{$p->id}/preparasi")->assertForbidden();
+
+        $this->preparasi($p);
+        $this->assertSame(Status::DiLab, $p->fresh()->status);
+        $this->as('penyelia.kimia@lab.local')->get('/beranda')->assertOk()->assertSee($p->kodeTampil());
+
+        // Lembar Disposisi: Petugas Preparasi dan Mengetahui terisi otomatis.
+        $this->as('preparasi@lab.local')->get('/disposisi.pdf')->assertOk();
+        $html = view('pdf.disposisi', ['tanggal' => now(), 'rows' => Permohonan::query()->whereKey($p->id)->with(['produk', 'parameter.analis', 'parameter.lab', 'tahap.operator'])->get(),
+            'labs' => \App\Models\Lab::query()->with('penyelia')->get(), 'kodeParam' => collect(),
+            'petugasPreparasi' => 'Penyelia Preparasi', 'mengetahui' => 'Dyah Setyawati, S.Pi, M.P'])->render();
+        $this->assertStringContainsString('( Penyelia Preparasi )', $html);
+        $this->assertStringContainsString('( Dyah Setyawati, S.Pi, M.P )', $html);
+    }
+
     public function test_kesimpulan_dapat_dilayani_memilih_lab_internal_atau_eksternal(): void
     {
         $kaji = ['personel' => 1, 'bahan' => 1, 'alat' => 1];

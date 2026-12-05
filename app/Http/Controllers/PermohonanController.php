@@ -10,6 +10,7 @@ use App\Models\Dokumen;
 use App\Models\Lab;
 use App\Models\Pengembalian;
 use App\Models\Permohonan;
+use App\Models\Persetujuan;
 use App\Models\Setting;
 use App\Models\SuratTugas;
 use App\Services\Workflow;
@@ -35,6 +36,8 @@ class PermohonanController extends Controller
             $q->milikPerusahaan($u);
         } elseif ($u->isLab()) {
             $q->whereHas('tahap', fn ($t) => $t->where('lab_id', $u->lab_id));
+        } elseif ($u->role === Role::Preparasi) {
+            $q->whereHas('suratTugas');
         }
         // Pemetaan 5 kelompok fase agar filter di halaman daftar ringkas dan mudah dipindai.
         $kelompokFase = [
@@ -42,6 +45,7 @@ class PermohonanController extends Controller
             'bayar' => [Status::MenungguBilling->value, Status::MenungguPembayaran->value, Status::MenungguKonfirmasiBayar->value],
             'uji' => [
                 Status::SiapUji->value,
+                Status::Preparasi->value,
                 Status::DiLab->value,
                 Status::MenungguParaf->value,
                 Status::MenungguPemeriksaan->value,
@@ -313,6 +317,10 @@ class PermohonanController extends Controller
             $riwayat = $riwayat->filter(fn ($r) => $r->status === Status::DiLab || $r->status->tahapLhp());
             $tahap = $tahap->where('lab_id', $u->lab_id)->values();
             $pengembalian = $pengembalian->where('lab_id', $u->lab_id)->values();
+        } elseif ($u->role === Role::Preparasi) {
+            // Seperti petugas lab: tanpa identitas klien dan tagihan.
+            $dokumen = $dokumen->where('jenis', Dokumen::PENDUKUNG);
+            $riwayat = $riwayat->filter(fn ($r) => in_array($r->status, [Status::Preparasi, Status::DiLab], true) || $r->status->tahapLhp());
         }
 
         $tahapSaya = $u->isLab() ? $this->wf->tahapTerbuka($p, $u->lab_id) : null;
@@ -489,7 +497,17 @@ class PermohonanController extends Controller
         $surat = $this->wf->buatSuratTugas($permohonan, $request->user(), array_filter($data['penyelia'] ?? []), $data['catatan'] ?? null, $penanda);
         Audit::log('SURAT_TUGAS', 'permohonan', $permohonan->id, ['nomor' => $surat->first()?->nomor]);
 
-        return back()->with('success', 'Surat tugas '.$surat->first()?->nomor.' diterbitkan untuk '.$surat->count().' bidang. Sampel masuk antrean lab.');
+        return back()->with('success', 'Surat tugas '.$surat->first()?->nomor.' diterbitkan untuk '.$surat->count().' bidang. Sampel menuju preparasi.');
+    }
+
+    /** Penyelia preparasi menyatakan sampel selesai disiapkan; sampel diteruskan ke penyelia tiap lab (Zoom 3 Des). */
+    public function preparasi(Request $request, Permohonan $permohonan)
+    {
+        Gate::authorize('preparasi', $permohonan);
+        $this->wf->selesaiPreparasi($permohonan, $request->user());
+        Audit::log('SELESAI_PREPARASI', 'permohonan', $permohonan->id);
+
+        return back()->with('success', 'Preparasi selesai. Sampel diteruskan ke penyelia tiap lab.');
     }
 
     /** Surat tugas pengujian (PDF, template FL/OK/SUB II/8.5.3.d), dibuat otomatis dari parameter yang diminta. */
@@ -595,10 +613,15 @@ class PermohonanController extends Controller
         $labs = Lab::query()->aktif()->orderBy('urutan')->with('penyelia')->get();
         $kodeParam = $rows->flatMap(fn ($p) => $p->parameter)->sortBy(fn ($x) => [$x->lab?->urutan, $x->parameter_id])
             ->map(fn ($x) => $x->nama)->unique()->values(); // Zoom 3 Des: ditulis lengkap (Formalin, bukan F)
+        // Zoom 3 Des: Petugas Preparasi terisi otomatis, Mengetahui = Penanggung Jawab Lab (Bu Dyah).
+        $petugasPreparasi = Persetujuan::query()->where('jenis', Persetujuan::PREPARASI)
+            ->whereIn('permohonan_id', $rows->pluck('id'))->with('user')->get()->pluck('user.nama')->filter()->unique()->join(', ');
+        $mengetahui = SuratTugas::pilihanPenanda()['s1']['nama'] ?? '';
         Audit::log('CETAK_DISPOSISI', 'permohonan', null, ['tanggal' => $tanggal->format('Y-m-d')]);
 
         return Pdf::respons('pdf.disposisi', [
             'tanggal' => $tanggal, 'rows' => $rows, 'labs' => $labs, 'kodeParam' => $kodeParam,
+            'petugasPreparasi' => $petugasPreparasi, 'mengetahui' => $mengetahui,
         ], 'Lembar Disposisi '.$tanggal->format('Y-m-d').'.pdf', $request->boolean('unduh'), 'landscape');
     }
 

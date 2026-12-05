@@ -48,8 +48,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/permohonan/{permohonan}/bukti-terima.pdf', [PermohonanController::class, 'buktiTerima'])->whereNumber('permohonan')->name('permohonan.bukti-terima');
     Route::get('/permohonan/{permohonan}/surat-tugas.pdf', [PermohonanController::class, 'cetakSuratTugas'])
         ->whereNumber('permohonan')->name('permohonan.surat-tugas');
-    Route::get('/disposisi.pdf', [PermohonanController::class, 'lembarDisposisi'])->middleware('role:superadmin,administrasi,admin_lab,operator,penyelia,penanggung_jawab')->name('disposisi.pdf');
-    Route::get('/agenda-preparasi.pdf', [PermohonanController::class, 'agendaPreparasi'])->middleware('role:superadmin,administrasi,admin_lab,operator,penyelia,penanggung_jawab,petugas_lab')->name('agenda-preparasi.pdf');
+    Route::get('/disposisi.pdf', [PermohonanController::class, 'lembarDisposisi'])->middleware('role:superadmin,administrasi,admin_lab,operator,penyelia,preparasi,penanggung_jawab')->name('disposisi.pdf');
+    Route::get('/agenda-preparasi.pdf', [PermohonanController::class, 'agendaPreparasi'])->middleware('role:superadmin,administrasi,admin_lab,operator,penyelia,penanggung_jawab,petugas_lab,preparasi')->name('agenda-preparasi.pdf');
     Route::get('/agenda-mikro.pdf', [PermohonanController::class, 'agendaMikro'])->middleware('role:superadmin,administrasi,admin_lab,operator,penyelia,penanggung_jawab,petugas_lab')->name('agenda-mikro.pdf');
 
     // Tindakan alur; hak akses per tindakan diatur PermohonanPolicy.
@@ -60,6 +60,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/bayar', [PermohonanController::class, 'bayar'])->middleware('role:pengguna_jasa')->name('bayar');
         Route::post('/konfirmasi-bayar', [PermohonanController::class, 'konfirmasiBayar'])->name('konfirmasi');
         Route::post('/surat-tugas', [PermohonanController::class, 'suratTugas'])->name('surat');
+        Route::post('/preparasi', [PermohonanController::class, 'preparasi'])->name('preparasi');
         Route::post('/hasil', [PermohonanController::class, 'inputHasil'])->name('hasil');
         Route::post('/tangani', [PermohonanController::class, 'tangani'])->name('tangani');
         Route::post('/disposisi', [PermohonanController::class, 'disposisi'])->name('disposisi');

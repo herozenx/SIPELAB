@@ -116,7 +116,7 @@ class AlurLhpTest extends TestCase
         $this->assertSame(StatusIzin::Lulus, $lhu->status_izin);
         $this->assertSame(6, $lhu->versi_sidik);
         $this->assertSame(1, $p->no_agenda);
-        $this->assertSame(['PARAF', 'PARAF', 'PARAF', 'PARAF_ADM', 'PERIKSA', 'SAH'], Persetujuan::query()->where('permohonan_id', $p->id)->pluck('jenis')->sort()->values()->all());
+        $this->assertSame(['PARAF', 'PARAF', 'PARAF', 'PARAF_ADM', 'PERIKSA', 'PREPARASI', 'SAH'], Persetujuan::query()->where('permohonan_id', $p->id)->pluck('jenis')->sort()->values()->all());
 
         // LHP: petugas kantor membuka pratinjau (dengan QR); pengguna jasa hanya melihat status selesai (rapat 19 Nov).
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
@@ -290,7 +290,7 @@ class AlurLhpTest extends TestCase
         $p->refresh();
         $this->assertSame(Status::DiLab, $p->status);
         $this->assertSame('Negatif', $p->parameter()->where('kode', 'H')->value('hasil'));
-        $this->assertSame(0, Persetujuan::query()->where('permohonan_id', $p->id)->count());
+        $this->assertSame(0, Persetujuan::query()->where('permohonan_id', $p->id)->where('jenis', '!=', Persetujuan::PREPARASI)->count());
         $this->as('kimia@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Revisi data')->assertSee('Satuan histamin salah tulis');
         $this->ujiLab($p, 'kimia@lab.local', true, 'ND');
         $this->assertSame(Status::MenungguParaf, $p->fresh()->status);
@@ -303,7 +303,7 @@ class AlurLhpTest extends TestCase
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/kembalikan", ['lab_id' => $kimia, 'jenis' => 'REVISI', 'catatan' => 'revisi tidak berlaku di tahap ini'])->assertSessionHas('error');
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/kembalikan", ['jenis' => 'PERBAIKAN', 'catatan' => 'Nama sampel di LHP salah ketik'])->assertSessionHas('success');
         $this->assertSame(Status::MenungguPemeriksaan, $p->fresh()->status);
-        $this->assertSame(['PARAF', 'PARAF', 'PARAF'], Persetujuan::query()->where('permohonan_id', $p->id)->pluck('jenis')->all());
+        $this->assertSame(['PARAF', 'PARAF', 'PARAF'], Persetujuan::query()->where('permohonan_id', $p->id)->where('jenis', '!=', Persetujuan::PREPARASI)->pluck('jenis')->all());
         $this->as('superadmin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Perlu perbaikan data')->assertSee('Nama sampel di LHP salah ketik');
         $this->periksa($p);
         $this->assertNotNull(Pengembalian::query()->where('jenis', 'PERBAIKAN')->value('selesai_at'));

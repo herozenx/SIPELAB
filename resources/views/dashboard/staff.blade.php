@@ -274,7 +274,7 @@
                     </div>
                     <div class="flex items-baseline justify-between gap-4">
                       <dt class="text-kabut-600">Pemohon</dt>
-                      <dd class="text-right text-tinta">{{ $r->namaPelanggan() }}</dd>
+                      <dd class="text-right text-tinta">{{ $u->isStaff() ? $r->namaPelanggan() : '–' }}</dd>
                     </div>
                     <div class="flex items-baseline justify-between gap-4">
                       <dt class="text-kabut-600">Diajukan Pada</dt>
@@ -322,7 +322,7 @@
                           <span class="d-badge d-badge-sm mt-1 block w-fit whitespace-nowrap border border-laut-200 bg-laut-50 text-laut-700">Pelunasan setelah LHP</span>
                         @endif
                       </td>
-                      <td class="whitespace-nowrap text-sm text-tinta">{{ $r->namaPelanggan() }}</td>
+                      <td class="whitespace-nowrap text-sm text-tinta">{{ $u->isStaff() ? $r->namaPelanggan() : '–' }}</td>
                       <td>
                         <span class="d-badge d-badge-sm whitespace-nowrap border border-lamun-200 bg-lamun-50 font-medium text-lamun-700">
                           {{ $r->jenis_bayar->label() }}

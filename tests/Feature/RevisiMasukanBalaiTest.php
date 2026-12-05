@@ -247,6 +247,7 @@ class RevisiMasukanBalaiTest extends TestCase
         $st = \App\Models\SuratTugas::query()->where('permohonan_id', $p->id)->first();
         $this->assertSame(['R Rudi Barmara, S.Pi, M.P.', '19690414 199203 1 005'], [$st->penanda_nama, $st->penanda_nip]);
         $this->as('penyelia.kimia@lab.local')->get("/permohonan/{$p->id}/surat-tugas.pdf")->assertOk();
+        $this->preparasi($p);
 
         // Penyelia tidak lagi menekan "Tangani sampel"; analis masih bisa.
         $this->as('penyelia.kimia@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Disposisi analis')->assertDontSee('Tangani sampel');

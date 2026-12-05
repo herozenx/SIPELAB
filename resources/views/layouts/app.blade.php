@@ -25,6 +25,9 @@
       $nav[] = ['riwayat', 'Riwayat uji', 'riwayat', 'riwayat'];
       $nav[] = ['chat', 'Chat pengguna', 'chat', 'chat'];
   }
+  if ($u->role === $R::Preparasi) {
+      $nav[] = ['permohonan.index', 'Sampel preparasi', 'daftar', 'permohonan.index|permohonan.show'];
+  }
   $chatBelum = app(\App\Services\Chat::class)->belum($u);
   $admin = $u->role === $R::Superadmin ? [
       ['admin.users', 'Pengguna', 'pengguna', 'admin.users'],

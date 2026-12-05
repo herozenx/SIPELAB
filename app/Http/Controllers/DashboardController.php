@@ -27,6 +27,7 @@ class DashboardController extends Controller
         [Status::MenungguBilling, 'Terbitkan Billing SIMPONI', 'Layanan pengguna jasa sebelum diuji adalah layanan petugas setelah LHP disahkan.', [Role::Bendahara]],
         [Status::MenungguKonfirmasiBayar, 'Cek Pembayaran', 'Cocokkan Bukti Setor dengan Dana Masuk di SIMPONI.', [Role::Bendahara]],
         [Status::SiapUji, 'Terbitkan Surat Tugas', 'Surat tugas pengujian ke penyelia setiap bidang yang terlibat.', [Role::AdminLab]],
+        [Status::Preparasi, 'Preparasi Sampel', 'Siapkan sampel dan isi agenda preparasi, lalu teruskan ke penyelia tiap bidang.', [Role::Preparasi]],
         [Status::MenungguParaf, 'Menunggu Paraf penyelia', 'Penyelia tiap bidang memaraf hasil bidangnya.', []],
         [Status::MenungguPemeriksaan, 'Validasi Hasil Pengujian', 'Periksa kesesuaian hasil dengan permohonan dan pastikan semua parameter terisi.', [Role::Administrasi, Role::AdminLab]],
         [Status::MenungguParafAdmin, 'Paraf Admin Laboratorium', 'Paraf LHP yang sudah divalidasi Administrator.', [Role::AdminLab]],
@@ -119,6 +120,7 @@ class DashboardController extends Controller
             ])->count(),
             'diproses' => (clone $baseQuery)->whereIn('status', [
                 Status::SiapUji->value,
+                Status::Preparasi->value,
                 Status::DiLab->value,
                 Status::MenungguPemeriksaan->value,
                 Status::MenungguParaf->value,
@@ -160,7 +162,7 @@ class DashboardController extends Controller
         $iz = Lhu::query()->whereNotNull('nomor')->select('status_izin', DB::raw('COUNT(*) as n'))->groupBy('status_izin')->pluck('n', 'status_izin');
 
         // PNBP terkonfirmasi: Mandiri setelah lunas (sudah lewat tahap bayar), lainnya setelah pelunasan (selesai).
-        $lunasMandiri = [Status::SiapUji, Status::DiLab, Status::MenungguPemeriksaan, Status::MenungguParaf, Status::MenungguParafAdmin, Status::MenungguPengesahan, Status::Selesai];
+        $lunasMandiri = [Status::SiapUji, Status::Preparasi, Status::DiLab, Status::MenungguPemeriksaan, Status::MenungguParaf, Status::MenungguParafAdmin, Status::MenungguPengesahan, Status::Selesai];
         $diAwal = array_map(fn (JenisBayar $j) => $j->value, JenisBayar::bayarAwal());
         $pnbp = (int) Permohonan::query()->where(fn ($q) => $q
             ->where(fn ($m) => $m->whereIn('jenis_bayar', $diAwal)->whereIn('status', array_map(fn ($s) => $s->value, $lunasMandiri)))
