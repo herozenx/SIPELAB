@@ -58,18 +58,19 @@ class AlurLhpTest extends TestCase
         $this->assertSame(Status::MenungguBilling, $p->status);
         $this->assertSame('Beku', $p->bentuk);
 
-        // Bendahara: billing resmi (dengan berkas) -> pengguna melihat & mengunggah bukti tanpa NTPN.
-        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", [
-            'kode_billing' => '820260000000001', 'tagihan' => 'Rp25.000', 'berkas_billing' => $this->png('billing.png'),
-        ])->assertSessionHas('success');
+        // Bendahara: cukup unggah PDF billing SIMPONI; kode, nama perusahaan, dan total dibaca otomatis (Zoom 3 Des).
+        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['berkas_billing' => $this->png('billing.png')])->assertSessionHasErrors('berkas_billing');
+        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['berkas_billing' => $this->pdfSimponi('820260000000001', 'CV. BAHARI DEMO', 25000)])->assertSessionHas('success');
         $p->refresh();
         $this->assertSame(Status::MenungguPembayaran, $p->status);
-        $this->assertSame(25000, $p->tagihan);
+        $this->assertSame(['820260000000001', 25000], [$p->kode_billing, $p->tagihan]);
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertOk()
-            ->assertSee('820260000000001')->assertSee('Lihat billing resmi')->assertDontSee('name="ntpn"', false);
+            ->assertSee('820260000000001')->assertSee('CV. BAHARI DEMO')->assertSee('Berkas dari SIMPONI')->assertDontSee('Bukti Tagihan PNBP')->assertDontSee('name="ntpn"', false);
         $this->as('pengguna@lab.local')->post("/permohonan/{$p->id}/bayar", ['bukti' => $this->png()])->assertSessionHas('success');
         $this->assertSame(Status::MenungguKonfirmasiBayar, $p->fresh()->status);
-        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/konfirmasi-bayar", ['keputusan' => 'terima', 'ntpn' => 'ABCD1234EFGH5678'])->assertSessionHas('success');
+        $this->as('bendahara@lab.local')->get("/permohonan/{$p->id}")->assertOk()
+            ->assertSee('Lunas')->assertSee('Bukti tidak valid')->assertSee('alt="Bukti setor"', false)->assertDontSee('name="ntpn"', false)->assertDontSee('name="bank_bayar"', false);
+        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/konfirmasi-bayar", ['keputusan' => 'terima'])->assertSessionHas('success');
         $this->assertSame(Status::SiapUji, $p->fresh()->status);
 
         // Operator: surat tugas per bidang ke penyelia -> paralel di 3 lab.
@@ -334,24 +335,23 @@ class AlurLhpTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $res->getContent());
         $this->as('eksternal@lab.local')->get("/permohonan/{$p->id}/bukti-terima.pdf")->assertNotFound();
 
-        // Bukti Tagihan PNBP otomatis setelah billing terbit, lengkap dengan data pembayaran setelah lunas.
+        // Zoom 3 Des: Bukti Tagihan PNBP buatan sistem dihapus; berkas billing SIMPONI dilihat langsung (tidak diunduh).
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}/bukti-tagihan.pdf")->assertNotFound();
-        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", [
-            'kode_billing' => '820261118170545', 'tagihan' => '500.000', 'nomor_aju' => 'AN16.0XI202600752', 'nomor_pnbp' => 'PN/16.0/XI/2026/00666',
-            'billing_at' => '2026-11-18 10:21', 'billing_kedaluwarsa_at' => '2026-11-21 10:21',
-        ])->assertSessionHasNoErrors();
+        $kosong = sys_get_temp_dir().'/'.uniqid().'.pdf';
+        file_put_contents($kosong, "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF");
+        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['berkas_billing' => new UploadedFile($kosong, 'lain.pdf', 'application/pdf', null, true)])
+            ->assertSessionHas('error');
+        $this->assertSame(Status::MenungguBilling, $p->fresh()->status);
+        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['berkas_billing' => $this->pdfSimponi('820261118170545', 'CV. BAHARI DEMO', 500000)])->assertSessionHasNoErrors();
         $p->refresh();
-        $this->assertSame('AN16.0XI202600752', $p->nomor_aju);
-        $this->assertSame('2026-11-21', $p->billing_kedaluwarsa_at->format('Y-m-d'));
-        $tagihan = $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}/bukti-tagihan.pdf");
-        $tagihan->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->assertStringStartsWith('%PDF-', $tagihan->getContent());
-        $this->as('eksternal@lab.local')->get("/permohonan/{$p->id}/bukti-tagihan.pdf")->assertNotFound();
-        $this->as('pengguna@lab.local')->post("/permohonan/{$p->id}/bayar", ['bukti' => $this->png()]);
-        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/konfirmasi-bayar", [
-            'keputusan' => 'terima', 'ntpn' => 'ABCD1234EFGH5678', 'bank_bayar' => 'BANK BRI', 'channel_bayar' => 'Teller', 'ntb' => '123456',
-        ])->assertSessionHasNoErrors();
-        $this->assertSame('BANK BRI', $p->fresh()->bank_bayar);
+        $this->assertSame(['820261118170545', 500000], [$p->kode_billing, $p->tagihan]);
+        $billing = Dokumen::query()->where('permohonan_id', $p->id)->where('jenis', Dokumen::BILLING)->firstOrFail();
+        $this->assertStringStartsWith('inline', $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}/dokumen/{$billing->id}?lihat=1")->assertOk()->headers->get('Content-Disposition'));
+
+        // Pengguna tanpa bukti bayar: bendahara cukup klik Lunas setelah mengecek SIMPONI.
+        $this->as('bendahara@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('belum mengirim bukti setor')->assertDontSee('Bukti tidak valid');
+        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/konfirmasi-bayar", ['keputusan' => 'terima'])->assertSessionHasNoErrors();
+        $this->assertSame(Status::SiapUji, $p->fresh()->status);
         $this->assertNotNull($p->fresh()->dibayar_at);
 
         $this->suratTugas($p);
@@ -417,7 +417,7 @@ class AlurLhpTest extends TestCase
         ])->assertSessionHas('error');
         $this->as('superadmin@lab.local')->post("/permohonan/{$p->id}/verifikasi", ['keputusan' => 'valid'])->assertSessionHas('error');
 
-        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['kode_billing' => '820260000000001', 'tagihan' => 25000]);
+        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['berkas_billing' => $this->pdfSimponi()]);
         $palsu = sys_get_temp_dir().'/'.uniqid().'.png';
         file_put_contents($palsu, '<?php echo "x";');
         $this->as('pengguna@lab.local')->post("/permohonan/{$p->id}/bayar", ['bukti' => new UploadedFile($palsu, 'bukti.png', 'image/png', null, true)])
@@ -430,7 +430,7 @@ class AlurLhpTest extends TestCase
     {
         $p = $this->ajukan();
         $this->verifikasi($p);
-        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['kode_billing' => '820260000000001', 'tagihan' => 25000]);
+        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['berkas_billing' => $this->pdfSimponi()]);
         $this->as('pengguna@lab.local')->post("/permohonan/{$p->id}/bayar", ['bukti' => $this->png()]);
         $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/konfirmasi-bayar", ['keputusan' => 'tolak'])->assertSessionHasErrors('catatan');
         $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/konfirmasi-bayar", ['keputusan' => 'tolak', 'catatan' => 'Dana belum masuk'])->assertSessionHas('success');
@@ -450,7 +450,7 @@ class AlurLhpTest extends TestCase
         config(['sipelab.berkas_di_database' => true]);
         $p = $this->ajukan();
         $this->verifikasi($p);
-        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['kode_billing' => '820260000000077', 'tagihan' => 25000]);
+        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['berkas_billing' => $this->pdfSimponi('820260000000077')]);
         $this->as('pengguna@lab.local')->post("/permohonan/{$p->id}/bayar", ['bukti' => $this->png('bukti setor.png')])->assertSessionHas('success');
 
         $dok = Dokumen::query()->where('permohonan_id', $p->id)->where('jenis', Dokumen::BUKTI_BAYAR)->firstOrFail();

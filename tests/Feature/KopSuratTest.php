@@ -8,7 +8,7 @@ class KopSuratTest extends TestCase
 {
     public function test_semua_surat_memakai_kop_ori_2026(): void
     {
-        foreach (['lhp', 'surat-tugas', 'disposisi', 'bukti-terima', 'bukti-tagihan'] as $surat) {
+        foreach (['lhp', 'surat-tugas', 'disposisi', 'bukti-terima'] as $surat) {
             $isi = file_get_contents(resource_path("views/pdf/{$surat}.blade.php"));
 
             $this->assertStringContainsString("@include('pdf._kop')", $isi, "{$surat} belum memakai kop bersama");

@@ -165,6 +165,20 @@ class RevisiTigaDesTest extends TestCase
         $this->assertStringContainsString('( Dyah Setyawati, S.Pi, M.P )', $html);
     }
 
+    public function test_satu_billing_simponi_untuk_beberapa_permohonan(): void
+    {
+        $a = $this->ajukan();
+        $this->verifikasi($a);
+        $b = $this->ajukan();
+        $this->verifikasi($b);
+        foreach ([$a, $b] as $p) {
+            $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['berkas_billing' => $this->pdfSimponi('820261203451204', 'CV. BAHARI DEMO', 621000)])
+                ->assertSessionHasNoErrors()->assertSessionHas('success');
+        }
+        $this->assertSame(['820261203451204', '820261203451204'], [$a->fresh()->kode_billing, $b->fresh()->kode_billing]);
+        $this->assertSame(Status::MenungguPembayaran, $b->fresh()->status);
+    }
+
     public function test_kesimpulan_dapat_dilayani_memilih_lab_internal_atau_eksternal(): void
     {
         $kaji = ['personel' => 1, 'bahan' => 1, 'alat' => 1];

@@ -22,6 +22,7 @@ use App\Models\SuratTugas;
 use App\Models\TahapLab;
 use App\Models\User;
 use App\Support\AgendaMikro;
+use App\Support\BillingSimponi;
 use App\Support\HariKerja;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -368,28 +369,38 @@ class Workflow
 
     /** Bendahara menerbitkan billing SIMPONI resmi (Mandiri di awal; lainnya setelah LHP disahkan). */
     /**
-     * Bendahara menerbitkan billing SIMPONI resmi. Sistem membuat Bukti Tagihan PNBP otomatis dari data ini
-     * (kode billing, tanggal & kedaluwarsa, nomor aju/PNBP, detail tarif per parameter).
+     * Bendahara mengunggah PDF billing dari SIMPONI (Zoom 3 Des). Kode billing, nama perusahaan, dan total setoran
+     * dibaca otomatis dari PDF, tanpa diketik. Satu kode billing boleh dipakai beberapa permohonan.
      *
-     * @param  array{billing_at?:mixed, billing_kedaluwarsa_at?:mixed, nomor_aju?:?string, nomor_pnbp?:?string}  $data
+     * @return array{kode: string, nama: string, total: int}
      */
-    public function terbitkanBilling(Permohonan $p, string $kodeBilling, int $tagihan, ?UploadedFile $berkas, User $bendahara, array $data = []): void
+    public function terbitkanBilling(Permohonan $p, UploadedFile $berkas, User $bendahara): array
     {
-        $this->tx(function () use ($p, $kodeBilling, $tagihan, $berkas, $bendahara, $data) {
-            $tgl = isset($data['billing_at']) && $data['billing_at'] ? \Illuminate\Support\Carbon::parse($data['billing_at']) : now();
-            $this->transisi($p, Status::MenungguBilling,
-                ['status' => Status::MenungguPembayaran->value, 'kode_billing' => $kodeBilling, 'tagihan' => $tagihan,
-                    'billing_at' => $tgl, 'billing_kedaluwarsa_at' => ! empty($data['billing_kedaluwarsa_at']) ? \Illuminate\Support\Carbon::parse($data['billing_kedaluwarsa_at']) : $tgl->copy()->addDays(3),
-                    'nomor_aju' => ($data['nomor_aju'] ?? null) ?: null, 'nomor_pnbp' => ($data['nomor_pnbp'] ?? null) ?: null,
-                    'dibayar_at' => null, 'bank_bayar' => null, 'channel_bayar' => null, 'ntb' => null, 'ntpn' => null],
-                ($p->lhpTerbit() ? 'LHP sudah disahkan. ' : '').'Kode billing SIMPONI '.$kodeBilling.' diterbitkan, tagihan '.rupiah($tagihan), $bendahara);
-            if ($berkas) {
+        $data = BillingSimponi::baca((string) file_get_contents($berkas->getRealPath()));
+        if (! $data) {
+            throw new WorkflowException('Kode billing dan total setoran tidak terbaca. Unggah PDF billing yang diunduh langsung dari SIMPONI.');
+        }
+        try {
+            $this->tx(function () use ($p, $berkas, $bendahara, $data) {
+                $this->transisi($p, Status::MenungguBilling,
+                    ['status' => Status::MenungguPembayaran->value, 'kode_billing' => $data['kode'], 'tagihan' => $data['total'],
+                        'billing_at' => now(), 'billing_kedaluwarsa_at' => null, 'nomor_aju' => null, 'nomor_pnbp' => null,
+                        'dibayar_at' => null, 'bank_bayar' => null, 'channel_bayar' => null, 'ntb' => null, 'ntpn' => null],
+                    ($p->lhpTerbit() ? 'LHP sudah disahkan. ' : '').'Billing SIMPONI '.$data['kode'].' diunggah'
+                    .($data['nama'] !== '' ? ' atas nama '.$data['nama'] : '').', total setoran '.rupiah($data['total']), $bendahara);
                 $this->simpanBerkas([$berkas], $p, Dokumen::BILLING, $bendahara);
+            });
+        } catch (WorkflowException $e) {
+            if (Permohonan::query()->where('kode_billing', $data['kode'])->whereKeyNot($p->id)->exists()) {
+                throw new WorkflowException("Kode billing {$data['kode']} sudah dipakai permohonan lain. Satu billing untuk beberapa permohonan bisa dipakai setelah database diperbarui.");
             }
-        });
+            throw $e;
+        }
+
+        return $data;
     }
 
-    /** Pengguna jasa mengunggah bukti bayar; NTPN tidak perlu diketik manual. */
+    /** Pengguna jasa mengunggah bukti setor. */
     public function bayar(Permohonan $p, UploadedFile $bukti, User $u): void
     {
         $this->tx(function () use ($p, $bukti, $u) {
@@ -400,20 +411,17 @@ class Workflow
     }
 
     /**
-     * Dana masuk. Sebelum diuji (Mandiri) => siap dibuatkan surat tugas.
-     * Setelah LHP disahkan (bayar di belakang) => selesai.
+     * Bendahara menyatakan lunas (Zoom 3 Des: cukup Lunas, tanpa bank/NTB/NTPN). Boleh tanpa bukti setor dari
+     * pengguna jasa, karena bendahara mengecek dana masuk di SIMPONI (mis. pengguna yang tidak pernah mengirim bukti bayar).
+     * Sebelum diuji => siap dibuatkan surat tugas. Setelah LHP disahkan (bayar di belakang) => selesai.
      */
-    /**
-     * @param  array{dibayar_at?:mixed, bank_bayar?:?string, channel_bayar?:?string, ntb?:?string}  $bayar  data pembayaran SIMPONI
-     */
-    public function terimaPembayaran(Permohonan $p, User $bendahara, ?string $ntpn = null, array $bayar = []): Status
+    public function terimaPembayaran(Permohonan $p, User $bendahara): Status
     {
+        $this->pastikanStatus($p, Status::MenungguPembayaran, Status::MenungguKonfirmasiBayar);
         $ke = $p->lhpTerbit() ? Status::Selesai : Status::SiapUji;
-        $this->tx(fn () => $this->transisi($p, Status::MenungguKonfirmasiBayar,
-            ['status' => $ke->value, 'ntpn' => $ntpn ?: null,
-                'dibayar_at' => ! empty($bayar['dibayar_at']) ? \Illuminate\Support\Carbon::parse($bayar['dibayar_at']) : now(),
-                'bank_bayar' => ($bayar['bank_bayar'] ?? null) ?: null, 'channel_bayar' => ($bayar['channel_bayar'] ?? null) ?: null, 'ntb' => ($bayar['ntb'] ?? null) ?: null],
-            'Pembayaran SIMPONI terkonfirmasi'.($ntpn ? " (NTPN {$ntpn})" : '').'. '
+        $this->tx(fn () => $this->transisi($p, $p->status,
+            ['status' => $ke->value, 'dibayar_at' => now(), 'ntpn' => null, 'bank_bayar' => null, 'channel_bayar' => null, 'ntb' => null],
+            'Pembayaran SIMPONI lunas. '
             .($ke === Status::Selesai ? 'LHP selesai dan dapat diambil di kantor Balai' : 'Sampel siap dibuatkan surat tugas pengujian'), $bendahara));
 
         return $ke;

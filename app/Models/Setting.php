@@ -34,8 +34,6 @@ class Setting extends Model
             ."Laminem, S.Pi, M.P | 19701206 199203 2 002\n"
             ."Nanang Kurniawan | 19820303 200912 1 001\n"
             .'Wiryadi, A.Md | 19730107 200312 1 002',
-        // Bukti Tagihan PNBP
-        'satuan_kerja' => 'Balai PPMHKP Surabaya II',
         'kode_formulir_lhp' => 'FL/OK/LP/SUB II/8.6.d',
         // Norma waktu sampel jadi (hari kerja) sejak masuk lab pertama sampai LHU divalidasi.
         'norma_total_hari' => '6',

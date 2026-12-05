@@ -71,10 +71,30 @@ trait AlurUji
         ])->assertSessionHasNoErrors()->assertSessionHas('success');
     }
 
+    /** PDF tiruan berformat billing SIMPONI (mPDF: teks 2 byte per huruf dalam stream terkompresi). */
+    protected function pdfSimponi(string $kode = '820260000000001', string $nama = 'CV. BAHARI DEMO', int $total = 25000): UploadedFile
+    {
+        $u = fn (string $t) => '('.str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], mb_convert_encoding($t, 'UTF-16BE', 'UTF-8')).')';
+        $baris = ['BUKTI TAGIHAN', 'Kode Billing' => ': '.$kode, 'Nama Perusahaan' => ': '.$nama, 'Total Setoran' => ': Rp. '.number_format($total, 0, ',', '.')];
+        $isi = '';
+        $y = 700;
+        foreach ($baris as $label => $nilai) {
+            $isi .= is_int($label) ? "BT 250 {$y} Td {$u($nilai)} Tj ET\n" : "BT 48 {$y} Td {$u($label)} Tj ET\nBT 198 {$y} Td {$u($nilai)} Tj ET\n";
+            $y -= 17;
+        }
+        $z = gzcompress($isi);
+        $pdf = "%PDF-1.4\n1 0 obj\n<</Type /Catalog /Pages 2 0 R>>\nendobj\n2 0 obj\n<</Type /Pages /Kids [3 0 R] /Count 1>>\nendobj\n"
+            ."3 0 obj\n<</Type /Page /Parent 2 0 R /Contents 4 0 R>>\nendobj\n4 0 obj\n<</Filter /FlateDecode /Length ".strlen($z).">>\nstream\n{$z}\nendstream\nendobj\ntrailer\n<</Root 1 0 R>>\n%%EOF";
+        $f = sys_get_temp_dir().'/'.uniqid().'.pdf';
+        file_put_contents($f, $pdf);
+
+        return new UploadedFile($f, 'billing.pdf', 'application/pdf', null, true);
+    }
+
     /** Billing -> unggah bukti -> konfirmasi bendahara. */
     protected function bayarLunas(Permohonan $p, string $kodeBilling = '820260000000001'): void
     {
-        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['kode_billing' => $kodeBilling, 'tagihan' => '25000'])
+        $this->as('bendahara@lab.local')->post("/permohonan/{$p->id}/billing", ['berkas_billing' => $this->pdfSimponi($kodeBilling)])
             ->assertSessionHasNoErrors()->assertSessionHas('success');
         $this->as($p->pemohon()->value('email'))->post("/permohonan/{$p->id}/bayar", ['bukti' => $this->png()])
             ->assertSessionHasNoErrors()->assertSessionHas('success');

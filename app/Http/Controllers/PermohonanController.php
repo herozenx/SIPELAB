@@ -406,26 +406,23 @@ class PermohonanController extends Controller
             .($jenis->bayarDiAwal() ? 'Menunggu Operator Bendahara menerbitkan billing SIMPONI.' : 'Sampel siap dibuatkan surat tugas oleh Admin Laboratorium.'));
     }
 
-    /** Operator Bendahara: terbitkan billing SIMPONI resmi. */
+    /** Operator Bendahara: unggah PDF billing SIMPONI; datanya dibaca otomatis (Zoom 3 Des). */
     public function billing(Request $request, Permohonan $permohonan)
     {
         Gate::authorize('billing', $permohonan);
-        $request->merge(['tagihan' => preg_replace('/\D+/', '', (string) $request->input('tagihan'))]);
         $data = $request->validate([
-            'kode_billing' => ['required', 'regex:'.config('sipelab.regex_kode_billing'), Rule::unique('permohonan', 'kode_billing')->ignore($permohonan->id)],
-            'tagihan' => ['required', 'integer', 'min:1', 'max:1000000000'],
-            'billing_at' => ['nullable', 'date'],
-            'billing_kedaluwarsa_at' => ['nullable', 'date', 'after_or_equal:billing_at'],
-            'nomor_aju' => ['nullable', 'string', 'max:60'],
-            'nomor_pnbp' => ['nullable', 'string', 'max:60'],
-            'berkas_billing' => ['nullable', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
-        ], $this->pesanBilling() + ['tagihan.required' => 'Isi jumlah tagihan sesuai billing SIMPONI.', 'tagihan.min' => 'Jumlah tagihan harus lebih dari 0.', 'billing_kedaluwarsa_at.after_or_equal' => 'Tanggal kedaluwarsa tidak boleh sebelum tanggal billing.']);
+            'berkas_billing' => ['required', 'file', 'max:5120', 'mimes:pdf'],
+        ], [
+            'berkas_billing.required' => 'Unggah PDF billing dari SIMPONI.',
+            'berkas_billing.mimes' => 'Berkas billing harus PDF yang diunduh dari SIMPONI.',
+            'berkas_billing.max' => 'Ukuran berkas maksimal 5 MB.',
+        ]);
 
-        $this->wf->terbitkanBilling($permohonan, $data['kode_billing'], (int) $data['tagihan'], $request->file('berkas_billing'), $request->user(),
-            collect($data)->only(['billing_at', 'billing_kedaluwarsa_at', 'nomor_aju', 'nomor_pnbp'])->all());
-        Audit::log('TERBIT_BILLING', 'permohonan', $permohonan->id, ['kode_billing' => $data['kode_billing'], 'tagihan' => (int) $data['tagihan']]);
+        $billing = $this->wf->terbitkanBilling($permohonan, $data['berkas_billing'], $request->user());
+        Audit::log('TERBIT_BILLING', 'permohonan', $permohonan->id, ['kode_billing' => $billing['kode'], 'tagihan' => $billing['total']]);
 
-        return back()->with('success', 'Billing SIMPONI diterbitkan. Bukti Tagihan PNBP tersedia untuk pengguna jasa.');
+        return back()->with('success', 'Billing SIMPONI '.$billing['kode'].($billing['nama'] !== '' ? ' atas nama '.$billing['nama'] : '')
+            .', total setoran '.rupiah($billing['total']).' tersimpan.');
     }
 
     /** Pengguna jasa: unggah bukti pembayaran (tanpa mengetik NTPN). */
@@ -446,27 +443,19 @@ class PermohonanController extends Controller
         return back()->with('success', 'Bukti pembayaran terkirim. Operator Bendahara akan mengecek dana masuk di SIMPONI.');
     }
 
-    /** Operator Bendahara: konfirmasi dana masuk. */
+    /** Operator Bendahara: Lunas atau Bukti tidak valid (Zoom 3 Des, tanpa bank/NTB/NTPN). */
     public function konfirmasiBayar(Request $request, Permohonan $permohonan)
     {
         Gate::authorize('billing', $permohonan);
-        $request->merge(['ntpn' => strtoupper(preg_replace('/\s+/', '', (string) $request->input('ntpn')))]);
         $data = $request->validate([
             'keputusan' => ['required', Rule::in(['terima', 'tolak'])],
-            'ntpn' => ['nullable', 'regex:'.config('sipelab.regex_ntpn'), Rule::unique('permohonan', 'ntpn')->ignore($permohonan->id)],
             'catatan' => ['nullable', 'required_if:keputusan,tolak', 'string', 'max:500'],
-            'dibayar_at' => ['nullable', 'date'],
-            'bank_bayar' => ['nullable', 'string', 'max:60'],
-            'channel_bayar' => ['nullable', 'string', 'max:40'],
-            'ntb' => ['nullable', 'string', 'max:40'],
         ], [
             'catatan.required_if' => 'Tulis alasan bukti pembayaran ditolak supaya pengguna jasa bisa memperbaikinya.',
-            'ntpn.regex' => 'NTPN terdiri dari 16 huruf/angka.',
-            'ntpn.unique' => 'NTPN ini sudah tercatat untuk permohonan lain.',
         ]);
 
         if ($data['keputusan'] === 'terima') {
-            $ke = $this->wf->terimaPembayaran($permohonan, $request->user(), $data['ntpn'] ?: null, collect($data)->only(['dibayar_at', 'bank_bayar', 'channel_bayar', 'ntb'])->all());
+            $ke = $this->wf->terimaPembayaran($permohonan, $request->user());
             Audit::log('BAYAR_DITERIMA', 'permohonan', $permohonan->id);
 
             return back()->with('success', $ke === Status::Selesai
@@ -752,15 +741,6 @@ class PermohonanController extends Controller
         return back()->with('success', $data['jenis'] === Pengembalian::PERBAIKAN ? 'Dikembalikan ke validasi hasil (Administrator) beserta catatan perbaikannya.' : 'Proses dikembalikan ke lab beserta catatan perbaikannya.');
     }
 
-    private function pesanBilling(): array
-    {
-        return [
-            'kode_billing.required' => 'Isi kode billing SIMPONI.',
-            'kode_billing.regex' => 'Kode billing SIMPONI harus 15 digit angka.',
-            'kode_billing.unique' => 'Kode billing ini sudah dipakai permohonan lain.',
-        ];
-    }
-
     /** Unduh berkas lewat route berotorisasi; berkas disimpan di luar folder publik. */
     public function dokumen(Request $request, Permohonan $permohonan, Dokumen $dokumen)
     {
@@ -771,7 +751,7 @@ class PermohonanController extends Controller
         abort_if($u->isLab() && ! ($dokumen->jenis === Dokumen::PENDUKUNG
             || ($dokumen->jenis === Dokumen::LAMPIRAN_LAB && $dokumen->lab_id === $u->lab_id)), 404);
 
-        $inline = $request->boolean('lihat') && $dokumen->mime !== 'application/pdf';
+        $inline = $request->boolean('lihat'); // Zoom 3 Des: billing & bukti setor cukup dilihat, tidak perlu diunduh
         $header = [
             'Content-Type' => $dokumen->mime,
             'Cache-Control' => 'private, no-store',
@@ -845,16 +825,6 @@ class PermohonanController extends Controller
             'halaman' => $this->halamanLhp($p),
             'hasilLama' => $p->hasil->sortBy(fn ($h) => $h->lab->urutan)->values(),
         ], 'LHP '.str_replace('/', '-', (string) $p->kode_sampel ?: $p->kode).'.pdf', $request->boolean('unduh'));
-    }
-
-    /** Bukti Tagihan PNBP (PDF) mengikuti format SIMPONI, dibuat otomatis dari data billing & parameter. */
-    public function buktiTagihan(Request $request, Permohonan $permohonan)
-    {
-        $this->authorizeOr404('view', $permohonan);
-        abort_unless($permohonan->kode_billing && ($request->user()->isStaff() || $request->user()->sePerusahaanDengan($permohonan->user_id)), 404);
-        $p = $permohonan->load(['parameter', 'pemohon']);
-
-        return Pdf::respons('pdf.bukti-tagihan', ['p' => $p], 'Bukti Tagihan '.$p->kode_billing.'.pdf', $request->boolean('unduh'));
     }
 
     /** Bukti terima sampel (PDF), tersedia setelah sampel diregistrasi. */

@@ -15,6 +15,7 @@
   $tolakBayar = $pengguna && $p->status === $S::MenungguPembayaran ? $p->riwayat->last(fn ($r) => str_starts_with((string) $r->keterangan, 'Bukti pembayaran ditolak')) : null;
   $bukti = $dokumen->where('jenis', \App\Models\Dokumen::BUKTI_BAYAR)->last();
   $billingDok = $dokumen->where('jenis', \App\Models\Dokumen::BILLING)->last();
+  $dataBilling = \App\Support\BillingSimponi::dariDokumen($billingDok);
   $perBidang = $parameter->groupBy('bidang');
   $adaHasil = $parameter->contains(fn ($x) => $x->hasil !== null);
   $labTerlibat = \App\Models\Lab::query()->whereIn('id', $p->labTerlibat())->orderBy('urutan')->get();
@@ -192,51 +193,21 @@
       @endif
     @endif
 
-    {{-- 2. Billing SIMPONI (Operator Bendahara) --}}
+    {{-- 2. Billing SIMPONI (Operator Bendahara): cukup unggah PDF dari SIMPONI, datanya dibaca otomatis (Zoom 3 Des) --}}
     @if ($p->status === $S::MenungguBilling)
       @can('billing', $p)
         <section class="panel ring-2 ring-laut-500">
-          <div class="panel-head"><h2>{{ $lhpTerbit ? 'Terbitkan billing pelunasan' : 'Terbitkan billing SIMPONI' }}</h2></div>
+          <div class="panel-head"><h2>{{ $lhpTerbit ? 'Unggah billing pelunasan' : 'Unggah billing SIMPONI' }}</h2></div>
           <form method="post" action="{{ route('permohonan.billing', $p) }}" enctype="multipart/form-data" class="panel-body space-y-5" data-guard>
             @csrf
-            <p class="text-sm text-kabut-600">{{ $lhpTerbit ? 'LHP sudah disahkan. Layanan '.$p->jenis_bayar->label().' dibayar di belakang.' : 'Layanan Mandiri dibayar sebelum sampel diuji.' }} Buat billing di SIMPONI, lalu salin datanya di sini. Sistem membuat <b>Bukti Tagihan PNBP</b> otomatis (detail tarif per parameter) untuk pengguna jasa.</p>
-            <div class="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label for="kode_billing" class="label">Kode billing SIMPONI</label>
-                <input id="kode_billing" name="kode_billing" value="{{ old('kode_billing') }}" class="input num" inputmode="numeric" maxlength="15" placeholder="15 digit angka" required @error('kode_billing') aria-invalid="true" @enderror>
-                @error('kode_billing')<p class="error">{{ $message }}</p>@enderror
-              </div>
-              <div>
-                <label for="tagihan" class="label">Jumlah tagihan (Rp)</label>
-                <input id="tagihan" name="tagihan" value="{{ old('tagihan', $perkiraanTagihan) }}" class="input num" inputmode="numeric" required @error('tagihan') aria-invalid="true" @enderror>
-                @error('tagihan')<p class="error">{{ $message }}</p>@enderror
-                <p class="hint">Perkiraan sistem: {{ rupiah($perkiraanTagihan) }}. Sesuaikan dengan billing resmi.</p>
-              </div>
-              <div>
-                <label for="billing_at" class="label">Tgl. billing</label>
-                <input id="billing_at" name="billing_at" type="datetime-local" value="{{ old('billing_at', now()->format('Y-m-d\TH:i')) }}" class="input num">
-                @error('billing_at')<p class="error">{{ $message }}</p>@enderror
-              </div>
-              <div>
-                <label for="billing_kedaluwarsa_at" class="label">Tgl. kedaluwarsa</label>
-                <input id="billing_kedaluwarsa_at" name="billing_kedaluwarsa_at" type="datetime-local" value="{{ old('billing_kedaluwarsa_at', now()->addDays(3)->format('Y-m-d\TH:i')) }}" class="input num">
-                @error('billing_kedaluwarsa_at')<p class="error">{{ $message }}</p>@enderror
-              </div>
-              <div>
-                <label for="nomor_aju" class="label">Nomor aju <span class="font-normal text-kabut-500">(opsional)</span></label>
-                <input id="nomor_aju" name="nomor_aju" value="{{ old('nomor_aju') }}" class="input num" maxlength="60" placeholder="AN16.0XI2026xxxxx">
-              </div>
-              <div>
-                <label for="nomor_pnbp" class="label">Nomor PNBP <span class="font-normal text-kabut-500">(opsional)</span></label>
-                <input id="nomor_pnbp" name="nomor_pnbp" value="{{ old('nomor_pnbp') }}" class="input num" maxlength="60" placeholder="PN/16.0/XI/2026/xxxxx">
-              </div>
-              <div class="sm:col-span-2">
-                <label for="berkas_billing" class="label">Berkas billing dari SIMPONI <span class="font-normal text-kabut-500">(opsional)</span></label>
-                <input id="berkas_billing" name="berkas_billing" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-laut-50 file:px-4 file:py-2.5 file:font-semibold file:text-laut-700" data-max-files="1" data-max-size="5242880">
-                @error('berkas_billing')<p class="error">{{ $message }}</p>@enderror
-              </div>
+            <p class="text-sm text-kabut-600">{{ $lhpTerbit ? 'LHP sudah disahkan. Layanan '.$p->jenis_bayar->label().' dibayar di belakang.' : 'Layanan ini dibayar sebelum sampel diuji.' }} Terbitkan billing di SIMPONI, lalu unggah PDF-nya di sini. Kode billing, nama perusahaan, dan total setoran dibaca otomatis dari PDF.</p>
+            <div>
+              <label for="berkas_billing" class="label">Berkas billing dari SIMPONI</label>
+              <input id="berkas_billing" name="berkas_billing" type="file" accept=".pdf,application/pdf" required class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-laut-50 file:px-4 file:py-2.5 file:font-semibold file:text-laut-700" data-max-files="1" data-max-size="5242880">
+              @error('berkas_billing')<p class="error">{{ $message }}</p>@enderror
+              <p class="hint">PDF yang diunduh dari SIMPONI, maksimal 5 MB.</p>
             </div>
-            <button class="btn-primary" data-confirm="Terbitkan billing untuk {{ $p->kodeTampil() }}?">Terbitkan billing</button>
+            <button class="btn-primary" data-confirm="Unggah billing untuk {{ $p->kodeTampil() }}?"><x-ikon n="unggah" class="h-4 w-4" />Unggah billing</button>
           </form>
         </section>
       @endcan
@@ -248,7 +219,7 @@
       @endif
     @endif
 
-    {{-- 3. Pembayaran (pengguna jasa): lihat billing resmi, unggah bukti (tanpa NTPN) --}}
+    {{-- 3. Pembayaran (pengguna jasa): data billing dari PDF SIMPONI, unggah bukti setor --}}
     @if ($pengguna && $p->status === $S::MenungguPembayaran)
       <section class="panel ring-2 ring-laut-500">
         <div class="panel-head"><h2>{{ $lhpTerbit ? 'LHP selesai: lakukan pembayaran' : 'Bayar lewat SIMPONI' }}</h2></div>
@@ -259,13 +230,10 @@
           <dl class="grid gap-4 rounded-lg bg-laut-50 p-4 sm:grid-cols-2">
             <div><dt class="text-xs font-semibold text-laut-600">Kode billing</dt><dd class="num mt-0.5 text-lg font-extrabold tracking-wide" data-copy>{{ $p->kode_billing }}</dd></div>
             <div><dt class="text-xs font-semibold text-laut-600">Jumlah setor</dt><dd class="num mt-0.5 text-lg font-extrabold">{{ rupiah($p->tagihan) }}</dd></div>
+            @if ($dataBilling && $dataBilling['nama'] !== '')<div class="sm:col-span-2"><dt class="text-xs font-semibold text-laut-600">Nama perusahaan</dt><dd class="mt-0.5 font-bold">{{ $dataBilling['nama'] }}</dd></div>@endif
           </dl>
-          @if ($p->billing_kedaluwarsa_at)<p class="text-sm">Bayar sebelum <span class="font-semibold">{{ tanggal($p->billing_kedaluwarsa_at) }} WIB</span>.</p>@endif
-          <span class="flex flex-wrap gap-2">
-            <a href="{{ route('permohonan.bukti-tagihan', $p) }}" target="_blank" rel="noopener" class="btn-primary btn-sm"><x-ikon n="berkas" class="h-4 w-4" />Lihat billing resmi (Bukti Tagihan PNBP)</a>
-            @if ($billingDok)<a href="{{ route('permohonan.dokumen', [$p, $billingDok]) }}{{ $billingDok->mime !== 'application/pdf' ? '?lihat=1' : '' }}" target="_blank" rel="noopener" class="btn-ghost btn-sm">Berkas dari SIMPONI</a>@endif
-          </span>
-          <p class="text-sm text-kabut-600">Setor melalui teller bank, ATM, internet/mobile banking, atau kantor pos yang melayani SIMPONI. Setelah berhasil, unggah bukti setornya. Nomor NTPN tidak perlu diketik: petugas membacanya dari bukti setor.</p>
+          @if ($billingDok)<a href="{{ route('permohonan.dokumen', [$p, $billingDok]) }}?lihat=1" target="_blank" rel="noopener" class="btn-primary btn-sm"><x-ikon n="berkas" class="h-4 w-4" />Berkas dari SIMPONI</a>@endif
+          <p class="text-sm text-kabut-600">Setor melalui teller bank, ATM, internet/mobile banking, atau kantor pos yang melayani SIMPONI. Setelah berhasil, unggah bukti setornya.</p>
           <form method="post" action="{{ route('permohonan.bayar', $p) }}" enctype="multipart/form-data" class="space-y-4" data-guard>
             @csrf
             <div>
@@ -278,7 +246,7 @@
           </form>
         </div>
       </section>
-    @elseif (! $pengguna && $p->status === $S::MenungguPembayaran)
+    @elseif (! $pengguna && $p->status === $S::MenungguPembayaran && Gate::denies('billing', $p))
       <section class="panel"><div class="panel-body">
         <h2>Menunggu pembayaran pengguna jasa</h2>
         <p class="mt-2 text-sm text-kabut-600">Billing <span class="num font-semibold">{{ $p->kode_billing }}</span> sebesar <span class="num font-semibold">{{ rupiah($p->tagihan) }}</span> sudah diterbitkan.</p>
@@ -292,39 +260,47 @@
       </div></section>
     @endif
 
-    {{-- 4. Konfirmasi pembayaran (Operator Bendahara) --}}
-    @if ($p->status === $S::MenungguKonfirmasiBayar)
+    {{-- 4. Cek pembayaran (Operator Bendahara): Lunas atau Bukti tidak valid. Lunas juga bisa tanpa bukti setor (Zoom 3 Des). --}}
+    @if (in_array($p->status, [$S::MenungguPembayaran, $S::MenungguKonfirmasiBayar], true))
       @can('billing', $p)
+        @php $adaBukti = $p->status === $S::MenungguKonfirmasiBayar && $bukti; @endphp
         <section class="panel ring-2 ring-laut-500">
-          <div class="panel-head"><h2>Konfirmasi pembayaran SIMPONI</h2></div>
+          <div class="panel-head"><h2>Cek pembayaran SIMPONI</h2></div>
           <div class="panel-body space-y-5">
-            <dl class="grid gap-4 sm:grid-cols-2">
+            <dl class="grid gap-4 sm:grid-cols-3">
               <div><dt class="text-xs text-kabut-500">Kode billing</dt><dd class="num mt-0.5 font-bold">{{ $p->kode_billing }}</dd></div>
+              <div><dt class="text-xs text-kabut-500">Nama perusahaan</dt><dd class="mt-0.5 font-bold">{{ ($dataBilling['nama'] ?? '') ?: '–' }}</dd></div>
               <div><dt class="text-xs text-kabut-500">Jumlah tagihan</dt><dd class="num mt-0.5 font-bold">{{ rupiah($p->tagihan) }}</dd></div>
             </dl>
-            @if ($bukti)
-              <a href="{{ route('permohonan.dokumen', [$p, $bukti]) }}{{ $bukti->mime !== 'application/pdf' ? '?lihat=1' : '' }}" target="_blank" rel="noopener" class="btn-ghost btn-sm"><x-ikon n="berkas" class="h-4 w-4" />Buka bukti setor ({{ ukuran_berkas($bukti->size) }})</a>
+            @if ($billingDok)<a href="{{ route('permohonan.dokumen', [$p, $billingDok]) }}?lihat=1" target="_blank" rel="noopener" class="btn-ghost btn-sm"><x-ikon n="berkas" class="h-4 w-4" />Berkas dari SIMPONI</a>@endif
+            @if ($adaBukti)
+              <div>
+                <p class="label">Bukti setor dari pengguna jasa</p>
+                @if (str_starts_with($bukti->mime, 'image/'))
+                  <img src="{{ route('permohonan.dokumen', [$p, $bukti]) }}?lihat=1" alt="Bukti setor" class="max-h-[28rem] rounded-lg border border-kabut-200">
+                @else
+                  <a href="{{ route('permohonan.dokumen', [$p, $bukti]) }}?lihat=1" target="_blank" rel="noopener" class="btn-ghost btn-sm"><x-ikon n="berkas" class="h-4 w-4" />Lihat bukti setor ({{ ukuran_berkas($bukti->size) }})</a>
+                @endif
+              </div>
+            @else
+              <p class="text-sm text-kabut-600">Pengguna jasa belum mengirim bukti setor. Pilih Lunas bila dana sudah masuk di SIMPONI.</p>
             @endif
             <form method="post" action="{{ route('permohonan.konfirmasi', $p) }}" class="space-y-4" data-guard>
               @csrf
               <fieldset class="grid gap-2 sm:grid-cols-2">
                 <legend class="sr-only">Keputusan</legend>
-                <label class="choice"><input type="radio" name="keputusan" value="terima" @checked(old('keputusan', 'terima') === 'terima') data-reveal="terima"><span><span class="block font-semibold">Dana sudah masuk</span><span class="text-xs text-kabut-500">{{ $lhpTerbit ? 'LHP selesai, siap diserahkan' : 'Sampel siap dibuatkan surat tugas' }}</span></span></label>
-                <label class="choice"><input type="radio" name="keputusan" value="tolak" @checked(old('keputusan') === 'tolak') data-reveal="tolak"><span><span class="block font-semibold">Bukti tidak valid</span><span class="text-xs text-kabut-500">Minta pengguna mengunggah ulang</span></span></label>
+                <label class="choice"><input type="radio" name="keputusan" value="terima" @checked(old('keputusan', 'terima') === 'terima') data-reveal="terima"><span><span class="block font-semibold">Lunas</span><span class="text-xs text-kabut-500">Dana sudah masuk. {{ $lhpTerbit ? 'LHP selesai, siap diserahkan' : 'Sampel siap dibuatkan surat tugas' }}</span></span></label>
+                @if ($adaBukti)
+                  <label class="choice"><input type="radio" name="keputusan" value="tolak" @checked(old('keputusan') === 'tolak') data-reveal="tolak"><span><span class="block font-semibold">Bukti tidak valid</span><span class="text-xs text-kabut-500">Minta pengguna mengunggah ulang</span></span></label>
+                @endif
               </fieldset>
-              <div data-reveal-target="terima" class="grid gap-4 sm:grid-cols-2">
-                <p class="text-xs text-kabut-500 sm:col-span-2">Data pembayaran dari SIMPONI (opsional), dicetak di Bukti Tagihan PNBP.</p>
-                <div><label for="dibayar_at" class="label">Tgl pembayaran</label><input id="dibayar_at" name="dibayar_at" type="datetime-local" value="{{ old('dibayar_at', now()->format('Y-m-d\TH:i')) }}" class="input num"></div>
-                <div><label for="bank_bayar" class="label">Bank / Pos bayar</label><input id="bank_bayar" name="bank_bayar" value="{{ old('bank_bayar') }}" class="input" maxlength="60" placeholder="mis. BANK BRI"></div>
-                <div><label for="channel_bayar" class="label">Channel bayar</label><input id="channel_bayar" name="channel_bayar" value="{{ old('channel_bayar') }}" class="input" maxlength="40" placeholder="mis. Teller, ATM, Mobile banking"></div>
-                <div><label for="ntb" class="label">NTB</label><input id="ntb" name="ntb" value="{{ old('ntb') }}" class="input num" maxlength="40"></div>
-                <div class="sm:col-span-2"><label for="ntpn" class="label">NTPN</label><input id="ntpn" name="ntpn" value="{{ old('ntpn') }}" class="input num max-w-xs uppercase placeholder:normal-case" maxlength="24" placeholder="16 huruf/angka">@error('ntpn')<p class="error">{{ $message }}</p>@enderror</div>
-              </div>
-              <div data-reveal-target="tolak" hidden>
-                <label for="catatan" class="label">Alasan bukti ditolak</label>
-                <textarea id="catatan" name="catatan" rows="2" maxlength="500" class="input" placeholder="Contoh: dana belum masuk di SIMPONI">{{ old('catatan') }}</textarea>
-                @error('catatan')<p class="error">{{ $message }}</p>@enderror
-              </div>
+              @if ($adaBukti)
+                <div data-reveal-target="tolak" hidden>
+                  <label for="catatan" class="label">Alasan bukti ditolak</label>
+                  <textarea id="catatan" name="catatan" rows="2" maxlength="500" class="input" placeholder="Contoh: bukti setor untuk kode billing lain">{{ old('catatan') }}</textarea>
+                  @error('catatan')<p class="error">{{ $message }}</p>@enderror
+                </div>
+              @endif
               <button class="btn-primary" data-confirm="Simpan keputusan pembayaran untuk {{ $p->kodeTampil() }}?">Simpan keputusan</button>
             </form>
           </div>
@@ -904,8 +880,7 @@
         <div class="panel-head"><h2>Pembayaran</h2></div>
         <dl class="panel-body grid gap-3 text-sm">
           <div><dt class="text-xs text-kabut-500">{{ $p->kode_billing ? 'Tagihan' : 'Perkiraan tagihan' }}</dt><dd class="num mt-0.5 font-bold">{{ rupiah($p->kode_billing ? $p->tagihan : $perkiraanTagihan) }}</dd></div>
-          <div><dt class="text-xs text-kabut-500">Kode billing SIMPONI</dt><dd class="num mt-0.5 font-semibold">{{ $p->kode_billing ?: ($mandiri ? 'Terbit setelah sampel diregistrasi' : 'Terbit setelah LHP disahkan') }}</dd>@if($p->kode_billing && ($staff || $pengguna))<a href="{{ route('permohonan.bukti-tagihan', $p) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm mt-2"><x-ikon n="berkas" class="h-4 w-4" />Bukti Tagihan PNBP</a>@endif</div>
-          @if ($staff)<div><dt class="text-xs text-kabut-500">NTPN</dt><dd class="num mt-0.5 font-semibold">{{ $p->ntpn ?: '–' }}</dd></div>@endif
+          <div><dt class="text-xs text-kabut-500">Kode billing SIMPONI</dt><dd class="num mt-0.5 font-semibold">{{ $p->kode_billing ?: ($mandiri ? 'Terbit setelah sampel diregistrasi' : 'Terbit setelah LHP disahkan') }}</dd></div>
           <p class="text-xs text-kabut-500">{{ $p->jenis_bayar->keterangan() }}.</p>
         </dl>
       </section>

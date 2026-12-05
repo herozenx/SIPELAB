@@ -44,7 +44,6 @@ Route::middleware('auth')->group(function () {
         ->whereNumber(['permohonan', 'dokumen'])->name('permohonan.dokumen');
     Route::get('/permohonan/{permohonan}/lhp', [PermohonanController::class, 'lhu'])->whereNumber('permohonan')->name('permohonan.lhu');
     Route::get('/permohonan/{permohonan}/lhp.pdf', [PermohonanController::class, 'lhpPdf'])->whereNumber('permohonan')->name('permohonan.lhp-pdf');
-    Route::get('/permohonan/{permohonan}/bukti-tagihan.pdf', [PermohonanController::class, 'buktiTagihan'])->whereNumber('permohonan')->name('permohonan.bukti-tagihan');
     Route::get('/permohonan/{permohonan}/bukti-terima.pdf', [PermohonanController::class, 'buktiTerima'])->whereNumber('permohonan')->name('permohonan.bukti-terima');
     Route::get('/permohonan/{permohonan}/surat-tugas.pdf', [PermohonanController::class, 'cetakSuratTugas'])
         ->whereNumber('permohonan')->name('permohonan.surat-tugas');
