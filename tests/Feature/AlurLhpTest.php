@@ -381,7 +381,7 @@ class AlurLhpTest extends TestCase
         $this->parafAdmin($p);
 
         PermohonanParameter::query()->where('permohonan_id', $p->id)->where('kode', 'H')->update(['hasil' => '150 mg/kg']);
-        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p3', 'coret' => 'POPULASI'])->assertSessionHas('error');
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p3', 'coret' => 'POPULASI', 'ttd' => $this->paraf()])->assertSessionHas('error');
         $this->assertSame(Status::MenungguPengesahan, $p->fresh()->status);
 
         PermohonanParameter::query()->where('permohonan_id', $p->id)->where('kode', 'H')->update(['hasil' => 'Negatif']);

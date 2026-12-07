@@ -218,11 +218,11 @@ class RevisiMasukanBalaiTest extends TestCase
 
         // Jabatan penanda tangan wajib dipilih dan tercetak di LHP.
         $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan")->assertSessionHasErrors('jabatan');
-        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'KEPALA', 'penanda' => 'p1', 'coret' => 'CONTOH'])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'KEPALA', 'penanda' => 'p1', 'coret' => 'CONTOH', 'ttd' => $this->paraf()])->assertSessionHasNoErrors()->assertSessionHas('success');
         $this->assertSame('KEPALA', $p->fresh()->lhu->jabatan_penanda);
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
             ->assertSee('Kepala UPT/<s>Penanggung jawab Laboratorium</s>**)', false)
-            ->assertSee('yang diambil/ <s>Hasil uji ini hanya berlaku untuk contoh uji yang diuji</s>**)', false)->assertSee('alt="Paraf ', false)->assertDontSee('Paraf:')->assertDontSee('Diperiksa:')->assertDontSee('SHA-256');
+            ->assertSee('yang diambil/ <s>Hasil uji ini hanya berlaku untuk contoh uji yang diuji</s>**)', false)->assertSee('alt="Paraf Admin Laboratorium"', false)->assertDontSee('Paraf:')->assertDontSee('Admin Lab</span>', false)->assertDontSee('Diperiksa:')->assertDontSee('SHA-256');
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp")->assertDontSee('alt="Paraf Penyelia Organoleptik"', false)->assertDontSee('alt="Paraf Penyelia Kimia"', false);
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp.pdf")->assertOk();
 

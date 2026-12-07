@@ -152,7 +152,7 @@ trait AlurUji
 
     protected function sahkan(Permohonan $p): void
     {
-        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p3', 'coret' => 'POPULASI'])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p3', 'coret' => 'POPULASI', 'ttd' => $this->paraf()])->assertSessionHasNoErrors()->assertSessionHas('success');
     }
 
     /** Mandiri dari pengajuan sampai LHP selesai. */

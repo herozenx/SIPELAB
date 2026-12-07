@@ -726,7 +726,17 @@ class PermohonanController extends Controller
             'coret' => ['required', Rule::in(array_keys(\App\Models\Lhu::CORET))],
             'penanda' => [Rule::requiredIf($pilihan !== []), 'nullable', Rule::in(array_keys($pilihan))],
         ], ['jabatan.required' => 'Pilih jabatan penanda tangan LHP.', 'coret.required' => 'Pilih kalimat catatan nomor 1 yang dicoret.', 'penanda.required' => 'Pilih nama penanda tangan LHP.']);
-        $lhu = $this->wf->sahkan($permohonan, $request->user(), $data['jabatan'], $pilihan[$data['penanda'] ?? ''] ?? null, $data['coret']);
+        // Tanda tangan penanda tangan diunggah sebagai PDF; browser mengubah halaman pertamanya jadi PNG yang dipotong ke area tanda tangan.
+        $request->validate(
+            ['ttd' => ['required', 'string', 'max:700000', 'starts_with:data:image/png;base64,', function ($attr, $v, $fail) {
+                $png = base64_decode(substr((string) $v, 22), true);
+                if ($png === false || ! str_starts_with($png, "\x89PNG\r\n\x1a\n")) {
+                    $fail('PDF tanda tangan tidak terbaca. Unggah ulang PDF-nya.');
+                }
+            }]],
+            ['ttd.required' => 'Unggah PDF tanda tangan terlebih dahulu.', 'ttd.starts_with' => 'PDF tanda tangan tidak terbaca. Unggah ulang PDF-nya.', 'ttd.max' => 'Tanda tangan di PDF terlalu besar. Gunakan PDF yang hanya berisi tanda tangan.'],
+        );
+        $lhu = $this->wf->sahkan($permohonan, $request->user(), $data['jabatan'], $pilihan[$data['penanda'] ?? ''] ?? null, $data['coret'], (string) $request->input('ttd'));
         Audit::log('SAHKAN_LHP', 'permohonan', $permohonan->id, ['nomor' => $lhu->nomor]);
 
         return back()->with('success', "LHP {$lhu->nomor} disahkan."

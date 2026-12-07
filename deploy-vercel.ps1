@@ -11,7 +11,7 @@ if (Test-Path $node) { $env:Path = "$node;" + $env:Path }
 $src = $PSScriptRoot
 $dst = Join-Path $env:TEMP 'sipelab-vercel'
 if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
-robocopy $src $dst /E /XD .git vendor node_modules tests /XF .env .env.local *.sqlite *.log rahasia-vercel.txt /NFL /NDL /NJH /NJS /NP | Out-Null
+robocopy $src $dst /E /XD "$src\.git" "$src\vendor" "$src\node_modules" "$src\tests" /XF .env .env.local *.sqlite *.log rahasia-vercel.txt /NFL /NDL /NJH /NJS /NP | Out-Null
 if (-not (Test-Path "$dst\.vercel\project.json")) { throw 'Folder .vercel belum ada. Jalankan dulu: npx vercel@latest link --project sipelab' }
 
 Push-Location $dst

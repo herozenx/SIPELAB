@@ -116,6 +116,7 @@
   .error { @apply mt-1.5 text-xs font-medium text-karang-600; }
   .choice { @apply flex cursor-pointer items-start gap-3 rounded-lg bg-white p-3.5 shadow-[inset_0_0_0_1px_theme(colors.kabut.300)] has-[:checked]:shadow-[inset_0_0_0_2px_theme(colors.laut.500)] has-[:checked]:bg-laut-50; }
   .choice input { @apply mt-1 accent-laut-600; }
+  .choice > span { @apply min-w-0 [overflow-wrap:anywhere]; }
 
   /* Permukaan: panel untuk kelompok konten, bukan untuk setiap item. */
   .panel { @apply rounded-xl bg-white shadow-[0_0_0_1px_theme(colors.kabut.200)]; }

@@ -111,19 +111,22 @@
             Kode verifikasi <b>{{ $lhu->kode_verifikasi }}</b>
           </td>
         </tr></table>
+        {{-- Paraf Admin Laboratorium di paling kiri, dekat QR Code, hanya gambar parafnya tanpa tulisan. --}}
+        @php $parafAdmin = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF_ADMIN)->sortByDesc('id')->first()?->paraf_gambar; @endphp
+        @if ($parafAdmin)<img src="{{ $parafAdmin }}" style="height:9mm;margin-top:3px">@endif
       </td>
       <td class="tengah" style="vertical-align:bottom">
         {{ $S::get('kota_lhp') }}, {{ $tgl($lhu->validated_at) }}<br>
         {!! $lhu->jabatanHtml()[0] !!}<br>
         <i>{!! $lhu->jabatanHtml()[1] !!}</i><br>
-        {{-- TTE sesuai contoh Pak Eka 3 Des: logo KKP + tulisan, tanpa gambar tangan. --}}
+        {{-- Tanda tangan penanda tangan, misalnya Bu Tya, dari PDF yang diunggah saat pengesahan. Dicetak di kiri namanya. --}}
+        @php $ttdPenanda = $p->persetujuan->where('jenis', \App\Models\Persetujuan::SAH)->sortByDesc('id')->first()?->paraf_gambar; @endphp
+        {{-- TTE sesuai contoh Pak Eka 3 Des: logo KKP + tulisan. --}}
         <table style="margin:1.5mm auto;border-collapse:collapse"><tr>
           <td style="padding:0 2mm 0 0;vertical-align:middle"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:16.5mm;height:15mm"></td>
           <td style="padding:0;vertical-align:middle;text-align:left;font-family:Helvetica, Arial, sans-serif;font-size:8.6pt;font-weight:bold;line-height:1.2">Ditandatangani<br>Secara Elektronik</td>
         </tr></table>
-        {{-- Zoom 3 Des: paraf Admin Laboratorium kecil di kiri nama penanda tangan, sedikit menyentuh namanya, tanpa tulisan. --}}
-        @php $parafAdmin = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF_ADMIN)->sortByDesc('id')->first()?->paraf_gambar; @endphp
-        @if ($parafAdmin)<img src="{{ $parafAdmin }}" style="height:6mm;max-width:14mm;vertical-align:middle;margin-right:-1.5mm">@endif<b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b><br>
+        @if ($ttdPenanda)<img src="{{ $ttdPenanda }}" style="height:15mm;max-width:35mm;vertical-align:bottom;margin-right:-1.5mm">@endif<b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b><br>
         @if ($lhu->nipPenanda())NIP. {{ $lhu->nipPenanda() }}@endif
       </td>
     </tr>

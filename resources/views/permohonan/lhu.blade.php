@@ -7,7 +7,8 @@
   $rentangUji = $tglUji ? tanggal($tglUji, false).($tglUjiAkhir && tanggal($tglUjiAkhir, false) !== tanggal($tglUji, false) ? ' – '.tanggal($tglUjiAkhir, false) : '') : '–';
   $bulanPanjang = fn ($d) => $d ? $d->copy()->setTimezone(config('app.timezone'))->locale('id')->translatedFormat('j F Y') : '–';
   $paraf = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF);
-  $parafAdmin = $p->persetujuan->firstWhere('jenis', \App\Models\Persetujuan::PARAF_ADMIN);
+  $parafAdmin = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF_ADMIN)->sortByDesc('id')->first();
+  $parafPenanda = $p->persetujuan->where('jenis', \App\Models\Persetujuan::SAH)->sortByDesc('id')->first();
 @endphp
 <!doctype html>
 <html lang="id">
@@ -133,19 +134,23 @@
           <p class="font-semibold">Pindai untuk cek keaslian</p>
           <p class="num break-all">{{ $urlCek }}</p>
           <p class="mt-1">Kode verifikasi <span class="num font-bold tracking-wider">{{ $lhu->kode_verifikasi }}</span></p>
+          {{-- Paraf Admin Laboratorium di paling kiri, dekat QR Code, hanya gambar parafnya tanpa tulisan. --}}
+          @if ($parafAdmin?->paraf_gambar)
+            <img src="{{ $parafAdmin->paraf_gambar }}" alt="Paraf {{ $parafAdmin->user->nama }}" class="mt-1.5 h-[9mm]">
+          @endif
         </div>
       </div>
       <div class="min-w-[62mm] text-center">
         <p>{{ $S::get('kota_lhp') }}, {{ $bulanPanjang($lhu->validated_at) }}</p>
         <p>{!! $lhu->jabatanHtml()[0] !!}</p>
         <p class="text-[10.5px]"><i>{!! $lhu->jabatanHtml()[1] !!}</i></p>
-        {{-- TTE sesuai contoh Pak Eka 3 Des: logo KKP + tulisan, tanpa gambar tangan. --}}
+        {{-- Tanda tangan penanda tangan, misalnya Bu Tya, dari PDF yang diunggah saat pengesahan. Dicetak di kiri namanya. --}}
+        {{-- TTE sesuai contoh Pak Eka 3 Des: logo KKP + tulisan. --}}
         <div class="my-[1.5mm] flex items-center justify-center gap-[2mm]">
           <img src="{{ asset('img/logo-kkp.png') }}" alt="" class="h-[15mm] w-[16.5mm]">
           <p class="text-left font-[Arial,Helvetica,sans-serif] text-[11px] font-bold leading-tight">Ditandatangani<br>Secara Elektronik</p>
         </div>
-        {{-- Zoom 3 Des: paraf Admin Laboratorium kecil di kiri nama penanda tangan, tanpa tulisan. --}}
-        <p>@if ($parafAdmin?->paraf_gambar)<img src="{{ $parafAdmin->paraf_gambar }}" alt="Paraf {{ $parafAdmin->user->nama }}" class="-mr-[1.5mm] inline-block h-[6mm] max-w-[14mm] align-middle">@endif<span class="font-bold underline underline-offset-2">{{ $lhu->namaPenanda() }}</span></p>
+        <p>@if ($parafPenanda?->paraf_gambar)<img src="{{ $parafPenanda->paraf_gambar }}" alt="Tanda tangan {{ $lhu->namaPenanda() }}" class="-mr-[1.5mm] inline-block h-[15mm] max-w-[35mm] align-bottom">@endif<span class="font-bold underline underline-offset-2">{{ $lhu->namaPenanda() }}</span></p>
         @if ($lhu->nipPenanda())<p>NIP. {{ $lhu->nipPenanda() }}</p>@endif
       </div>
     </div>

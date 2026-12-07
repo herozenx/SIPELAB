@@ -166,7 +166,7 @@
             @foreach (['Layanan pengguna jasa' => $J::pilihanPengguna(), 'Layanan petugas' => array_filter($J::pilihanPetugas(), fn ($x) => ! in_array($x, $J::pilihanPengguna(), true))] as $grup => $daftarJenis)
               <fieldset>
                 <legend class="label">Tujuan permohonan <span class="font-normal text-kabut-500">· {{ $grup }}</span></legend>
-                <div class="grid gap-2 {{ count($daftarJenis) === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3' }}">
+                <div class="grid gap-2 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
                   @foreach ($daftarJenis as $jb)
                     <label class="choice"><input type="radio" name="jenis_bayar" value="{{ $jb->value }}" @checked(old('jenis_bayar', $p->jenis_bayar?->value ?? 'MANDIRI') === $jb->value)><span><span class="block font-semibold">{{ $jb->label() }}</span><span class="num block text-xs text-laut-700">{{ $kodeNanti($jb) }}</span><span class="text-xs text-kabut-500">{{ $jb->keterangan() }}</span></span></label>
                   @endforeach
@@ -318,7 +318,7 @@
             <p class="text-sm text-kabut-600">Surat tugas dibuat otomatis mengikuti template Laboratorium Penguji: No. FPPC dari kode sampel <span class="num font-semibold">{{ $p->kode_sampel }}</span>, bidang dicentang sesuai parameter yang diminta pengguna jasa, dan ditujukan kepada penyelia setiap bidang. Setelah diterbitkan, sampel masuk antrean semua lab terkait sekaligus.</p>
             <ul class="divide-y divide-kabut-100 rounded-lg border border-kabut-200">
               @foreach ($penyeliaPerLab as $l)
-                <li class="grid gap-3 px-4 py-3 sm:grid-cols-[1fr_240px] sm:items-center">
+                <li class="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] sm:items-center">
                   <span><span class="font-semibold">Lab {{ $l->nama }}</span><span class="block text-xs text-kabut-500">{{ $p->parameter->where('lab_id', $l->id)->map(fn ($x) => $x->nama.' ×'.$x->jumlah)->join(', ') }}</span></span>
                   @if ($l->penyelia->isEmpty())
                     <span class="text-xs text-karang-600">Belum ada penyelia di lab ini. Tambahkan di menu Tim lab.</span>
@@ -416,8 +416,8 @@
               <ul class="mt-3 divide-y divide-kabut-100 rounded-lg border border-kabut-200">
                 @foreach ($parameter as $x)
                   <li class="flex flex-wrap items-center gap-3 px-3 py-2">
-                    <label for="analis-{{ $x->id }}" class="min-w-0 flex-1 text-sm">@if($labelProduk($x))<span class="block text-xs font-semibold text-laut-700">{{ $labelProduk($x) }}</span>@endif<span class="font-semibold">{{ $x->kode ? $x->kode.' · ' : '' }}{{ $x->nama }}</span> <span class="text-kabut-500">×{{ $x->jumlah }}</span></label>
-                    <select id="analis-{{ $x->id }}" name="analis[{{ $x->id }}]" class="input w-56 py-1.5">
+                    <label for="analis-{{ $x->id }}" class="min-w-[9rem] flex-1 text-sm">@if($labelProduk($x))<span class="block text-xs font-semibold text-laut-700">{{ $labelProduk($x) }}</span>@endif<span class="font-semibold">{{ $x->kode ? $x->kode.' · ' : '' }}{{ $x->nama }}</span> <span class="text-kabut-500">×{{ $x->jumlah }}</span></label>
+                    <select id="analis-{{ $x->id }}" name="analis[{{ $x->id }}]" class="input w-56 max-w-full py-1.5">
                       <option value="">– Belum ditugaskan –</option>
                       @foreach ($analisLab as $a)<option value="{{ $a->id }}" @selected((int) old("analis.{$x->id}", $x->analis_id) === $a->id)>{{ $a->nama }}</option>@endforeach
                     </select>
@@ -619,7 +619,14 @@
                 @error('penanda')<p class="error">{{ $message }}</p>@enderror
               </div>
             @endif
-            <p class="hint">Tanda tangan elektronik (logo KKP dan tulisan "Ditandatangani Secara Elektronik") dicetak otomatis di LHP setelah tombol di bawah diklik.</p>
+            <div data-ttd-pdf data-pdfjs="{{ asset('vendor/pdfjs/pdf.min.js') }}" data-pdfjs-worker="{{ asset('vendor/pdfjs/pdf.worker.min.js') }}">
+              <label class="label" for="ttd-pdf">Unggah PDF tanda tangan penanda tangan</label>
+              <input id="ttd-pdf" type="file" accept=".pdf,application/pdf" required class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-laut-50 file:px-4 file:py-2.5 file:font-semibold file:text-laut-700">
+              <input type="hidden" name="ttd" value="">
+              <p class="hint" data-ttd-status>Tanda tangan di PDF ini dicetak di LHP di kiri nama penanda tangan.</p>
+              <img alt="Pratinjau tanda tangan" class="mt-2 hidden max-h-24 rounded border border-kabut-200 bg-white p-1" data-ttd-pratinjau>
+              @error('ttd')<p class="error">{{ $message }}</p>@enderror
+            </div>
             <button class="btn-ok" data-confirm="Sahkan LHP {{ $p->kodeTampil() }}? Nomor LHP dibuat dan tidak bisa dibatalkan."><x-ikon n="perisai" class="h-4 w-4" />Sahkan LHP</button>
           </form>
         </section>

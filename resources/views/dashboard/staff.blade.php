@@ -377,17 +377,17 @@
           </div>
 
           {{-- Grafik batang vertikal 4 fase menggunakan CSS murni dari data live $faseAlur --}}
-          <div class="mt-5 grid grid-cols-4 items-end gap-3 border-b border-kabut-100 pb-4">
+          <div class="mt-5 grid grid-cols-4 items-end gap-1 border-b border-kabut-100 pb-4">
             @foreach ($faseAlur as $f)
               @php $tinggiPct = $f['jumlah'] > 0 ? max(16, (int) round(($f['jumlah'] / $maxFase) * 100)) : 6; @endphp
               <a href="{{ route('permohonan.index', ['status' => $f['target']]) }}"
-                 class="group flex flex-col items-center gap-2 text-center no-underline hover:no-underline">
+                 class="group flex min-w-0 flex-col items-center gap-2 text-center no-underline hover:no-underline">
                 <span class="num text-xs font-bold {{ $f['jumlah'] > 0 ? 'text-tinta' : 'text-kabut-600' }}">{{ $f['jumlah'] }}</span>
                 <div class="flex h-24 w-full max-w-[36px] items-end rounded-lg bg-kabut-100 p-1">
                   <div class="w-full rounded-md transition-all duration-200 motion-reduce:transition-none {{ $f['jumlah'] > 0 ? $f['bar'] : 'bg-kabut-300' }}"
                        style="height: {{ $tinggiPct }}%"></div>
                 </div>
-                <span class="text-xs font-medium text-kabut-600 group-hover:text-laut-700">{{ $f['pendek'] }}</span>
+                <span class="max-w-full text-[10px] font-medium leading-tight tracking-tight text-kabut-600 group-hover:text-laut-700 xl:text-xs">{{ $f['pendek'] }}</span>
               </a>
             @endforeach
           </div>

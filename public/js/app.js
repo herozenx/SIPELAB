@@ -1535,6 +1535,75 @@
     $('[data-paraf-hapus]', box)?.addEventListener('click', kosongkan);
   });
 
+  // Tanda tangan penanda tangan LHP: PDF diunggah, halaman pertamanya digambar di browser dengan pdf.js,
+  // latar putih dibuat transparan, lalu dipotong ke area tanda tangan dan dikirim sebagai PNG.
+  $$('[data-ttd-pdf]').forEach((box) => {
+    const berkas = $('input[type="file"]', box);
+    const input = $('input[name="ttd"]', box);
+    const status = $('[data-ttd-status]', box);
+    const pratinjau = $('[data-ttd-pratinjau]', box);
+    const teksAwal = status.textContent;
+    const kosongkan = (pesan) => {
+      input.value = '';
+      pratinjau.classList.add('hidden');
+      pratinjau.removeAttribute('src');
+      status.textContent = pesan || teksAwal;
+    };
+    berkas.addEventListener('change', async () => {
+      const f = berkas.files[0];
+      if (!f) return kosongkan();
+      if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return kosongkan('Berkas harus PDF.');
+      status.textContent = 'Membaca PDF…';
+      try {
+        const pdfjs = await import(box.dataset.pdfjs);
+        pdfjs.GlobalWorkerOptions.workerSrc = box.dataset.pdfjsWorker;
+        const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise;
+        const hal = await doc.getPage(1);
+        const vp = hal.getViewport({ scale: 3 });
+        const kanvas = document.createElement('canvas');
+        kanvas.width = Math.ceil(vp.width);
+        kanvas.height = Math.ceil(vp.height);
+        const ctx = kanvas.getContext('2d', { willReadFrequently: true });
+        await hal.render({ canvasContext: ctx, viewport: vp }).promise;
+        const { width: w, height: h } = kanvas;
+        const img = ctx.getImageData(0, 0, w, h);
+        const px = img.data;
+        let x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4;
+            if (px[i + 3] === 0 || (px[i] > 235 && px[i + 1] > 235 && px[i + 2] > 235)) {
+              px[i + 3] = 0;
+              continue;
+            }
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+          }
+        }
+        if (x1 < 0) return kosongkan('Tidak ada tanda tangan di halaman pertama PDF ini.');
+        ctx.putImageData(img, 0, 0);
+        const pad = 6;
+        x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+        x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+        const lebar = x1 - x0 + 1;
+        const tinggi = y1 - y0 + 1;
+        const skala = Math.min(1, 700 / lebar, 300 / tinggi);
+        const hasil = document.createElement('canvas');
+        hasil.width = Math.max(1, Math.round(lebar * skala));
+        hasil.height = Math.max(1, Math.round(tinggi * skala));
+        hasil.getContext('2d').drawImage(kanvas, x0, y0, lebar, tinggi, 0, 0, hasil.width, hasil.height);
+        input.value = hasil.toDataURL('image/png');
+        pratinjau.src = input.value;
+        pratinjau.classList.remove('hidden');
+        status.textContent = 'Tanda tangan terbaca. Begini yang dicetak di LHP.';
+      } catch (e) {
+        kosongkan('PDF tidak bisa dibaca. Coba unggah ulang.');
+      }
+    });
+  });
+
   // Pangkat hasil uji (mis. 2,5 x 10³): tombol x² menyalakan mode pangkat; angka & tanda yang diketik menjadi superskrip.
   const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻', '+': '⁺' };
   $$('[data-pangkat]').forEach((btn) => {

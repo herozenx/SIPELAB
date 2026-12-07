@@ -146,7 +146,7 @@ class RevisiTigaPuluhNovTest extends TestCase
         $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p99'])->assertSessionHasErrors('penanda');
         $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2'])->assertSessionHasErrors('coret');
         $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2', 'coret' => 'X'])->assertSessionHasErrors('coret');
-        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2', 'coret' => 'POPULASI'])->assertSessionHasNoErrors();
+        $this->as('pj@lab.local')->post("/permohonan/{$p->id}/sahkan", ['jabatan' => 'PJ', 'penanda' => 'p2', 'coret' => 'POPULASI', 'ttd' => $this->paraf()])->assertSessionHasNoErrors();
 
         $lhu = $p->fresh()->lhu;
         $this->assertSame('Dyah Setyawati, S.Pi, M.P', $lhu->penanda_nama);
@@ -155,7 +155,8 @@ class RevisiTigaPuluhNovTest extends TestCase
         $this->assertTrue(app(Workflow::class)->lhuUtuh($lhu));
         $this->as('pj@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
             ->assertSee('Dyah Setyawati, S.Pi, M.P')->assertSee('NIP. 19780207 200212 2 001')->assertDontSee('Penanggung Jawab Lab</p>', false)
-            ->assertSee('Ditandatangani<br>Secara Elektronik', false)->assertDontSee('alt="Tanda tangan', false);
+            ->assertSee('Ditandatangani<br>Secara Elektronik', false)
+            ->assertSee('alt="Tanda tangan Dyah Setyawati, S.Pi, M.P"', false);
 
         // Yang tidak sesuai dicoret seperti LHP asli; pilihannya ikut disidik.
         $this->as('pj@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
