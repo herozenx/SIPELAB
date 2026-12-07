@@ -83,10 +83,10 @@
 @php
   $langkah = [
     ['Ajukan Online', 'Isi formulir dan data sampel, serta lampirkan dokumen pendukung bila ada. Tunggu pengajuan disetujui petugas.', '-rotate-1'],
-    ['Bayar Lewat SIMPONI', 'Layanan Mandiri: Lihat billing resmi di akun Anda, lalu unggah bukti setornya. Tidak perlu mengetik NTPN.', 'rotate-[1.25deg]'],
+    ['Bayar Lewat SIMPONI', 'Operator Bendahara akan membuatkan billing pembayaran. Lihat billing resmi di akun anda, lakukan pembayaran, lalu unggah bukti setornya.', 'rotate-[1.25deg]'],
     ['Serahkan Sampel', 'Bawa sampel fisik ke loket. Operator memverifikasi dan memberi kode sampel.', '-rotate-[0.5deg]'],
     ['Sampel Diproses', 'Sampel diuji oleh analis di laboratorium Balai. Lama uji mengikuti parameter yang dipilih, dihitung sejak tanggal pengujian. Status bisa dipantau dari akun Anda.', 'rotate-1'],
-    ['LHP Selesai', 'Status selesai tampil di akun anda; LHP bernomor dengan QR Code keaslian diserahkan di kantor Balai. Siapapun bisa mengecek keasliannya di situs ini.', '-rotate-[1.25deg]'],
+    ['LHP Selesai', 'Status selesai tampil di akun anda. LHP bernomor dengan QR Code keaslian diserahkan di kantor Balai. Siapapun bisa mengecek keasliannya di situs ini.', '-rotate-[1.25deg]'],
   ];
 @endphp
 <section id="langkah" class="scroll-mt-24 py-14 sm:py-20">
