@@ -114,7 +114,7 @@
                      @error('alamat') aria-invalid="true" data-server-error="{{ $errors->first('alamat') }}" @enderror>
               <span data-error-icon="alamat" class="field-error-icon hidden" aria-hidden="true"><x-ikon n="peringatan" class="h-5 w-5" /></span>
             </div>
-            <p id="alamat-help" class="hint text-kabut-600">Dicetak pada LHP. Tidak perlu diisi ulang saat pengajuan.</p>
+            <p id="alamat-help" class="hint text-kabut-600">Dicetak pada LHP.</p>
             <p data-field-error="alamat" class="auth-field-error hidden"></p>
           </div>
 
