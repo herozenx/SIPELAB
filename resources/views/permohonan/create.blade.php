@@ -125,15 +125,39 @@
                 @endforeach
               @endif
 
-              <details class="mt-3 rounded-lg border border-kabut-200 bg-white px-3.5 py-2.5" @if(old('pt_lain') || $errors->has('pt_lain')) open @endif>
-                <summary class="cursor-pointer text-sm font-semibold text-tinta">Pengujian Eksternal atas nama PT lain, mis. BKHIT</summary>
-                <label for="pt_lain" class="label mt-2.5">Nama PT (dicetak di LHP)</label>
-                <input id="pt_lain" name="pt_lain" value="{{ old('pt_lain') }}" class="input min-h-[46px]" maxlength="150" placeholder="mis. PT Kirana Food" @error('pt_lain') aria-invalid="true" @enderror>
-                @error('pt_lain')<p class="error">{{ $message }}</p>@enderror
-                <p class="hint">Isi bila sampel ini milik perusahaan lain. Pilih tujuan Pengujian Eksternal dan isi juga alamat PT tersebut. Buat permohonan terpisah untuk tiap PT.</p>
-                <label for="alamat_lain" class="label mt-2.5">Alamat PT</label>
-                <input id="alamat_lain" name="alamat_lain" value="{{ old('alamat_lain') }}" class="input min-h-[46px]" maxlength="300" placeholder="Dicetak di LHP" @error('alamat_lain') aria-invalid="true" @enderror>
-                @error('alamat_lain')<p class="error">{{ $message }}</p>@enderror
+              <details class="d-collapse d-collapse-arrow mt-3 rounded-xl border border-kabut-200 bg-white" @if(old('pt_lain') || old('alamat_lain') || $errors->has('pt_lain') || $errors->has('alamat_lain')) open @endif>
+                <summary class="d-collapse-title min-h-[44px] px-4 py-3 text-sm font-semibold text-tinta">
+                  <span>Pengujian Eksternal</span>
+                  <span class="ml-1.5 text-xs font-medium text-kabut-600">(opsional)</span>
+                </summary>
+                <div class="d-collapse-content px-0 pb-0">
+                  <div class="space-y-3.5 border-t border-kabut-200 bg-white p-4">
+                    <p class="text-xs text-kabut-600">
+                      Pilih Pengujian Eksternal jika sampel berasal dari perusahaan lain.
+                    </p>
+                    <div>
+                      <label for="pt_lain" class="label">Nama Perusahaan <span class="font-normal text-kabut-600">(dicetak di LHP)</span></label>
+                      <input id="pt_lain"
+                             name="pt_lain"
+                             value="{{ old('pt_lain') }}"
+                             class="input min-h-[46px]"
+                             maxlength="150"                
+                             @error('pt_lain') aria-invalid="true" @enderror>
+                      @error('pt_lain')<p class="error">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                      <label for="alamat_lain" class="label">Alamat Perusahaan</label>
+                      <input id="alamat_lain"
+                             name="alamat_lain"
+                             value="{{ old('alamat_lain') }}"
+                             class="input min-h-[46px]"
+                             maxlength="300"
+                             placeholder="Alamat dicetak di LHP"
+                             @error('alamat_lain') aria-invalid="true" @enderror>
+                      @error('alamat_lain')<p class="error">{{ $message }}</p>@enderror
+                    </div>
+                  </div>
+                </div>
               </details>
 
               @if (collect($pilihanPt)->contains(fn ($pt) => ! $pt['alamat']))
