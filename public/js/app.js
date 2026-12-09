@@ -894,8 +894,9 @@
         sync();
     });
 
-    // Cek berkas sebelum diunggah: jumlah & ukuran
-    $$("input[type=file][data-max-size]").forEach((input) =>
+    // Cek berkas sebelum diunggah: jumlah & ukuran (kecuali komponen [data-file-upload])
+    $$("input[type=file][data-max-size]").forEach((input) => {
+        if (input.closest("[data-file-upload]")) return;
         input.addEventListener("change", () => {
             const maxFiles = Number(input.dataset.maxFiles || 1);
             const maxSize = Number(input.dataset.maxSize);
@@ -916,8 +917,8 @@
                 input.value = "";
                 input.setCustomValidity("");
             }
-        }),
-    );
+        });
+    });
 
     // Perkiraan tagihan di form pengajuan
     // Perkiraan tagihan: tarif tiap parameter terpilih × jumlah pengujian + biaya administrasi.
@@ -968,6 +969,7 @@
             if (e.target.matches("input[data-param]")) upd();
         });
         // Indeks baru selalu lebih besar dari yang ada, supaya nama field tidak bentrok setelah ada yang dihapus.
+        const gerakBerkurang = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         let berikut =
             Number(daftar?.dataset.berikut) ||
             (daftar ? $$("[data-produk]", daftar).length : 0);
@@ -978,26 +980,326 @@
             const wrap = document.createElement("div");
             wrap.innerHTML = tpl.innerHTML.replaceAll("__i__", String(i));
             const blok = wrap.firstElementChild;
+            if (!gerakBerkurang) blok.classList.add("is-entering");
             daftar.appendChild(blok);
             upd();
+            if (!gerakBerkurang) {
+                requestAnimationFrame(() => {
+                    blok.classList.remove("is-entering");
+                });
+            }
+            blok.scrollIntoView({ behavior: gerakBerkurang ? "auto" : "smooth", block: "nearest" });
             $('input[name$="[nama]"]', blok)?.focus();
         });
         daftar?.addEventListener("click", (e) => {
             const hapus = e.target.closest("[data-produk-hapus]");
             if (!hapus || $$("[data-produk]", daftar).length < 2) return;
-            hapus.closest("[data-produk]").remove();
-            upd();
+            const blok = hapus.closest("[data-produk]");
+            if (!blok || blok.classList.contains("is-leaving")) return;
+            if (gerakBerkurang) {
+                blok.remove();
+                upd();
+                return;
+            }
+            blok.classList.add("is-leaving");
+            setTimeout(() => {
+                blok.remove();
+                upd();
+            }, 220);
         });
         upd();
     }
 
+    // Cloud drag-and-drop uploader with client-side validation, progress bar, and X remove button
+    $$("[data-file-upload]").forEach((box) => {
+        const input = $('input[type="file"]', box);
+        const dropzone = $("[data-dropzone]", box);
+        const summaryEl = $("[data-file-summary]", box);
+        const countEl = $("[data-file-count]", box);
+        const totalEl = $("[data-file-total]", box);
+        const listEl = $("[data-file-list]", box);
+        const errBox = $("[data-file-error]", box);
+        const errText = $("[data-file-error-text]", box);
+        if (!input || !listEl) return;
+
+        const maxFiles = Number(input.dataset.maxFiles || 3);
+        const maxSize = Number(input.dataset.maxSize || 5242880);
+        const allowedExt = ["pdf", "jpg", "jpeg", "png"];
+        let berkasAktif = [];
+
+        const formatBytes = (bytes) => {
+            if (bytes >= 1048576) return (bytes / 1048576).toFixed(2).replace(/\.00$/, "") + " MB";
+            return Math.max(1, Math.round(bytes / 1024)) + " KB";
+        };
+
+        const setError = (msg) => {
+            if (!errBox) return;
+            if (errText) errText.textContent = msg;
+            else errBox.textContent = msg;
+            errBox.style.display = msg ? "flex" : "none";
+            errBox.classList.toggle("hidden", !msg);
+        };
+
+        const syncFilesToInput = (fileArray) => {
+            berkasAktif = fileArray;
+            const dt = new DataTransfer();
+            berkasAktif.forEach((f) => dt.items.add(f));
+            input.files = dt.files;
+        };
+
+        const renderFiles = () => {
+            const files = berkasAktif;
+            const totalSize = files.reduce((acc, f) => acc + f.size, 0);
+
+            listEl.innerHTML = "";
+            listEl.classList.toggle("hidden", files.length === 0);
+            if (summaryEl) {
+                summaryEl.style.display = files.length > 0 ? "flex" : "none";
+                summaryEl.classList.toggle("hidden", files.length === 0);
+            }
+            if (countEl) countEl.textContent = files.length + " / " + maxFiles + " berkas";
+            if (totalEl) totalEl.textContent = formatBytes(totalSize) + " (maks. 5 MB/berkas)";
+
+            files.forEach((f, idx) => {
+                const ext = (f.name.split(".").pop() || "FILE").toUpperCase();
+
+                const li = document.createElement("li");
+                li.className = "flex items-center justify-between gap-3 rounded-xl border border-kabut-200 bg-kabut-50/40 px-3.5 py-2.5 text-xs";
+
+                const left = document.createElement("div");
+                left.className = "flex min-w-0 flex-1 items-center gap-3";
+
+                // Uniform extension badge for all file types
+                const badge = document.createElement("span");
+                badge.className = "flex h-9 w-11 shrink-0 items-center justify-center rounded-lg border border-kabut-200 bg-white text-[10px] font-extrabold tracking-wider " + (ext === "PDF" ? "text-karang-600" : "text-laut-700");
+                badge.textContent = ext;
+
+                const info = document.createElement("div");
+                info.className = "min-w-0 flex-1";
+                const nama = document.createElement("p");
+                nama.className = "truncate text-sm font-semibold text-tinta";
+                nama.textContent = f.name;
+                const meta = document.createElement("p");
+                meta.className = "num mt-0.5 text-xs text-kabut-600";
+                meta.textContent = formatBytes(f.size);
+                info.append(nama, meta);
+
+                left.append(badge, info);
+
+                // Clean X icon button to cancel/remove individual file
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-kabut-600 transition-colors duration-150 hover:bg-karang-50 hover:text-karang-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-laut-600";
+                btn.setAttribute("aria-label", "Batalkan berkas " + f.name);
+                btn.title = "Hapus berkas";
+                btn.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+                btn.addEventListener("click", () => {
+                    const sisa = berkasAktif.filter((_, j) => j !== idx);
+                    syncFilesToInput(sisa);
+                    setError("");
+                    renderFiles();
+                });
+
+                li.append(left, btn);
+                listEl.appendChild(li);
+            });
+        };
+
+        const prosesBerkas = (incomingFiles) => {
+            const incoming = Array.from(incomingFiles || []);
+            if (incoming.length === 0) return;
+
+            setError("");
+            const errors = [];
+            const validBaru = [];
+
+            for (const f of incoming) {
+                const ext = (f.name.split(".").pop() || "").toLowerCase();
+                if (!allowedExt.includes(ext)) {
+                    errors.push('Format "' + f.name + '" ditolak (hanya PDF, JPG, atau PNG).');
+                    continue;
+                }
+                if (f.size > maxSize) {
+                    errors.push('Berkas "' + f.name + '" (' + formatBytes(f.size) + ") tidak dapat diunggah karena melebihi batas ukuran 5 MB per file.");
+                    continue;
+                }
+                validBaru.push(f);
+            }
+
+            const gabungan = [...berkasAktif, ...validBaru];
+            if (gabungan.length > maxFiles) {
+                errors.push("Maksimal " + maxFiles + " berkas yang dapat diunggah.");
+                syncFilesToInput(gabungan.slice(0, maxFiles));
+            } else {
+                syncFilesToInput(gabungan);
+            }
+
+            renderFiles();
+            if (errors.length > 0) setError(errors[0]);
+        };
+
+        input.addEventListener("change", () => {
+            const dipilih = Array.from(input.files || []);
+            prosesBerkas(dipilih);
+        });
+
+        // Drag-and-drop interactions on cloud dropzone
+        if (dropzone) {
+            ["dragenter", "dragover"].forEach((ev) => {
+                dropzone.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    dropzone.classList.add("border-laut-600", "bg-laut-100/60");
+                });
+            });
+            ["dragleave", "drop"].forEach((ev) => {
+                dropzone.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    dropzone.classList.remove("border-laut-600", "bg-laut-100/60");
+                });
+            });
+            dropzone.addEventListener("drop", (e) => {
+                if (e.dataTransfer?.files?.length) prosesBerkas(e.dataTransfer.files);
+            });
+        }
+    });
+
+    // Dismissible top flash/error alerts via close button or Escape key
+    document.addEventListener("click", (e) => {
+        const closeBtn = e.target.closest("[data-alert-close]");
+        if (closeBtn) closeBtn.closest("[data-dismissible-alert]")?.remove();
+    });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            $$("[data-dismissible-alert]").forEach((el) => el.remove());
+        }
+    });
+
+    // Client-side validation for permohonan submission form before submit guard locks buttons
+    const validasiPermohonan = (form) => {
+        if (!form.hasAttribute("data-permohonan-validate")) return true;
+
+        const gerakBerkurang = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let pertamaBermasalah = null;
+
+        const tandaiError = (container, inputEl, pesan) => {
+            if (!container) return;
+            if (inputEl) {
+                inputEl.classList.add("is-invalid");
+                inputEl.setAttribute("aria-invalid", "true");
+            }
+            let err = $("[data-client-error]", container);
+            if (!err) {
+                err = document.createElement("p");
+                err.className = "error";
+                err.setAttribute("data-client-error", "");
+                container.appendChild(err);
+            }
+            err.textContent = pesan;
+            if (!pertamaBermasalah) pertamaBermasalah = inputEl || container;
+        };
+
+        const bersihkanError = (container, inputEl) => {
+            if (!container) return;
+            if (inputEl) {
+                inputEl.classList.remove("is-invalid");
+                inputEl.removeAttribute("aria-invalid");
+            }
+            $("[data-client-error]", container)?.remove();
+        };
+
+        // Validate required text and number inputs
+        $$("input[required]:not([type='checkbox']):not([type='radio'])", form).forEach((inp) => {
+            const box = inp.parentElement;
+            const val = inp.value.trim();
+            if (!val) {
+                tandaiError(box, inp, "Kolom ini wajib diisi.");
+                return;
+            }
+            if (inp.type === "number") {
+                const n = Number(val);
+                const min = inp.min !== "" ? Number(inp.min) : -Infinity;
+                const max = inp.max !== "" ? Number(inp.max) : Infinity;
+                if (Number.isNaN(n) || n < min || n > max) {
+                    tandaiError(box, inp, "Nilai harus antara " + min + " sampai " + max + ".");
+                    return;
+                }
+            }
+            bersihkanError(box, inp);
+        });
+
+        // Validate at least one parameter selected per product block
+        $$("[data-produk]", form).forEach((blok) => {
+            const group = $("[data-param-group]", blok);
+            const adaTerpilih = Boolean($("input[data-param]:checked", blok));
+            if (!adaTerpilih) {
+                const detailsPertama = $("details", group);
+                if (detailsPertama) detailsPertama.open = true;
+                const cbPertama = $("input[data-param]", group);
+                tandaiError(group, cbPertama, "Pilih minimal satu parameter uji untuk produk ini.");
+            } else {
+                bersihkanError(group, null);
+            }
+        });
+
+        // Validate all consent checkboxes when present
+        const setujuGroup = $("[data-setuju-group]", form);
+        if (setujuGroup) {
+            const setujuBox = $("[data-setuju-box]", setujuGroup);
+            const semua = $$('input[type="checkbox"]', setujuGroup);
+            const belumSemua = semua.some((cb) => !cb.checked);
+            if (belumSemua) {
+                setujuBox?.classList.add("!border-karang-500");
+                const targetCb = semua.find((cb) => !cb.checked) || semua[0];
+                tandaiError(setujuGroup, targetCb, "Centang seluruh persetujuan permohonan.");
+            } else {
+                setujuBox?.classList.remove("!border-karang-500");
+                bersihkanError(setujuGroup, null);
+            }
+        }
+
+        if (pertamaBermasalah) {
+            pertamaBermasalah.scrollIntoView({ behavior: gerakBerkurang ? "auto" : "smooth", block: "center" });
+            pertamaBermasalah.focus({ preventScroll: true });
+            return false;
+        }
+        return true;
+    };
+
     // Konfirmasi tindakan penting + cegah kirim ganda
     let dirty = false;
     $$("form[data-guard]").forEach((form) => {
-        form.addEventListener("input", () => {
+        form.addEventListener("input", (e) => {
             dirty = true;
+            const t = e.target;
+            if (t instanceof HTMLInputElement && t.type !== "checkbox" && t.type !== "radio") {
+                t.classList.remove("is-invalid");
+                t.removeAttribute("aria-invalid");
+                $("[data-client-error]", t.parentElement)?.remove();
+            }
+        });
+        form.addEventListener("change", (e) => {
+            const t = e.target;
+            if (t instanceof HTMLInputElement && t.matches("input[data-param]")) {
+                const blok = t.closest("[data-produk]");
+                const group = $("[data-param-group]", blok);
+                if (blok && $("input[data-param]:checked", blok)) {
+                    $("[data-client-error]", group)?.remove();
+                }
+            }
+            if (t instanceof HTMLInputElement && t.closest("[data-setuju-group]")) {
+                const group = t.closest("[data-setuju-group]");
+                const semua = $$('input[type="checkbox"]', group);
+                if (semua.every((cb) => cb.checked)) {
+                    $("[data-setuju-box]", group)?.classList.remove("!border-karang-500");
+                    $("[data-client-error]", group)?.remove();
+                }
+            }
         });
         form.addEventListener("submit", (e) => {
+            if (!validasiPermohonan(form)) {
+                e.preventDefault();
+                return;
+            }
             const btn = e.submitter;
             if (btn?.dataset.confirm && !window.confirm(btn.dataset.confirm)) {
                 e.preventDefault();
@@ -1226,241 +1528,6 @@
         };
         cekStatus();
         setInterval(cekStatus, 15000);
-    }
-
-    // Chat langsung: tarik pesan baru tiap 3 detik, kirim tanpa memuat ulang halaman.
-    const chat = $("[data-chat]");
-    if (chat) {
-        const list = $("[data-chat-list]", chat);
-        const form = $("[data-chat-form]", chat);
-        const input = $("textarea", form);
-        const tombol = $("[data-chat-kirim]", form);
-        const galat = $("[data-chat-error]", form);
-        const token = $('meta[name="csrf-token"]')?.content || "";
-        const urlPesan = chat.dataset.urlPesan;
-        const urlKirim = chat.dataset.urlKirim;
-        let terakhir = 0;
-        let sibuk = false;
-
-        const dekatBawah = () =>
-            list.scrollHeight - list.scrollTop - list.clientHeight < 120;
-        const keBawah = () => {
-            list.scrollTop = list.scrollHeight;
-        };
-        const el = (tag, cls, teks) => {
-            const n = document.createElement(tag);
-            n.className = cls;
-            if (teks !== undefined) n.textContent = teks;
-            return n;
-        };
-
-        // Isi pesan selalu lewat textContent (bukan innerHTML) => aman dari XSS.
-        const tampil = (m) => {
-            if (list.querySelector('[data-id="' + m.id + '"]')) return;
-            $("[data-chat-kosong]", list)?.remove();
-            const baris = el(
-                "div",
-                "flex " + (m.saya ? "justify-end" : "justify-start"),
-            );
-            baris.dataset.id = m.id;
-            const gelembung = el(
-                "div",
-                "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-sm sm:max-w-[70%] " +
-                    (m.saya
-                        ? "rounded-br-md bg-laut-600 text-white"
-                        : m.balai
-                          ? "rounded-bl-md bg-white text-tinta ring-1 ring-lamun-100"
-                          : "rounded-bl-md bg-white text-tinta ring-1 ring-kabut-200"),
-            );
-            const meta = el(
-                "p",
-                "mb-0.5 text-2xs font-semibold " +
-                    (m.saya
-                        ? "text-laut-100"
-                        : m.balai
-                          ? "text-lamun-700"
-                          : "text-kabut-500"),
-                (m.saya ? "Anda" : m.nama + " · " + m.jabatan) +
-                    " · " +
-                    m.waktu,
-            );
-            gelembung.append(
-                meta,
-                el("p", "whitespace-pre-line break-words", m.isi),
-            );
-            baris.append(gelembung);
-            list.append(baris);
-        };
-
-        const tampilOnline = (daftar) => {
-            $$("[data-chat-online]").forEach((ul) => {
-                ul.textContent = "";
-                if (!daftar.length) {
-                    ul.append(
-                        el(
-                            "li",
-                            "text-sm text-kabut-500",
-                            ul.hasAttribute("data-chat-online-chip")
-                                ? "Tidak ada."
-                                : "Belum ada petugas online. Pesan Anda tetap tersimpan dan akan dibalas.",
-                        ),
-                    );
-                    return;
-                }
-                daftar.forEach((o) => {
-                    if (ul.hasAttribute("data-chat-online-chip")) {
-                        const li = el(
-                            "li",
-                            "inline-flex items-center gap-2 rounded-full bg-kabut-100 py-1 pl-1 pr-3 text-xs",
-                        );
-                        const teks = el("span", "");
-                        teks.append(
-                            el("span", "font-semibold", o.nama),
-                            document.createTextNode(" · " + o.jabatan),
-                        );
-                        li.append(
-                            el(
-                                "span",
-                                "grid h-6 w-6 place-items-center rounded-full bg-laut-600 text-2xs font-bold text-white",
-                                o.inisial,
-                            ),
-                            teks,
-                        );
-                        ul.append(li);
-                    } else {
-                        const li = el("li", "flex items-center gap-3");
-                        const av = el(
-                            "span",
-                            "relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-laut-100 text-xs font-bold text-laut-700",
-                            o.inisial,
-                        );
-                        av.append(
-                            el(
-                                "span",
-                                "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-lamun-500 ring-2 ring-white",
-                            ),
-                        );
-                        const t = el("span", "min-w-0 leading-tight");
-                        t.append(
-                            el(
-                                "span",
-                                "block truncate text-sm font-semibold",
-                                o.nama,
-                            ),
-                            el(
-                                "span",
-                                "block truncate text-xs text-kabut-500",
-                                o.jabatan,
-                            ),
-                        );
-                        li.append(av, t);
-                        ul.append(li);
-                    }
-                });
-            });
-        };
-
-        const tarik = async () => {
-            if (sibuk) return;
-            sibuk = true;
-            try {
-                const res = await fetch(urlPesan + "?setelah=" + terakhir, {
-                    headers: { Accept: "application/json" },
-                    credentials: "same-origin",
-                });
-                if (!res.ok || res.redirected) return;
-                const d = await res.json();
-                const awal = terakhir === 0;
-                const tempel = awal || dekatBawah();
-                d.pesan.forEach((m) => {
-                    tampil(m);
-                    terakhir = Math.max(terakhir, m.id);
-                });
-                if (awal && !d.pesan.length) {
-                    const kosong = $("[data-chat-kosong]", list);
-                    if (kosong)
-                        kosong.textContent =
-                            "Belum ada pesan. Tulis pesan di bawah.";
-                }
-                if (tempel) keBawah();
-                tampilOnline(d.online || []);
-                const po = $("[data-chat-pengguna-online]");
-                if (
-                    po &&
-                    d.pengguna_online !== null &&
-                    d.pengguna_online !== undefined
-                )
-                    po.textContent = d.pengguna_online ? "online" : "offline";
-            } catch (_) {
-                /* jaringan putus sementara */
-            } finally {
-                sibuk = false;
-            }
-        };
-
-        form.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const isi = input.value.trim();
-            if (!isi) return;
-            tombol.disabled = true;
-            galat.classList.add("hidden");
-            try {
-                const res = await fetch(urlKirim, {
-                    method: "POST",
-                    credentials: "same-origin",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Accept: "application/json",
-                        "X-CSRF-TOKEN": token,
-                    },
-                    body: JSON.stringify({ isi }),
-                });
-                if (res.ok) {
-                    const { pesan } = await res.json();
-                    tampil(pesan); // "terakhir" tidak dimajukan di sini agar pesan orang lain yang lebih dulu tidak terlewat
-                    input.value = "";
-                    keBawah();
-                } else {
-                    let msg = "Pesan gagal dikirim. Coba lagi.";
-                    if (res.status === 419)
-                        msg =
-                            "Sesi berakhir. Muat ulang halaman lalu masuk kembali.";
-                    else if (res.status === 429)
-                        msg =
-                            "Terlalu banyak pesan dalam waktu singkat. Tunggu sebentar.";
-                    else {
-                        try {
-                            msg = (await res.json()).message || msg;
-                        } catch (_) {
-                            /* biarkan */
-                        }
-                    }
-                    galat.textContent = msg;
-                    galat.classList.remove("hidden");
-                }
-            } catch (_) {
-                galat.textContent =
-                    "Tidak terhubung ke server. Periksa jaringan Anda.";
-                galat.classList.remove("hidden");
-            } finally {
-                tombol.disabled = false;
-                input.focus();
-            }
-        });
-        input.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-                e.preventDefault();
-                form.requestSubmit();
-            }
-        });
-
-        tarik();
-        setInterval(() => {
-            if (!document.hidden) tarik();
-        }, 3000);
-        document.addEventListener("visibilitychange", () => {
-            if (!document.hidden) tarik();
-        });
     }
 
   // Paraf penyelia: digambar di kanvas (mouse/jari/pena), disimpan sebagai PNG ke input tersembunyi.
