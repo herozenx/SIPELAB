@@ -255,48 +255,16 @@
                       placeholder="Kondisi sampel, titik uji, atau permintaan khusus">{{ old('keterangan') }}</textarea>
           </div>
 
-          {{-- Cloud drag-and-drop file uploader with client-side validation and progress bar --}}
-          <div data-file-upload>
-            <label for="dokumen" class="label">Dokumen Pendukung <span class="font-normal text-kabut-600">(opsional)</span></label>
-
-            <div class="space-y-3 rounded-xl border border-kabut-200 bg-white p-4">
-              {{-- Summary header and selected file list (hidden when empty) --}}
-              <div class="hidden items-center justify-between border-b border-kabut-100 pb-2.5 text-xs" data-file-summary>
-                <span class="font-bold text-tinta" data-file-count>0 / 3 berkas</span>
-                <span class="num text-kabut-600" data-file-total>0 KB (maks. 5 MB/berkas)</span>
-              </div>
-
-              <ul class="hidden space-y-2.5" data-file-list aria-live="polite"></ul>
-
-              {{-- Prominent error alert when file exceeds limit or format --}}
-              <div class="hidden items-start gap-2.5 rounded-xl border border-karang-200 bg-karang-50 px-3.5 py-3 text-xs font-semibold text-karang-700" data-file-error role="alert">
-                <x-ikon n="peringatan" class="mt-0.5 h-4 w-4 shrink-0 text-karang-600" />
-                <span data-file-error-text></span>
-              </div>
-
-              {{-- Cloud dropzone --}}
-              <label for="dokumen"
-                     data-dropzone
-                     class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-laut-300/80 bg-laut-50/40 px-5 py-7 text-center transition-colors duration-150 hover:border-laut-500 hover:bg-laut-50/80">
-                <svg class="h-11 w-11 text-laut-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 16V10m0 0-2.5 2.5M12 10l2.5 2.5" />
-                  <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25" />
-                </svg>
-                <span class="mt-2 text-sm font-semibold text-laut-700 underline underline-offset-2">Pilih berkas</span>
-                <span class="mt-0.5 text-xs text-kabut-600">atau seret dan lepas di sini</span>
-                <span class="mt-2 text-[11px] text-kabut-600">PDF, JPG, atau PNG (maks. 3 berkas, 5 MB/berkas)</span>
-              </label>
-
-              <input id="dokumen"
-                     name="dokumen[]"
-                     type="file"
-                     multiple
-                     accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                     class="sr-only"
-                     data-max-files="3"
-                     data-max-size="5242880">
-            </div>
-
+          <div>
+            <x-file-upload
+              id="dokumen"
+              name="dokumen[]"
+              label="Dokumen Pendukung"
+              :optional="true"
+              :multiple="true"
+              :max-files="3"
+              cta="Pilih berkas"
+              hint="PDF, JPG, atau PNG (maks. 3 berkas, 5 MB/berkas)" />
             @error('dokumen')<p class="error">{{ $message }}</p>@enderror
             @error('dokumen.*')<p class="error">{{ $message }}</p>@enderror
           </div>
