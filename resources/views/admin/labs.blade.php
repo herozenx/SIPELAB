@@ -2,11 +2,11 @@
 @section('title', 'Laboratorium')
 @section('content')
 <h1>Laboratorium &amp; norma waktu</h1>
-<p class="mt-1 max-w-prose text-kabut-600">Setiap lab/bidang menguji parameter miliknya. Sampel diuji paralel di semua lab yang parameternya dipilih. Tarif kini diatur per parameter di <a href="{{ route('admin.parameter') }}">Parameter &amp; tarif</a>; kolom tarif lab di bawah hanya untuk data lama.</p>
-<p class="mt-2 max-w-prose text-sm text-kabut-600"><span class="font-semibold">Norma waktu</span> = batas hari kerja tiap lab sejak tanggal pengujian. Batas tiap sampel mengikuti lama uji parameter terpanjang di lab itu (diatur di <a href="{{ route('admin.parameter') }}">Parameter &amp; tarif</a>); norma lab di bawah hanya dipakai untuk parameter yang belum punya lama uji.</p>
+<p class="mt-1 max-w-prose text-kabut-600">Setiap lab/bidang menguji parameter miliknya. Sampel diuji paralel di semua lab yang parameternya dipilih. Tarif kini diatur per parameter di <a href="{{ route('admin.parameter') }}">Parameter &amp; tarif</a>: kolom tarif lab di bawah hanya untuk data lama.</p>
+<p class="mt-2 max-w-prose text-sm text-kabut-600"><span class="font-semibold">Norma waktu</span> = batas hari kerja tiap lab sejak tanggal pengujian. Batas tiap sampel mengikuti lama uji parameter terpanjang di lab itu (diatur di <a href="{{ route('admin.parameter') }}">Parameter &amp; tarif</a>): norma lab di bawah hanya dipakai untuk parameter yang belum punya lama uji.</p>
 
 @php
-  // HP: tiap lab jadi kartu 2 kolom dengan label; layar lebar (md+): satu baris seperti tabel.
+  // Mobile tiap lab jadi kartu 2 kolom dengan label, layar lebar (md+): satu baris seperti tabel.
   $kolom = 'grid grid-cols-2 gap-x-3 gap-y-3 p-4 md:grid-cols-[88px_1fr_160px_120px_80px_104px] md:items-center md:gap-0 md:p-0';
   $sel = 'md:px-4 md:py-3';
   $lbl = 'mb-1 block text-xs font-semibold text-kabut-500 md:sr-only';
