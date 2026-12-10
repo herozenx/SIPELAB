@@ -3,12 +3,12 @@
 @section('content')
 @php $e = $edit; @endphp
 <h1>Tim laboratorium</h1>
-<p class="mt-1 max-w-prose text-kabut-600">Atur analis/laboran dan penyelia setiap lab. Mereka masuk dengan email dan kata sandi, dan hanya melihat sampel lab timnya. Surat tugas ditujukan ke penyelia; penyelia juga memaraf LHP bidangnya.</p>
+<p class="mt-1 max-w-prose text-kabut-600">Atur analis/laboran dan penyelia setiap lab. Analis/Laboran masuk dengan email dan kata sandi, dan hanya melihat sampel lab timnya. Surat tugas ditujukan ke penyelia dan penyelia juga dapat memberikan paraf LHP bidangnya.</p>
 
 @if (session('sandi_sementara'))
   <div class="alert-warning mt-5" role="status"><x-ikon n="kunci" class="mt-0.5 h-4 w-4 shrink-0" />
     <div>Kata sandi sementara untuk <span class="font-semibold">{{ session('sandi_untuk') }}</span>: <span class="num select-all rounded bg-white px-2 py-0.5 text-base font-bold text-tinta">{{ session('sandi_sementara') }}</span>
-    <p class="mt-1 text-xs">Hanya ditampilkan sekali. Sampaikan langsung ke operator; ia wajib menggantinya saat pertama masuk.</p></div>
+    <p class="mt-1 text-xs">Hanya ditampilkan sekali. Sampaikan langsung ke operator. Kata sandi wajib diganti setelah berhasil masuk.</p></div>
   </div>
 @endif
 
