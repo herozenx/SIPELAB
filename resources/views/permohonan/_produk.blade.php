@@ -73,6 +73,21 @@
         </div>
       </div>
 
+      {{-- Titik Uji / Sampling Point seperti di FPPCU (FL/OK/SUB II/8.5.2.a) --}}
+      @php $titik = collect($nilai['titik_uji'] ?? [])->map(fn ($v) => (string) $v); @endphp
+      <fieldset>
+        <legend class="label">Titik Uji <span class="font-normal text-kabut-600">(Sampling Point)</span></legend>
+        <div class="flex flex-wrap gap-2">
+          @foreach (\App\Models\PermohonanProduk::TITIK_UJI as $t)
+            <label class="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-kabut-300 bg-white px-3 text-sm font-semibold text-tinta has-[:checked]:border-laut-600 has-[:checked]:bg-laut-50">
+              <input type="checkbox" name="produk[{{ $i }}][titik_uji][]" value="{{ $t }}" @checked($titik->contains($t)) class="h-4 w-4 accent-laut-600">
+              <span class="num">{{ $t }}</span>
+            </label>
+          @endforeach
+        </div>
+        @if (is_int($i))@error("produk.{$i}.titik_uji.*")<p class="error">{{ $message }}</p>@enderror @endif
+      </fieldset>
+
       {{-- Collapsible parameter groups to reduce cognitive load while keeping all inputs in DOM --}}
       <div class="space-y-3 border-t border-kabut-100 pt-5" data-param-group>
         <div>

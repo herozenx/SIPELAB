@@ -10,6 +10,7 @@ use App\Models\Dokumen;
 use App\Models\Lab;
 use App\Models\Pengembalian;
 use App\Models\Permohonan;
+use App\Models\PermohonanProduk;
 use App\Models\Persetujuan;
 use App\Models\Setting;
 use App\Models\SuratTugas;
@@ -160,6 +161,8 @@ class PermohonanController extends Controller
             'produk.*.parameter.*' => ['integer', 'exists:parameter_uji,id'],
             'produk.*.jumlah_uji' => ['nullable', 'array'],
             'produk.*.jumlah_uji.*' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'produk.*.titik_uji' => ['nullable', 'array'],
+            'produk.*.titik_uji.*' => [Rule::in(PermohonanProduk::TITIK_UJI)],
             'alamat_lain' => [Rule::requiredIf($ptLain !== ''), 'nullable', 'string', 'min:5', 'max:300'],
             'alamat' => [Rule::requiredIf($alamatAkun === null && $ptLain === ''), 'nullable', 'string', 'min:5', 'max:300'],
             'setuju' => ['required', 'array'],
@@ -198,6 +201,7 @@ class PermohonanController extends Controller
             return [
                 'nama' => trim($x['nama']), 'jumlah' => (int) $x['jumlah'],
                 'komoditas' => trim($x['komoditas']), 'berat' => trim($x['berat']),
+                'titik_uji' => collect($x['titik_uji'] ?? [])->unique()->sort()->implode(','),
                 // Jumlah pengujian diisi per parameter (bawaan 1), tidak mengikuti jumlah sampel.
                 'parameter' => collect($x['parameter'])->unique()->mapWithKeys(fn ($id) => [(int) $id => (int) ($uji[$id] ?? 1)])->all(),
             ];
@@ -241,6 +245,8 @@ class PermohonanController extends Controller
             'produk.*.parameter.*' => ['integer', 'exists:parameter_uji,id'],
             'produk.*.jumlah_uji' => ['nullable', 'array'],
             'produk.*.jumlah_uji.*' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'produk.*.titik_uji' => ['nullable', 'array'],
+            'produk.*.titik_uji.*' => [Rule::in(PermohonanProduk::TITIK_UJI)],
             'keterangan' => ['nullable', 'string', 'max:1000'],
             'dokumen' => ['nullable', 'array', 'max:3'],
             'dokumen.*' => ['file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
@@ -268,6 +274,7 @@ class PermohonanController extends Controller
             return [
                 'nama' => trim($x['nama']), 'jumlah' => (int) $x['jumlah'],
                 'komoditas' => trim($x['komoditas']), 'berat' => trim($x['berat']),
+                'titik_uji' => collect($x['titik_uji'] ?? [])->unique()->sort()->implode(','),
                 'parameter' => collect($x['parameter'])->unique()->mapWithKeys(fn ($id) => [(int) $id => (int) ($uji[$id] ?? 1)])->all(),
             ];
         })->all();
@@ -852,6 +859,23 @@ class PermohonanController extends Controller
         $p = $permohonan->load(['produk', 'parameter.produk', 'pemohon', 'penerima']);
 
         return Pdf::respons('pdf.bukti-terima', ['p' => $p], 'Bukti Terima '.str_replace('/', '-', (string) $p->kode_sampel).'.pdf', $request->boolean('unduh'));
+    }
+
+    /**
+     * Formulir Permohonan Pengujian Contoh Uji dan Kaji Ulang Permintaan Pengujian (FPPCU, FL/OK/SUB II/8.5.2.a),
+     * terisi dari isian pengguna jasa saat mengajukan dan data registrasi sampel.
+     */
+    public function fppcu(Request $request, Permohonan $permohonan)
+    {
+        $this->authorizeOr404('fppcu', $permohonan);
+        $p = $permohonan->load(['produk', 'parameter', 'pemohon', 'penerima']);
+        $legenda = \App\Models\ParameterUji::query()->aktif()->with('lab')->orderBy('urutan')->get()
+            ->groupBy(fn ($x) => $x->lab?->nama ?? $x->bidang);
+
+        return Pdf::respons('pdf.fppcu', [
+            'p' => $p, 'legenda' => $legenda, 'mengetahui' => SuratTugas::pilihanPenanda()['s1']['nama'] ?? '',
+            'nomor' => $this->wf->formatNomor(Setting::get('format_nomor_surat_tugas'), 0, $p->diterima_at ?? now(), ['{kode_sampel}' => (string) $p->kode_sampel]),
+        ], 'FPPCU '.str_replace('/', '-', (string) $p->kode_sampel).'.pdf', $request->boolean('unduh'), 'portrait', 'folio'); // kertas folio seperti formulir Balai
     }
 
     /** Polling ringan untuk pembaruan real-time: hanya sidik versi data, tanpa isi. */

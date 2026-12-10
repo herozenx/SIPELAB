@@ -17,6 +17,15 @@ class PermohonanProduk extends Model
 
     protected $guarded = ['id'];
 
+    /** Pilihan Titik Uji / Sampling Point di FPPCU (FL/OK/SUB II/8.5.2.a). */
+    public const TITIK_UJI = ['01', '03', '05', '09'];
+
+    /** @return list<string> Titik uji yang dipilih, mis. ['01', '05']. */
+    public function titikUji(): array
+    {
+        return array_values(array_filter(explode(',', (string) $this->titik_uji)));
+    }
+
     protected function casts(): array
     {
         return ['urut' => 'integer', 'jumlah' => 'integer'];

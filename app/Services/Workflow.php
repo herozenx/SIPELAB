@@ -177,6 +177,7 @@ class Workflow
                     'jumlah' => max(1, min(500, (int) $x['jumlah'])),
                     'komoditas' => ($x['komoditas'] ?? '') !== '' ? mb_substr(trim((string) $x['komoditas']), 0, 80) : null,
                     'berat' => ($x['berat'] ?? '') !== '' ? mb_substr(trim((string) $x['berat']), 0, 30) : null,
+                    'titik_uji' => ($x['titik_uji'] ?? '') !== '' ? (string) $x['titik_uji'] : null,
                 ]);
                 foreach ($x['parameter'] as $id => $jumlah) {
                     $m = $master->get($id);

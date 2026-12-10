@@ -124,6 +124,12 @@ class PermohonanPolicy
         return $p->kode_sampel !== null && $p->diterima_at !== null && ($u->isStaff() || ($u->role === Role::PenggunaJasa && $u->sePerusahaanDengan($p->user_id)));
     }
 
+    /** FPPCU memuat identitas pelanggan: petugas Balai di luar lab dan pengguna jasa pemiliknya, setelah registrasi. */
+    public function fppcu(User $u, Permohonan $p): bool
+    {
+        return $this->buktiTerima($u, $p) && ! $u->isLab();
+    }
+
     public function cetakSuratTugas(User $u, Permohonan $p): bool
     {
         return $u->hasRole(Role::AdminLab, Role::Superadmin, Role::Administrasi, Role::Operator)
