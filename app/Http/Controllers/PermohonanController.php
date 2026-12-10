@@ -414,7 +414,7 @@ class PermohonanController extends Controller
             .($jenis->bayarDiAwal() ? 'Menunggu Operator Bendahara menerbitkan billing SIMPONI.' : 'Sampel siap dibuatkan surat tugas oleh Admin Laboratorium.'));
     }
 
-    /** Operator Bendahara: unggah PDF billing SIMPONI; datanya dibaca otomatis (Zoom 3 Des). */
+    /** Operator Bendahara: unggah PDF billing SIMPONI. Datanya dibaca otomatis (Zoom 3 Des). */
     public function billing(Request $request, Permohonan $permohonan)
     {
         Gate::authorize('billing', $permohonan);
