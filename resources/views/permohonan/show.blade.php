@@ -197,15 +197,22 @@
     @if ($p->status === $S::MenungguBilling)
       @can('billing', $p)
         <section class="panel ring-2 ring-laut-500">
-          <div class="panel-head"><h2>{{ $lhpTerbit ? 'Unggah billing pelunasan' : 'Unggah billing SIMPONI' }}</h2></div>
+          <div class="panel-head"><h2>{{ $lhpTerbit ? 'Unggah Billing Pelunasan' : 'Unggah Billing SIMPONI' }}</h2></div>
           <form method="post" action="{{ route('permohonan.billing', $p) }}" enctype="multipart/form-data" class="panel-body space-y-5" data-guard>
             @csrf
             <p class="text-sm text-kabut-600">{{ $lhpTerbit ? 'LHP sudah disahkan. Layanan '.$p->jenis_bayar->label().' dibayar di belakang.' : 'Layanan ini dibayar sebelum sampel diuji.' }} Terbitkan billing di SIMPONI, lalu unggah PDF-nya di sini. Kode billing, nama perusahaan, dan total setoran dibaca otomatis dari PDF.</p>
             <div>
-              <label for="berkas_billing" class="label">Berkas billing dari SIMPONI</label>
-              <input id="berkas_billing" name="berkas_billing" type="file" accept=".pdf,application/pdf" required class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-laut-50 file:px-4 file:py-2.5 file:font-semibold file:text-laut-700" data-max-files="1" data-max-size="5242880">
+              <x-file-upload
+                id="berkas_billing"
+                name="berkas_billing"
+                label="Berkas Billing SIMPONI"
+                :required="true"
+                :max-files="1"
+                accept=".pdf,application/pdf"
+                allowed-ext="pdf"
+                cta="Pilih PDF billing"
+                hint="PDF resmi dari SIMPONI (maks. 1 berkas, 5 MB)" />
               @error('berkas_billing')<p class="error">{{ $message }}</p>@enderror
-              <p class="hint">PDF yang diunduh dari SIMPONI, maksimal 5 MB.</p>
             </div>
             <button class="btn-primary" data-confirm="Unggah billing untuk {{ $p->kodeTampil() }}?"><x-ikon n="unggah" class="h-4 w-4" />Unggah billing</button>
           </form>
@@ -237,10 +244,17 @@
           <form method="post" action="{{ route('permohonan.bayar', $p) }}" enctype="multipart/form-data" class="space-y-4" data-guard>
             @csrf
             <div>
-              <label for="bukti" class="label">Bukti setor</label>
-              <input id="bukti" name="bukti" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-laut-50 file:px-4 file:py-2.5 file:font-semibold file:text-laut-700" data-max-files="1" data-max-size="5242880">
+              <x-file-upload
+                id="bukti"
+                name="bukti"
+                label="Bukti Setor Pembayaran"
+                :required="true"
+                :max-files="1"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                allowed-ext="pdf,jpg,jpeg,png"
+                cta="Pilih bukti setor"
+                hint="PDF, JPG, atau PNG struk atau bukti transfer (maks. 1 berkas, 5 MB)" />
               @error('bukti')<p class="error">{{ $message }}</p>@enderror
-              <p class="hint">PDF, JPG, atau PNG, maksimal 5 MB.</p>
             </div>
             <button class="btn-primary" data-confirm="Kirim bukti pembayaran?"><x-ikon n="unggah" class="h-4 w-4" />Kirim bukti pembayaran</button>
           </form>

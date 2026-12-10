@@ -63,6 +63,6 @@
 
 <section class="panel mt-6">
   <div class="panel-head"><h2>PNBP terkonfirmasi</h2><p class="num text-xl font-extrabold text-laut-600">{{ rupiah($pnbp) }}</p></div>
-  <p class="panel-body text-sm text-kabut-600">Jumlah tagihan yang pembayarannya sudah dikonfirmasi masuk di SIMPONI: Mandiri setelah lunas di awal, layanan lain setelah pelunasan.</p>
+  <p class="panel-body text-sm text-kabut-600">Jumlah tagihan yang pembayarannya sudah dikonfirmasi masuk di SIMPONI. Mandiri setelah lunas di awal, layanan lain setelah pelunasan.</p>
 </section>
 @endsection
