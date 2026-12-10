@@ -10,6 +10,13 @@
       <div class="min-w-0">
         <h2 class="text-base font-bold text-tinta">Petugas Balai</h2>
         <p class="mt-0.5 text-xs text-kabut-600">Jam layanan Senin–Jumat, 07.30 - 16.30 WIB</p>
+        @php $u = auth()->user(); @endphp
+        @if ($wa = wa_link('Halo Balai, saya '.$u->nama.($u->instansi ? ' ('.$u->instansi.')' : '').'. Saya ingin bertanya tentang layanan uji SILANTRO.'))
+          <a href="{{ $wa }}" target="_blank" rel="noopener"
+             class="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-laut-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-laut-600">
+            <x-ikon n="chat" class="h-3.5 w-3.5" />Butuh jawaban cepat? Chat WhatsApp Center
+          </a>
+        @endif
       </div>
 
       <div data-chat-online-header class="min-w-0 max-w-full">
