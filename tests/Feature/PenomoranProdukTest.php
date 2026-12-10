@@ -147,7 +147,7 @@ class PenomoranProdukTest extends TestCase
     public function test_form_produk_divalidasi_per_produk(): void
     {
         $this->as('pengguna@lab.local')->get('/permohonan/baru')->assertOk()
-            ->assertSee('Tambah produk')->assertSee('data-produk-template', false)->assertSee('name="produk[0][nama]"', false);
+            ->assertSee('Tambah Produk')->assertSee('data-produk-template', false)->assertSee('name="produk[0][nama]"', false);
         $this->as('pengguna@lab.local')->post('/permohonan', [
             'jenis_layanan' => 'MANDIRI', 'alamat' => 'Jalan X', 'setuju' => ['metode' => 1, 'biaya' => 1, 'waktu' => 1],
             'produk' => [

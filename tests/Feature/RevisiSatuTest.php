@@ -83,7 +83,7 @@ class RevisiSatuTest extends TestCase
         // Nama analis & tahapan lab hanya untuk petugas Balai; pengguna jasa cukup melihat status.
         $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Tim penanganan')->assertSee('Dewi Mikrobiologi');
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertOk()
-            ->assertSee('Sedang diproses/pengujian')->assertDontSee('Dewi Mikrobiologi')
+            ->assertSee('Sedang Diproses')->assertDontSee('Dewi Mikrobiologi')
             ->assertDontSee('Tim penanganan')->assertDontSee('Lab Kimia');
     }
 

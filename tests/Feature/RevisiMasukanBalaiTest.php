@@ -94,9 +94,9 @@ class RevisiMasukanBalaiTest extends TestCase
     {
         Carbon::setTestNow('2026-11-25 10:00:00');
         $this->as('pengguna@lab.local')->get('/permohonan/baru')->assertOk()
-            ->assertSee('Tujuan permohonan')->assertSee('Ekspor (Test Result)')->assertSee('Uji Banding')
+            ->assertSee('Tujuan Permohonan')->assertSee('Ekspor (Test Result)')->assertSee('Uji Banding')
             ->assertSee('name="produk[0][komoditas]"', false)->assertSee('name="produk[0][berat]"', false)
-            ->assertSee('Pemohon menyetujui')->assertDontSee('name="asal_sampel"', false)->assertDontSee('Tujuan distribusi');
+            ->assertSee('Persetujuan Permohonan')->assertSee('name="setuju[metode]"', false)->assertDontSee('name="asal_sampel"', false)->assertDontSee('Tujuan distribusi');
 
         // Tanpa persetujuan & tanpa berat ditolak.
         $this->as('pengguna@lab.local')->post('/permohonan', [

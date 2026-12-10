@@ -462,28 +462,28 @@ class AlurLhpTest extends TestCase
     public function test_dashboard_tiap_peran_menampilkan_antreannya(): void
     {
         $p = $this->ajukan();
-        $this->as('superadmin@lab.local')->get('/beranda')->assertOk()->assertSee('Verifikasi permohonan')->assertSee($p->kodeTampil());
+        $this->as('superadmin@lab.local')->get('/beranda')->assertOk()->assertSee('Verifikasi Permohonan')->assertSee($p->kodeTampil());
         $this->as('superadmin@lab.local')->post("/permohonan/{$p->id}/verifikasi", ['keputusan' => 'valid']);
-        $this->as('operator@lab.local')->get('/beranda')->assertOk()->assertSee('Registrasi sampel')->assertSee($p->kodeTampil());
+        $this->as('operator@lab.local')->get('/beranda')->assertOk()->assertSee('Registrasi Sampel')->assertSee($p->kodeTampil());
         $this->registrasi($p);
         $p->refresh();
-        $this->as('bendahara@lab.local')->get('/beranda')->assertOk()->assertSee('Terbitkan billing SIMPONI')->assertSee($p->kode_sampel);
+        $this->as('bendahara@lab.local')->get('/beranda')->assertOk()->assertSee('Terbitkan Billing SIMPONI')->assertSee($p->kode_sampel);
         $this->bayarLunas($p);
-        $this->as('admin@lab.local')->get('/beranda')->assertOk()->assertSee('Terbitkan surat tugas')->assertSee($p->kode_sampel);
+        $this->as('admin@lab.local')->get('/beranda')->assertOk()->assertSee('Terbitkan Surat Tugas')->assertSee($p->kode_sampel);
         $this->suratTugas($p);
         TahapLab::query()->where('permohonan_id', $p->id)->update(['batas_at' => now()->subDays(5)]);
         $this->as('mikro@lab.local')->get('/beranda')->assertOk()->assertSee($p->kode_sampel)->assertSee('Lewat');
-        $this->as('superadmin@lab.local')->get('/beranda')->assertOk()->assertSee('Sampel melewati norma waktu');
+        $this->as('superadmin@lab.local')->get('/beranda')->assertOk()->assertSee('Sampel Melewati Norma Waktu');
         $this->ujiSemua($p);
-        $this->as('penyelia.mikro@lab.local')->get('/beranda')->assertOk()->assertSee('Menunggu paraf Anda')->assertSee('Periksa &amp; paraf', false);
+        $this->as('penyelia.mikro@lab.local')->get('/beranda')->assertOk()->assertSee('Menunggu Paraf Anda')->assertSee('Periksa &amp; Paraf', false);
         $this->parafSemua($p);
-        $this->as('superadmin@lab.local')->get('/beranda')->assertOk()->assertSee('Validasi hasil pengujian')->assertSee($p->kode_sampel);
+        $this->as('superadmin@lab.local')->get('/beranda')->assertOk()->assertSee('Validasi Hasil Pengujian')->assertSee($p->kode_sampel);
         $this->periksa($p);
         $this->as('admin@lab.local')->get('/beranda')->assertOk()->assertSee('Paraf Admin Laboratorium')->assertSee($p->kode_sampel);
         $this->parafAdmin($p);
-        $this->as('pj@lab.local')->get('/beranda')->assertOk()->assertSee('Validasi akhir LHP')->assertSee($p->kode_sampel);
+        $this->as('pj@lab.local')->get('/beranda')->assertOk()->assertSee('Validasi Akhir LHP')->assertSee($p->kode_sampel);
         $this->sahkan($p);
-        $this->as('operator@lab.local')->get('/beranda')->assertOk()->assertSee('LHP selesai terbaru')->assertSee('Cetak LHP');
+        $this->as('operator@lab.local')->get('/beranda')->assertOk()->assertSee('LHP Selesai Terbaru')->assertSee('Cetak LHP');
         $this->as('mikro@lab.local')->get('/riwayat-uji')->assertOk()->assertSee($p->kode_sampel);
     }
 }

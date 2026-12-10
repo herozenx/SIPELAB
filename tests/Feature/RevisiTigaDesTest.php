@@ -82,7 +82,7 @@ class RevisiTigaDesTest extends TestCase
 
     public function test_pengujian_eksternal_nama_pt_diketik_bebas_seperti_bkhit(): void
     {
-        $this->as('pengguna@lab.local')->get('/permohonan/baru')->assertOk()->assertSee('atas nama PT lain');
+        $this->as('pengguna@lab.local')->get('/permohonan/baru')->assertOk()->assertSee('Pengujian Eksternal')->assertSee('name="pt_lain"', false);
         // Hanya untuk Pengujian Eksternal, dan alamatnya wajib.
         $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['pt_lain' => 'PT Kirana Food', 'alamat_lain' => 'Jl. Tambak 1, Sidoarjo']))->assertSessionHasErrors('pt_lain');
         $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['jenis_layanan' => 'EKSTERNAL', 'pt_lain' => 'PT Kirana Food']))->assertSessionHasErrors('alamat_lain');
