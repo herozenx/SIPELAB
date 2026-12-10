@@ -1024,7 +1024,13 @@
 
         const maxFiles = Number(input.dataset.maxFiles || 3);
         const maxSize = Number(input.dataset.maxSize || 5242880);
-        const allowedExt = ["pdf", "jpg", "jpeg", "png"];
+        const allowedExt = (input.dataset.allowedExt || "pdf,jpg,jpeg,png")
+            .split(",")
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean);
+        const allowedLabel = allowedExt.length === 1
+            ? allowedExt[0].toUpperCase()
+            : "PDF, JPG, atau PNG";
         let berkasAktif = [];
 
         const formatBytes = (bytes) => {
@@ -1116,7 +1122,7 @@
             for (const f of incoming) {
                 const ext = (f.name.split(".").pop() || "").toLowerCase();
                 if (!allowedExt.includes(ext)) {
-                    errors.push('Format "' + f.name + '" ditolak (hanya PDF, JPG, atau PNG).');
+                    errors.push('Format "' + f.name + '" ditolak (hanya ' + allowedLabel + ').');
                     continue;
                 }
                 if (f.size > maxSize) {
@@ -1126,12 +1132,21 @@
                 validBaru.push(f);
             }
 
-            const gabungan = [...berkasAktif, ...validBaru];
-            if (gabungan.length > maxFiles) {
-                errors.push("Maksimal " + maxFiles + " berkas yang dapat diunggah.");
-                syncFilesToInput(gabungan.slice(0, maxFiles));
+            if (maxFiles === 1) {
+                if (incoming.length > 1) {
+                    errors.push("Maksimal 1 berkas yang dapat diunggah.");
+                }
+                if (validBaru.length > 0) {
+                    syncFilesToInput([validBaru[0]]);
+                }
             } else {
-                syncFilesToInput(gabungan);
+                const gabungan = [...berkasAktif, ...validBaru];
+                if (gabungan.length > maxFiles) {
+                    errors.push("Maksimal " + maxFiles + " berkas yang dapat diunggah.");
+                    syncFilesToInput(gabungan.slice(0, maxFiles));
+                } else {
+                    syncFilesToInput(gabungan);
+                }
             }
 
             renderFiles();
@@ -1298,6 +1313,24 @@
         form.addEventListener("submit", (e) => {
             if (!validasiPermohonan(form)) {
                 e.preventDefault();
+                return;
+            }
+            const fileReq = $$("[data-file-upload] input[data-file-required]", form).find((inp) => !inp.files || inp.files.length === 0);
+            if (fileReq) {
+                e.preventDefault();
+                const box = fileReq.closest("[data-file-upload]");
+                const errBox = $("[data-file-error]", box);
+                const errText = $("[data-file-error-text]", box);
+                const msg = "Pilih berkas terlebih dahulu.";
+                if (errBox) {
+                    if (errText) errText.textContent = msg;
+                    else errBox.textContent = msg;
+                    errBox.style.display = "flex";
+                    errBox.classList.remove("hidden");
+                }
+                const dz = $("[data-dropzone]", box);
+                dz?.scrollIntoView({ behavior: "smooth", block: "center" });
+                dz?.focus({ preventScroll: true });
                 return;
             }
             const btn = e.submitter;
