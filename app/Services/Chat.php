@@ -76,15 +76,34 @@ class Chat
     public function format(ChatMessage $m, User $penonton): array
     {
         $p = $m->pengirim;
+        $ts = $m->created_at;
 
         return [
             'id' => $m->id,
             'isi' => $m->body,
-            'waktu' => tanggal($m->created_at),
+            'waktu' => tanggal($ts),
+            'jam' => $ts ? $ts->format('H.i') : '',
+            'tanggal_key' => $ts ? $ts->format('Y-m-d') : '',
+            'tanggal_label' => $ts ? $this->labelTanggal($ts) : '',
             'nama' => $p?->nama ?? 'Akun dihapus',
             'jabatan' => $p?->isPetugasBalai() ? $p->jabatan() : 'Pengguna jasa',
             'saya' => $m->sender_id === $penonton->id,
             'balai' => (bool) $p?->isPetugasBalai(),
         ];
+    }
+
+    /** Format date divider label for chat timeline. */
+    private function labelTanggal(\Illuminate\Support\Carbon $ts): string
+    {
+        if ($ts->isToday()) {
+            return 'Hari ini';
+        }
+        if ($ts->isYesterday()) {
+            return 'Kemarin';
+        }
+
+        $bulan = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        return $ts->day.' '.($bulan[$ts->month] ?? $ts->format('M')).' '.$ts->year;
     }
 }

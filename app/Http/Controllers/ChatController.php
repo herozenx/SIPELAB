@@ -28,19 +28,42 @@ class ChatController extends Controller
         }
 
         $cari = trim((string) $request->query('cari'));
-        $q = ChatThread::query()->whereNotNull('last_message_at')->with(['pengguna', 'pesanTerakhir'])->orderByDesc('last_message_at');
+        $filter = $request->query('filter') === 'belum' ? 'belum' : 'semua';
+        $q = ChatThread::query()
+            ->whereNotNull('last_message_at')
+            ->with(['pengguna', 'pesanTerakhir'])
+            ->orderByDesc('last_message_at');
+
         if ($cari !== '') {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], mb_substr($cari, 0, 60)).'%';
             $q->whereHas('pengguna', fn ($w) => $w->where('nama', 'like', $like)->orWhere('instansi', 'like', $like));
         }
-        $threads = $q->limit(100)->get();
-        $thread = $request->query('t')
+
+        if ($filter === 'belum') {
+            $q->whereExists(function ($sub) {
+                $sub->selectRaw('1')
+                    ->from('chat_messages as m')
+                    ->whereColumn('m.thread_id', 'chat_threads.id')
+                    ->whereColumn('m.sender_id', 'chat_threads.user_id')
+                    ->whereColumn('m.id', '>', 'chat_threads.staff_read_id');
+            });
+        }
+
+        $threads = $q->paginate(20)->withQueryString();
+        $threadDipilih = $request->filled('t');
+        $thread = $threadDipilih
             ? ChatThread::query()->with('pengguna')->find((int) $request->query('t'))
             : $threads->first();
 
         return view('chat.index', [
-            'u' => $u, 'thread' => $thread, 'threads' => $threads, 'cari' => $cari,
-            'belumPer' => $this->chat->belumPerThread(), 'online' => $this->chat->online(),
+            'u' => $u,
+            'thread' => $thread,
+            'threadDipilih' => $threadDipilih,
+            'threads' => $threads,
+            'cari' => $cari,
+            'filter' => $filter,
+            'belumPer' => $this->chat->belumPerThread(),
+            'online' => $this->chat->online(),
         ]);
     }
 
