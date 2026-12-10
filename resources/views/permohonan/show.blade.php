@@ -908,7 +908,7 @@
       <div class="panel-head"><h2>Riwayat</h2></div>
       <ol class="panel-body relative space-y-5 before:absolute before:bottom-6 before:left-[27px] before:top-6 before:w-px before:bg-kabut-200">
         @foreach ($riwayat->reverse() as $r)
-          <li class="relative pl-7">
+          <li class="relative min-w-0 pl-7 [overflow-wrap:anywhere]">
             <span class="absolute left-0 top-1.5 h-[9px] w-[9px] rounded-full {{ $loop->first ? 'bg-laut-600 ring-4 ring-laut-100' : 'bg-kabut-300' }}"></span>
             <p class="text-sm {{ $loop->first ? 'font-semibold' : '' }}">{{ $r->keterangan }}</p>
             <p class="mt-0.5 text-xs text-kabut-500">{{ tanggal($r->created_at) }}@if(! $lab && ! $pengguna && $r->user) oleh {{ $r->user->nama }}@endif</p>
