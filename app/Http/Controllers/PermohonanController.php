@@ -869,11 +869,9 @@ class PermohonanController extends Controller
     {
         $this->authorizeOr404('fppcu', $permohonan);
         $p = $permohonan->load(['produk', 'parameter', 'pemohon', 'penerima']);
-        $legenda = \App\Models\ParameterUji::query()->aktif()->with('lab')->orderBy('urutan')->get()
-            ->groupBy(fn ($x) => $x->lab?->nama ?? $x->bidang);
 
         return Pdf::respons('pdf.fppcu', [
-            'p' => $p, 'legenda' => $legenda, 'mengetahui' => SuratTugas::pilihanPenanda()['s1']['nama'] ?? '',
+            'p' => $p, 'mengetahui' => SuratTugas::pilihanPenanda()['s1']['nama'] ?? '',
             'nomor' => $this->wf->formatNomor(Setting::get('format_nomor_surat_tugas'), 0, $p->diterima_at ?? now(), ['{kode_sampel}' => (string) $p->kode_sampel]),
         ], 'FPPCU '.str_replace('/', '-', (string) $p->kode_sampel).'.pdf', $request->boolean('unduh'), 'portrait', 'folio'); // kertas folio seperti formulir Balai
     }

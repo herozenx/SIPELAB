@@ -1,5 +1,5 @@
 @php
-  // Mengikuti formulir FPPCU Balai (FL/OK/SUB II/8.5.2.a), contoh foto yang dikirim 10 Des.
+  // Mengikuti formulir FPPCU Balai (FL/OK/SUB II/8.5.2.a): file "FPPCU 2026 Cetak A4 or F4.pdf".
   $pemohon = $p->pemohon;
   $kontak = $p->diinputPetugas() ? '' : (string) $pemohon?->nama;
   $telepon = $p->pelanggan_telepon ?: ($p->diinputPetugas() ? '' : (string) $pemohon?->telepon);
@@ -18,7 +18,7 @@
   $kotak = fn ($ya) => $ya ? '&#9745;' : '&#9744;';
   $kaji = $p->kaji_ulang ?? [];
   $setuju = (bool) $p->pemohon_setuju_at;
-  $leg = fn ($lab) => ($legenda[$lab] ?? collect())->map(fn ($x) => e($x->kode).' = '.e($x->nama).' metode '.e($x->metode).($x->akreditasi ? '*' : ''))->join('<br>');
+  $personel = collect([$kontak, $telepon])->filter()->join(' / ');
 @endphp
 <!doctype html>
 <html lang="id">
@@ -29,17 +29,21 @@
   @page { margin: 9mm 11mm 8mm 13mm; }
   body { font-family: 'Times New Roman', 'DejaVu Serif', serif; font-size: 8.2pt; color: #111; line-height: 1.12; }
   .c { text-align: center; }
-  .en { font-style: italic; font-size: 6.4pt; color: #333; }
+  .en { font-style: italic; font-size: 7pt; }
   .isi { border-bottom: 0.6pt solid #111; padding: 0 2px 1px; font-family: 'DejaVu Sans', sans-serif; font-size: 8.4pt; }
   table.data td { padding: 1px 0; vertical-align: bottom; }
+  table.data .lbl { border-bottom: 0.6pt solid #111; }
   table.uji { width: 100%; border-collapse: collapse; margin-top: 2px; }
   table.uji th, table.uji td { border: 0.6pt solid #111; padding: 1px 3px; font-size: 7.8pt; }
-  table.uji th { font-weight: bold; text-decoration: underline; vertical-align: top; }
+  table.uji th { font-weight: bold; vertical-align: top; }
+  table.uji th u { text-decoration: underline; }
+  table.uji th .en { font-weight: normal; }
   table.uji td { height: 5.2mm; font-family: 'DejaVu Sans', sans-serif; }
-  .titik { font-size: 6.6pt; white-space: nowrap; text-align: center; padding: 1px 1px !important; }
-  .leg { font-size: 6.2pt; line-height: 1.25; vertical-align: top; }
+  .titik { font-size: 6.8pt; white-space: nowrap; text-align: center; padding: 1px 1px !important; }
+  .leg { font-size: 5.9pt; line-height: 1.25; vertical-align: top; }
   .kotak { border: 0.6pt solid #111; padding: 3px 5px; vertical-align: top; font-size: 7.8pt; }
   .cek { font-family: 'DejaVu Sans', sans-serif; font-size: 8.6pt; }
+  .bul { font-family: 'DejaVu Sans', sans-serif; }
 </style>
 </head>
 <body>
@@ -57,38 +61,40 @@
     </tr>
   </table>
 
-  <div class="c" style="margin-top:6px;font-weight:bold;font-size:8.4pt;text-decoration:underline;white-space:nowrap">FORMULIR PERMOHONAN PENGUJIAN CONTOH UJI (FPPCU) DAN KAJI ULANG PERMINTAAN PENGUJIAN</div>
-  <div class="c" style="font-weight:bold;font-size:9pt">NO: {{ $nomor }}</div>
+  <div class="c" style="margin-top:8px;font-weight:bold;font-size:8.4pt;white-space:nowrap">FORMULIR PERMOHONAN PENGUJIAN CONTOH UJI (FPPCU) DAN KAJI ULANG PERMINTAAN PENGUJIAN</div>
+  <div class="c" style="margin-top:3px;font-weight:bold;font-size:9pt">NO: {{ $nomor }}</div>
 
   <table class="data" style="width:100%;margin-top:8px;border-collapse:collapse">
     @foreach ([
-      ['Nama Customer', 'Customer Name', $p->namaPelanggan()],
-      ['Alamat', 'Address', $p->alamat ?: (string) $pemohon?->alamat],
-      ['Personel yang dihubungi', 'Address Contact person', $kontak],
-      ['Nomor Telepon', 'Phone Number', $telepon],
-      ['Tgl. Penerimaan Contoh Uji', 'Date of Sample Received', $tgl($p->diterima_at)],
-      ['Kode Contoh Uji', 'Code of Sample (di isi admin Lab)', (string) $p->kode_sampel],
-    ] as [$id, $en, $nilai])
+      ['Nama Customer', 'Customer Name', $p->namaPelanggan(), false],
+      ['Alamat', 'Address', $p->alamat ?: (string) $pemohon?->alamat, true],
+      ['Personel yang dihubungi/ Telp', 'Address Contact person/ Phone', $personel, false],
+      ['Tgl. Penerimaan Contoh Uji', 'Date of Sample Received', $tgl($p->diterima_at), false],
+      ['Kode Contoh Uji', 'Code of Sample (di isi admin Lab)', (string) $p->kode_sampel, false],
+    ] as [$id, $en, $nilai, $duaBaris])
       <tr>
-        <td style="width:50mm"><b>{{ $id }}</b><br><span class="en">{{ $en }}</span></td>
-        <td style="width:5mm">:</td>
-        <td class="isi">{{ $nilai }}</td>
+        <td style="width:54mm;padding-left:8mm;white-space:nowrap"><b style="display:block;border-bottom:0.6pt solid #111">{{ $id }}</b><span class="en">{{ $en }}</span></td>
+        <td style="width:5mm;padding-left:2mm;vertical-align:top;padding-top:3px">:</td>
+        <td class="isi" style="vertical-align:top">{{ $nilai }}</td>
       </tr>
+      @if ($duaBaris)
+        <tr><td></td><td></td><td class="isi" style="height:4mm"></td></tr>
+      @endif
     @endforeach
   </table>
 
-  <p style="margin:6px 0 1px">Untuk diuji sebagai berikut / <i>For the following testing</i></p>
+  <p style="margin:6px 0 1px 8mm"><b>Untuk diuji sebagai berikut</b> / <i>For the following testing</i> :</p>
   <table class="uji">
     <thead>
       <tr>
-        <th rowspan="2" style="width:9mm">Kode<br><span class="en" style="text-decoration:none">Code</span></th>
-        <th rowspan="2">Contoh Uji<br><span class="en" style="text-decoration:none">Sample</span></th>
-        <th rowspan="2" style="width:40mm">Parameter Uji <sup>1)</sup><br><span class="en" style="text-decoration:none">Test Parameters</span></th>
-        <th rowspan="2" style="width:31mm">Titik Uji<br><span class="en" style="text-decoration:none">Sampling Point</span></th>
-        <th colspan="3">Kondisi Contoh Uji <sup>2)</sup><br><span class="en" style="text-decoration:none">Samples Condition</span></th>
-        <th rowspan="2" style="width:20mm">Berat/Volume<br><span class="en" style="text-decoration:none">Weight Volume</span><br><span style="text-decoration:none">(gram/ml)</span></th>
+        <th rowspan="2" style="width:9mm"><u>Kode</u><br><span class="en">Code</span></th>
+        <th rowspan="2"><u>Contoh Uji</u><br><span class="en">Sample</span></th>
+        <th rowspan="2" style="width:44mm"><u>Parameter Uji</u> <sup>1)</sup><br><span class="en">Test Parameters</span></th>
+        <th rowspan="2" style="width:24mm"><u>Titik Uji</u><br><span class="en">Sampling Point</span></th>
+        <th colspan="3"><u>Kondisi Contoh Uji</u> <sup>2)</sup><br><span class="en">Samples Condition</span></th>
+        <th rowspan="2" style="width:20mm"><u>Berat/Volume</u><br><span class="en">Weight/Volume</span><br>(gram/ml)</th>
       </tr>
-      <tr><th style="width:11mm;text-decoration:none">Bentuk</th><th style="width:13mm;text-decoration:none">Kemasan</th><th style="width:12mm;text-decoration:none">Suhu</th></tr>
+      <tr><th style="width:11mm">Bentuk</th><th style="width:13mm">Kemasan</th><th style="width:10mm">Suhu</th></tr>
     </thead>
     <tbody>
       @foreach ($baris as $b)
@@ -96,7 +102,7 @@
           <td class="c">{{ $b['kode'] }}</td>
           <td>{{ $b['nama'] }}</td>
           <td>{{ $b['param'] }}</td>
-          <td class="titik">@foreach (\App\Models\PermohonanProduk::TITIK_UJI as $t)<span class="cek">{!! $kotak(in_array($t, $b['titik'], true)) !!}</span>{{ $t }}&nbsp;@endforeach</td>
+          <td class="titik">@foreach (\App\Models\PermohonanProduk::TITIK_UJI as $t)<span class="cek">{!! $kotak(in_array($t, $b['titik'], true)) !!}</span>{{ $t }}{{ $loop->last ? '' : ' ' }}@endforeach</td>
           <td class="c">{{ $bentuk !== false ? $bentuk + 1 : '' }}</td>
           <td class="c">{{ $kemasan !== false ? $kemasan + 1 : '' }}</td>
           <td style="text-align:right">{{ $p->suhu !== null && $p->suhu !== '' ? $p->suhu : '' }}&deg;C</td>
@@ -106,7 +112,7 @@
       @for ($i = 0; $i < $kosong; $i++)
         <tr>
           <td></td><td></td><td></td>
-          <td class="titik">@foreach (\App\Models\PermohonanProduk::TITIK_UJI as $t)<span class="cek">&#9744;</span>{{ $t }}&nbsp;@endforeach</td>
+          <td class="titik">@foreach (\App\Models\PermohonanProduk::TITIK_UJI as $t)<span class="cek">&#9744;</span>{{ $t }}{{ $loop->last ? '' : ' ' }}@endforeach</td>
           <td></td><td></td><td style="text-align:right">&deg;C</td><td></td>
         </tr>
       @endfor
@@ -115,24 +121,60 @@
 
   <table style="width:100%;margin-top:5px;border-collapse:collapse">
     <tr>
-      <td class="leg" style="width:4mm">1)</td>
-      <td class="leg" style="width:58mm"><b>Parameter Uji</b> <i>Test Parameters</i><br><b>KIMIA</b>/<i>CHEMICAL TEST</i><br>{!! $leg('Kimia') !!}</td>
-      <td class="leg" style="width:62mm"><br><b>BAKTERI</b>/<i>BACTERIOLOGICAL TEST</i><br>{!! $leg('Mikrobiologi') !!}</td>
+      <td class="leg" style="width:5mm"><b>1)</b></td>
+      <td class="leg" style="width:70mm">
+        <b>Parameter Uji</b>/ <i>Test Parameters</i><br>
+        <b>KIMIA</b>/<i>CHEMICAL TEST</i><br>
+        F = Identifikasi Formalin metode <i>Colour Card</i>*<br>
+        H = Histamin metode UPLC*<br>
+        CAP = Kloramfenikol metode ELISA*<br>
+        AOZ metode ELISA*<br>
+        AMOZ metode ELISA*<br>
+        AHD metode ELISA*<br>
+        SEM metode ELISA*<br>
+        KA = Kadar Air<br>
+        KG = Kadar Garam<br>
+        Pb = Timbal metode Atomic Absorption Spectrophotometry*<br>
+        Cd = Kadmium metode Atomic Absorption Spectrophotometry*<br>
+        Hg = Merkuri metode Atomic Absorption Spectrophotometry*
+      </td>
+      <td class="leg" style="width:70mm">
+        <br>
+        <b>BAKTERI</b>/<i>BACTERIOLOGICAL TEST</i><br>
+        A = ALT metode SNI 2332.3-2015*<br>
+        E1 = <i>Escherichia coli</i> metode ISO 16649-3-2015*<br>
+        E2 = <i>Escherichia coli</i> metode SNI 2332.1-2015*<br>
+        C = <i>Coliform</i> metode SNI 2332.1-2015*<br>
+        S = <i>Salmonella</i> spp. metode SNI ISO 6579-1:2017*<br>
+        VP = <i>Vibrio parahaemolyticus</i> metode SNI 01-2332.5-2006*<br>
+        VC = <i>Vibrio cholerae</i> metode SNI 01-2332.4-2006*<br>
+        SA = <i>Staphylococcus aureus</i> metode SNI 2332.9-2015*<br>
+        ENTM = <i>Enterococci</i> metode Membran Filter SNI ISO 7899-2-2010*<br>
+        CM = <i>Coliform</i> metode Membran Filter SNI ISO 9308-1:2014*<br>
+        ECM = <i>Escherichia coli</i> metode Membran Filter SNI ISO 9308-1:2014*<br>
+        LM = <i>Listeria monocytogenes</i>
+      </td>
       <td class="leg">
-        <br><b>ORGANOLEPTIK</b>/<i>ORGANOLEPTIC TEST</i><br>{!! $leg('Organoleptik') !!}<br>
-        <b>RADIONUKLIDA</b>/<i>RADIONUCLIDE</i><br>{!! $leg('Radionuklida') !!}<br><br>
-        2) <b>Kondisi Contoh Uji</b>/<i>Samples Condition</i><br>
-        <b>Bentuk</b> &nbsp;: (1) Beku, (2) Segar, (3) Kering, (4) Cair, (5) dll<br>
-        <b>Kemasan</b> : (1) Plastik, (2) Karton (MC), (3) Kaleng, (4) Botol, (5) dll
+        <br>
+        <b>ORGANOLEPTIK</b>/<i>ORGANOLEPTIC TEST</i><br>
+        O = Sensory test metode SNI 2346:2015*<br>
+        <b>RADIONUKLIDA</b>/<i>RADIONUCLIDE</i><br>
+        Cs-137 = <i>Cesium-137</i> metode IKM/OK/LP/SUB II/1<br>
+        <span style="font-size:5.4pt">(Spektro Gamma HPGe)*</span><br><br>
+        <b>2) Kondisi Contoh Uji</b>/<i>Samples Condition</i><br>
+        <b>Bentuk</b> &nbsp;&nbsp;: <b>(1)</b> Beku, <b>(2)</b> Segar,<br>
+        <b>(3)</b> Kering, <b>(4)</b> Cair, <b>(5)</b> dll<br>
+        <b>Kemasan</b> : <b>(1)</b> Plastik, <b>(2)</b> Karton (MC),<br>
+        <b>(3)</b> Kaleng, <b>(4)</b> Botol, <b>(5)</b> dll
       </td>
     </tr>
   </table>
-  <p class="leg" style="margin:4px 0 4px 10mm">* Ruang lingkup akreditasi/<i>Accredited Scope</i></p>
+  <p class="leg" style="margin:4px 0 4px 10mm"><b>* Ruang lingkup akreditasi</b>/<i>Accredited Scope</i></p>
 
   <table style="width:100%;border-collapse:separate;border-spacing:6px 0">
     <tr>
       <td class="kotak" style="width:33%">
-        Kaji Ulang Permintaan<br>
+        <b>Kaji Ulang Permintaan</b> :<br>
         <span class="cek">{!! $kotak(! empty($kaji['personel'])) !!}</span> Kesiapan personel laboratorium<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;Ability of laboratory personel</span><br>
         <span class="cek">{!! $kotak(! empty($kaji['bahan'])) !!}</span> Kesiapan bahan uji<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;Ability of analysis material</span><br>
         <span class="cek">{!! $kotak(! empty($kaji['alat'])) !!}</span> Kesiapan alat uji<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;Ability of analysis instrument</span>
@@ -144,7 +186,7 @@
         <span class="cek">{!! $kotak($setuju) !!}</span> Waktu Pengujian<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;Testing Duration</span>
       </td>
       <td class="kotak">
-        <b>Kesimpulan</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:<br>
+        <b>Kesimpulan</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>:</b><br>
         <span class="cek">{!! $kotak(($kaji['kesimpulan'] ?? '') === 'dapat') !!}</span> Permintaan dapat dilayani<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;Order can be serviced</span><br>
         <span class="cek">{!! $kotak(($kaji['kesimpulan'] ?? '') === 'tidak') !!}</span> Permintaan tidak dapat dilayani<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;Order can't be serviced</span><br>
         <span class="cek">{!! $kotak(($kaji['kesimpulan'] ?? '') === 'eksternal') !!}</span> Laboratorium eksternal (terlampir)<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;External laboratory</span>
@@ -154,12 +196,12 @@
 
   <table style="width:100%;margin-top:6px;border-collapse:collapse">
     <tr>
-      <td class="c" style="width:33%;vertical-align:top">Mengetahui,<div style="height:13mm"></div>{{ $mengetahui }}</td>
-      <td class="c" style="width:34%;vertical-align:top">Petugas Penerima Contoh Uji *)<div style="height:13mm"></div>( {{ $p->penerima?->nama ?: str_repeat('.', 30) }} )</td>
-      <td class="c" style="vertical-align:top">Pemohon *)<div style="height:13mm"></div>( {{ $kontak ?: str_repeat('.', 30) }} )</td>
+      <td class="c" style="width:33%;vertical-align:top">Mengetahui,<div style="height:13mm"></div>( {{ $mengetahui ?: str_repeat('.', 30) }} )</td>
+      <td class="c" style="width:34%;vertical-align:top">Petugas Penerima Contoh Uji <span class="bul">&bull;</span>)<div style="height:13mm"></div>( {{ $p->penerima?->nama ?: str_repeat('.', 30) }} )</td>
+      <td class="c" style="vertical-align:top">Pemohon <span class="bul">&bull;</span>)<div style="height:13mm"></div>( {{ $kontak ?: str_repeat('.', 30) }} )</td>
     </tr>
   </table>
 
-  <p style="margin-top:4px;font-size:6.6pt">*) Tidak boleh personel Laboratorium<br><i>FL/OK/SUB II/8.5.2.a</i></p>
+  <p style="margin-top:4px;font-size:6.6pt"><b><span class="bul">&bull;</span>) Tidak boleh personel Laboratorium</b><br><i>FL/OK/SUB II/8.5.2.a</i></p>
 </body>
 </html>

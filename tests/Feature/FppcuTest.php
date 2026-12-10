@@ -35,11 +35,11 @@ class FppcuTest extends TestCase
     public function test_titik_uji_diisi_pengguna_dan_fppcu_tercetak(): void
     {
         $this->as('pengguna@lab.local')->get('/permohonan/baru')->assertOk()->assertSee('Titik Uji')->assertSee('name="produk[0][titik_uji][]"', false);
-        $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['02']))->assertSessionHasErrors('produk.0.titik_uji.0');
+        $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['2']))->assertSessionHasErrors('produk.0.titik_uji.0');
 
-        $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['05', '01']))->assertSessionHasNoErrors();
+        $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['5', '1']))->assertSessionHasNoErrors();
         $p = Permohonan::query()->latest('id')->firstOrFail();
-        $this->assertSame('01,05', $p->produk->first()->titik_uji);
+        $this->assertSame('1,5', $p->produk->first()->titik_uji);
 
         // Sebelum registrasi belum ada kode sampel resmi: formulir belum tersedia.
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}/fppcu.pdf")->assertNotFound();
@@ -57,8 +57,8 @@ class FppcuTest extends TestCase
         $this->assertStringContainsString('Udang Beku', $html);
         $this->assertStringContainsString('2000 gram', $html);
         $this->assertStringContainsString('FL/OK/SUB II/8.5.2.a', $html);
-        // Titik uji 01 dan 05 tercentang, 03 dan 09 kosong; bentuk Beku = 1.
-        $this->assertStringContainsString('&#9745;</span>01&nbsp;<span class="cek">&#9744;</span>03&nbsp;<span class="cek">&#9745;</span>05&nbsp;<span class="cek">&#9744;</span>09', $html);
+        // Titik uji 1 dan 5 tercentang, 3 dan 9 kosong; bentuk Beku = 1.
+        $this->assertStringContainsString('&#9745;</span>1 <span class="cek">&#9744;</span>3 <span class="cek">&#9745;</span>5 <span class="cek">&#9744;</span>9', $html);
         // Tercentang: 2 titik uji + 3 kaji ulang + 3 persetujuan pemohon + 1 kesimpulan "dapat dilayani".
         $this->assertSame(9, substr_count($html, '&#9745;'));
         $this->assertMatchesRegularExpression('#<td class="c">1</td>#', $html);
