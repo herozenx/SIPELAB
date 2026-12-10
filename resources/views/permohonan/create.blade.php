@@ -132,9 +132,6 @@
                 </summary>
                 <div class="d-collapse-content px-0 pb-0">
                   <div class="space-y-3.5 border-t border-kabut-200 bg-white p-4">
-                    <p class="text-xs text-kabut-600">
-                      Pilih Pengujian Eksternal jika sampel berasal dari perusahaan lain.
-                    </p>
                     <div>
                       <label for="pt_lain" class="label">Nama Perusahaan <span class="font-normal text-kabut-600">(dicetak di LHP)</span></label>
                       <input id="pt_lain"
