@@ -124,21 +124,17 @@
           <td style="padding:0;vertical-align:middle;text-align:left;font-family:Helvetica, Arial, sans-serif;font-size:8.6pt;font-weight:bold;line-height:1.2">Ditandatangani<br>Secara Elektronik</td>
         </tr></table>
         {{-- Zoom 10 Des: nama dan NIP sejajar dan tetap di tengah, NIP dicetak tebal seperti nama.
-             Zoom 13 Des: paraf Admin Lab menempel di kiri nama, sebaris dengan nama dan tidak turun ke NIP. Kolom kanan kosong selebar kolom paraf supaya nama tetap di tengah;
+             Zoom 13 Des: paraf Admin Lab menempel pas di kiri nama, sebaris dengan nama dan tidak turun ke NIP. Kolom kanan kosong selebar kolom paraf supaya nama tetap di tengah;
              gambar tanda tangan unggahan menjorok ke kiri tanpa menambah lebar. --}}
         @php $parafAdmin = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF_ADMIN)->sortByDesc('id')->first()?->paraf_gambar; @endphp
         @php $lebarSisi = ($parafAdmin || $ttdPenanda) ? 16 : 0; @endphp
+        {{-- Baris nama: tabel sendiri, jadi paraf selalu menempel di kiri tepi nama berapa pun panjang nama/NIP. --}}
         <table style="margin:0 auto;border-collapse:collapse"><tr>
-          @if ($lebarSisi)<td style="width:{{ $lebarSisi }}mm;padding:0;vertical-align:bottom;text-align:right;white-space:nowrap">@if ($ttdPenanda)<img src="{{ $ttdPenanda }}" style="height:15mm;max-width:29mm;vertical-align:bottom;margin-left:-30mm">@endif @if ($parafAdmin)<img src="{{ $parafAdmin }}" style="height:9mm;max-width:15mm;vertical-align:bottom">@endif</td>@endif
-          <td style="padding:0 0 0 0.5mm;vertical-align:bottom;text-align:center;white-space:nowrap"><b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b></td>
+          @if ($lebarSisi)<td style="width:{{ $lebarSisi }}mm;padding:0 0.5mm 0 0;vertical-align:bottom;text-align:right;white-space:nowrap">@if ($ttdPenanda)<img src="{{ $ttdPenanda }}" style="height:15mm;max-width:29mm;vertical-align:bottom;margin-left:-30mm">@endif @if ($parafAdmin)<img src="{{ $parafAdmin }}" style="height:9mm;max-width:15mm;vertical-align:bottom">@endif</td>@endif
+          <td style="padding:0;vertical-align:bottom;text-align:center;white-space:nowrap"><b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b></td>
           @if ($lebarSisi)<td style="width:{{ $lebarSisi }}mm;padding:0 0 0 0.5mm"></td>@endif
-        </tr>
-        @if ($lhu->nipPenanda())<tr>
-          @if ($lebarSisi)<td style="padding:0"></td>@endif
-          <td style="padding:0 0 0 0.5mm;text-align:center;white-space:nowrap"><b>NIP. {{ $lhu->nipPenanda() }}</b></td>
-          @if ($lebarSisi)<td style="padding:0"></td>@endif
-        </tr>@endif
-        </table>
+        </tr></table>
+        @if ($lhu->nipPenanda())<b>NIP. {{ $lhu->nipPenanda() }}</b>@endif
       </td>
     </tr>
   </table>
