@@ -197,7 +197,7 @@
   <table style="width:100%;margin-top:6px;border-collapse:collapse">
     <tr>
       <td class="c" style="width:33%;vertical-align:top">Mengetahui,<div style="height:13mm"></div>( {{ $mengetahui ?: str_repeat('.', 30) }} )</td>
-      <td class="c" style="width:34%;vertical-align:top">Petugas Penerima Contoh Uji <span class="bul">&bull;</span>)<div style="height:13mm"></div>( {{ $p->penerima?->nama ?: str_repeat('.', 30) }} )</td>
+      <td class="c" style="width:34%;vertical-align:top">Petugas Penerima Contoh Uji <span class="bul">&bull;</span>)<div style="height:13mm"></div>( {{ $p->namaPenerima() ?: str_repeat('.', 30) }} )</td>
       <td class="c" style="vertical-align:top">Pemohon <span class="bul">&bull;</span>)<div style="height:13mm"></div>( {{ $kontak ?: str_repeat('.', 30) }} )</td>
     </tr>
   </table>

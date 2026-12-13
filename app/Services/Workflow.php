@@ -239,7 +239,7 @@ class Workflow
      * Sampel fisik diterima: Operator/Admin Lab menetapkan jenis layanan, sistem meregistrasi sampel
      * (kode sampel otomatis). Mandiri menunggu billing; lainnya langsung siap diuji (bayar di belakang).
      *
-     * @param  array{bentuk?:?string, kemasan?:?string, suhu?:?string, berat?:?string}  $kondisi
+     * @param  array{bentuk?:?string, kemasan?:?string, suhu?:?string, berat?:?string, penerima_nama?:?string}  $kondisi
      */
     public function registrasi(Permohonan $p, User $operator, JenisBayar $jenis, array $kondisi = []): string
     {
@@ -270,8 +270,9 @@ class Workflow
             $this->transisi($p, Status::Diterima, [
                 'status' => $ke->value, 'jenis_bayar' => $jenis->value, 'tujuan' => $jenis->tujuan()->value,
                 'tagihan' => $tagihan, 'diterima_at' => now(), 'diterima_oleh' => $operator->id,
-            ] + array_map(fn ($v) => $v === '' ? null : $v, $kondisi),
-                'Sampel diterima dan diregistrasi dengan kode '.$kode.' (No. agenda '.$p->no_agenda.'). '
+            ] + array_map(fn ($v) => ($v = is_string($v) ? trim($v) : $v) === '' ? null : $v, $kondisi),
+                'Sampel diterima dan diregistrasi dengan kode '.$kode.' (No. agenda '.$p->no_agenda.')'
+                .(trim((string) ($kondisi['penerima_nama'] ?? '')) !== '' ? ', petugas penerima '.trim($kondisi['penerima_nama']) : '').'. '
                 ."Tujuan permohonan: {$jenis->label()}. "
                 .($jenis->bayarDiAwal() ? 'Menunggu penerbitan kode billing SIMPONI.' : 'Dibayar di belakang; siap dibuatkan surat tugas.'), $operator);
 
@@ -483,16 +484,17 @@ class Workflow
         });
     }
 
-    /** Penyelia preparasi selesai menyiapkan sampel; sampel diteruskan ke penyelia tiap lab dan namanya menjadi Petugas Preparasi di Lembar Disposisi. */
-    public function selesaiPreparasi(Permohonan $p, User $petugas): void
+    /** Penyelia preparasi selesai menyiapkan sampel; sampel diteruskan ke penyelia tiap lab. Nama Petugas Preparasi di Lembar Disposisi diambil dari isian, bukan akun yang login (Zoom 10 Des). */
+    public function selesaiPreparasi(Permohonan $p, User $petugas, ?string $namaPetugas = null): void
     {
-        $this->tx(function () use ($p, $petugas) {
+        $namaPetugas = trim((string) $namaPetugas) ?: $petugas->nama;
+        $this->tx(function () use ($p, $petugas, $namaPetugas) {
             $this->kunci($p);
             $this->pastikanStatus($p, Status::Preparasi);
             $this->setujui($p, Persetujuan::PREPARASI, null, $petugas);
             $labs = Lab::query()->whereIn('id', $p->suratTugas()->pluck('lab_id'))->orderBy('urutan')->pluck('nama');
-            $this->transisi($p, Status::Preparasi, ['status' => Status::DiLab->value],
-                "Preparasi selesai oleh {$petugas->nama}. Sampel diteruskan ke penyelia bidang ".$labs->join(', ', ' dan '), $petugas);
+            $this->transisi($p, Status::Preparasi, ['status' => Status::DiLab->value, 'petugas_preparasi' => mb_substr($namaPetugas, 0, 150)],
+                "Preparasi selesai oleh {$namaPetugas}. Sampel diteruskan ke penyelia bidang ".$labs->join(', ', ' dan '), $petugas);
         });
     }
 

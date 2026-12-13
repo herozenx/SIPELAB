@@ -181,6 +181,13 @@
               <div><label for="suhu" class="label">Suhu (°C)</label><input id="suhu" name="suhu" value="{{ old('suhu') }}" class="input num" maxlength="10" placeholder="-18"></div>
               <div><label for="berat" class="label">Berat/volume</label><input id="berat" name="berat" value="{{ old('berat') }}" class="input num" maxlength="20" placeholder="500 g"></div>
             </div>
+            <div class="max-w-md">
+              <label for="penerima_nama" class="label">Petugas Penerima Contoh Uji <span class="text-karang-600" aria-hidden="true">*</span></label>
+              <input id="penerima_nama" name="penerima_nama" value="{{ old('penerima_nama') }}" class="input" maxlength="150" list="pilihan-personel" autocomplete="off" required placeholder="Pilih atau ketik nama petugas">
+              <p class="hint">Dicetak di FPPCU dan Bukti Terima Sampel.</p>
+              @error('penerima_nama')<p class="error">{{ $message }}</p>@enderror
+            </div>
+            <datalist id="pilihan-personel">@foreach (\App\Models\Permohonan::pilihanPersonel() as $nm)<option value="{{ $nm }}"></option>@endforeach</datalist>
             <button class="btn-primary" data-confirm="Registrasi sampel {{ $p->kodeTampil() }} ke buku sampel?">Registrasi sampel</button>
           </form>
         </section>
@@ -384,8 +391,14 @@
           @can('preparasi', $p)
             <div class="flex flex-wrap gap-2">
               <a href="{{ route('agenda-preparasi.pdf', ['bulan' => ($p->diterima_at ?? now())->format('Y-m')]) }}" target="_blank" rel="noopener" class="btn-ghost"><x-ikon n="berkas" class="h-4 w-4" />Agenda preparasi</a>
-              <form method="post" action="{{ route('permohonan.preparasi', $p) }}">
+              <form method="post" action="{{ route('permohonan.preparasi', $p) }}" class="flex w-full flex-wrap items-end gap-2">
                 @csrf
+                <div class="min-w-[16rem] flex-1 sm:max-w-sm">
+                  <label for="petugas_preparasi" class="label">Petugas Preparasi <span class="text-karang-600" aria-hidden="true">*</span></label>
+                  <input id="petugas_preparasi" name="petugas_preparasi" value="{{ old('petugas_preparasi') }}" class="input" maxlength="150" list="pilihan-personel-prep" autocomplete="off" required placeholder="Pilih atau ketik nama petugas">
+                  <datalist id="pilihan-personel-prep">@foreach (\App\Models\Permohonan::pilihanPersonel() as $nm)<option value="{{ $nm }}"></option>@endforeach</datalist>
+                  @error('petugas_preparasi')<p class="error">{{ $message }}</p>@enderror
+                </div>
                 <button class="btn-primary" data-confirm="Preparasi {{ $p->kodeTampil() }} selesai? Sampel diteruskan ke penyelia tiap lab."><x-ikon n="cek" class="h-4 w-4" />Selesai preparasi, teruskan ke penyelia</button>
               </form>
             </div>
@@ -870,7 +883,7 @@
         @endunless
         @if ($p->keterangan)<div><dt class="text-xs text-kabut-500">Keterangan</dt><dd class="mt-0.5 whitespace-pre-line">{{ $p->keterangan }}</dd></div>@endif
         <div><dt class="text-xs text-kabut-500">Diajukan</dt><dd class="mt-0.5">{{ tanggal($p->created_at) }}</dd></div>
-        @if ($p->diterima_at)<div><dt class="text-xs text-kabut-500">Sampel diterima</dt><dd class="mt-0.5">{{ tanggal($p->diterima_at) }}@if(! $pengguna && $p->penerima) oleh {{ $p->penerima->nama }}@endif</dd></div>@endif
+        @if ($p->diterima_at)<div><dt class="text-xs text-kabut-500">Sampel diterima</dt><dd class="mt-0.5">{{ tanggal($p->diterima_at) }}@if(! $pengguna && $p->namaPenerima() !== '') oleh {{ $p->namaPenerima() }}@endif</dd></div>@endif
       </dl>
     </section>
 

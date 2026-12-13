@@ -67,7 +67,7 @@ trait AlurUji
     protected function registrasi(Permohonan $p, string $jenis = 'MANDIRI', string $oleh = 'operator@lab.local'): void
     {
         $this->as($oleh)->post("/permohonan/{$p->id}/registrasi", [
-            'jenis_bayar' => $jenis, 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1], 'bentuk' => 'Beku', 'suhu' => '-18',
+            'jenis_bayar' => $jenis, 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1], 'bentuk' => 'Beku', 'suhu' => '-18', 'penerima_nama' => 'Yuyun Penerima',
         ])->assertSessionHasNoErrors()->assertSessionHas('success');
     }
 
@@ -111,7 +111,7 @@ trait AlurUji
     /** Penyelia preparasi menyelesaikan preparasi; sampel masuk ke lab. */
     protected function preparasi(Permohonan $p): void
     {
-        $this->as('preparasi@lab.local')->post("/permohonan/{$p->id}/preparasi")->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->as('preparasi@lab.local')->post("/permohonan/{$p->id}/preparasi", ['petugas_preparasi' => 'Mokmin Preparasi'])->assertSessionHasNoErrors()->assertSessionHas('success');
     }
 
     /** Analis lab mengisi semua parameter lab-nya lalu menyelesaikan. */

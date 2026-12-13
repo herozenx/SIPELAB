@@ -79,7 +79,7 @@
     <tr>
       <td>( {{ ($mengetahui ?? '') ?: '................................' }} )</td>
       <td>( {{ ($petugasPreparasi ?? '') ?: '................................' }} )</td>
-      @foreach ($labDipakai as $lab)<td>( {{ $lab->penyelia->first()?->nama ?? '................................' }} )</td>@endforeach
+      @foreach ($labDipakai as $lab)<td>( {{ ($penyelia[$lab->id] ?? '') ?: '................................' }} )</td>@endforeach
     </tr>
   </table>
 

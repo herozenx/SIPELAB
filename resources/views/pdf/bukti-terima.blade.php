@@ -59,7 +59,7 @@
   <table style="width:100%;margin-top:22px">
     <tr>
       <td class="tengah" style="width:50%">Pemohon,<div style="height:18mm"></div>( {{ $p->diinputPetugas() ? str_repeat('.', 30) : $pemohon->nama }} )</td>
-      <td class="tengah">Petugas Penerima Contoh Uji,<div style="height:18mm"></div>( {{ $p->penerima?->nama ?? '……………………' }} )</td>
+      <td class="tengah">Petugas Penerima Contoh Uji,<div style="height:18mm"></div>( {{ $p->namaPenerima() ?: '……………………' }} )</td>
     </tr>
   </table>
 

@@ -70,6 +70,25 @@ class Permohonan extends Model
         return $this->belongsTo(User::class, 'diterima_oleh');
     }
 
+    /** Petugas Penerima Contoh Uji yang dicetak: isian saat registrasi; data lama memakai akun yang meregistrasi. */
+    public function namaPenerima(): string
+    {
+        return (string) ($this->penerima_nama ?: $this->penerima?->nama);
+    }
+
+    /**
+     * Nama personel Balai (akun staf aktif) sebagai pilihan isian nama petugas di surat.
+     * Nama boleh juga diketik bebas untuk petugas yang tidak punya akun.
+     *
+     * @return \Illuminate\Support\Collection<int, string>
+     */
+    public static function pilihanPersonel(): \Illuminate\Support\Collection
+    {
+        return User::query()->where('aktif', true)
+            ->whereNotIn('role', [\App\Enums\Role::PenggunaJasa->value, \App\Enums\Role::Superadmin->value])
+            ->orderBy('nama')->pluck('nama')->unique()->values();
+    }
+
     /** Produk/jenis sampel dalam permohonan ini (minimal satu). */
     public function produk(): HasMany
     {

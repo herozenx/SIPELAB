@@ -410,11 +410,13 @@ class PermohonanController extends Controller
             'kemasan' => ['nullable', 'string', 'max:20'],
             'suhu' => ['nullable', 'string', 'max:10'],
             'berat' => ['nullable', 'string', 'max:20'],
+            'penerima_nama' => ['required', 'string', 'max:150'],
         ], [
             'jenis_bayar.required' => 'Tetapkan tujuan permohonan (jenis layanan).',
+            'penerima_nama.required' => 'Isi nama Petugas Penerima Contoh Uji.',
         ]);
         $jenis = JenisBayar::from($data['jenis_bayar']);
-        $kode = $this->wf->registrasi($permohonan, $request->user(), $jenis, collect($data)->only(['bentuk', 'kemasan', 'suhu', 'berat'])->all());
+        $kode = $this->wf->registrasi($permohonan, $request->user(), $jenis, collect($data)->only(['bentuk', 'kemasan', 'suhu', 'berat', 'penerima_nama'])->all());
         Audit::log('REGISTRASI_SAMPEL', 'permohonan', $permohonan->id, ['kode_sampel' => $kode, 'jenis_bayar' => $jenis->value]);
 
         return back()->with('success', "Sampel diregistrasi dengan kode {$kode}. "
@@ -508,7 +510,10 @@ class PermohonanController extends Controller
     public function preparasi(Request $request, Permohonan $permohonan)
     {
         Gate::authorize('preparasi', $permohonan);
-        $this->wf->selesaiPreparasi($permohonan, $request->user());
+        $data = $request->validate(['petugas_preparasi' => ['required', 'string', 'max:150']], [
+            'petugas_preparasi.required' => 'Isi nama Petugas Preparasi.',
+        ]);
+        $this->wf->selesaiPreparasi($permohonan, $request->user(), $data['petugas_preparasi']);
         Audit::log('SELESAI_PREPARASI', 'permohonan', $permohonan->id);
 
         return back()->with('success', 'Preparasi selesai. Sampel diteruskan ke penyelia tiap lab.');
@@ -609,7 +614,7 @@ class PermohonanController extends Controller
         $tanggal = \Illuminate\Support\Carbon::parse($request->query('tanggal', now()->format('Y-m-d')), config('app.timezone'))->startOfDay();
         $q = Permohonan::query()->whereNotNull('kode_sampel')
             ->whereBetween('masuk_lab_at', [$tanggal->copy(), $tanggal->copy()->endOfDay()])
-            ->with(['produk', 'parameter.analis', 'parameter.lab', 'tahap.operator']);
+            ->with(['produk', 'parameter.analis', 'parameter.lab', 'tahap.operator', 'suratTugas.penyelia']);
         if ($u->isLab()) {
             $q->whereHas('tahap', fn ($t) => $t->where('lab_id', $u->lab_id));
         }
@@ -617,15 +622,20 @@ class PermohonanController extends Controller
         $labs = Lab::query()->aktif()->orderBy('urutan')->with('penyelia')->get();
         $kodeParam = $rows->flatMap(fn ($p) => $p->parameter)->sortBy(fn ($x) => [$x->lab?->urutan, $x->parameter_id])
             ->map(fn ($x) => $x->nama)->unique()->values(); // Zoom 3 Des: ditulis lengkap (Formalin, bukan F)
-        // Zoom 3 Des: Petugas Preparasi terisi otomatis, Mengetahui = Penanggung Jawab Lab (Bu Dyah).
-        $petugasPreparasi = Persetujuan::query()->where('jenis', Persetujuan::PREPARASI)
-            ->whereIn('permohonan_id', $rows->pluck('id'))->with('user')->get()->pluck('user.nama')->filter()->unique()->join(', ');
+        // Zoom 10 Des: nama di surat dari isian, bukan akun yang login. Petugas Preparasi = isian saat preparasi selesai;
+        // data lama tanpa isian memakai akun yang menyelesaikan preparasi. Mengetahui = Penanggung Jawab Lab (Bu Dyah).
+        $akunPreparasi = Persetujuan::query()->where('jenis', Persetujuan::PREPARASI)
+            ->whereIn('permohonan_id', $rows->whereNull('petugas_preparasi')->pluck('id'))->with('user')->get()->pluck('user.nama');
+        $petugasPreparasi = $rows->pluck('petugas_preparasi')->merge($akunPreparasi)->filter()->unique()->join(', ');
+        // Penyelia tiap lab = penyelia yang dipilih di Surat Tugas sampel-sampel itu.
+        $penyelia = $labs->mapWithKeys(fn ($lab) => [$lab->id => $rows->flatMap(fn ($p) => $p->suratTugas->where('lab_id', $lab->id))
+            ->map(fn ($s) => $s->penyelia?->nama)->filter()->unique()->join(', ')]);
         $mengetahui = SuratTugas::pilihanPenanda()['s1']['nama'] ?? '';
         Audit::log('CETAK_DISPOSISI', 'permohonan', null, ['tanggal' => $tanggal->format('Y-m-d')]);
 
         return Pdf::respons('pdf.disposisi', [
             'tanggal' => $tanggal, 'rows' => $rows, 'labs' => $labs, 'kodeParam' => $kodeParam,
-            'petugasPreparasi' => $petugasPreparasi, 'mengetahui' => $mengetahui,
+            'petugasPreparasi' => $petugasPreparasi, 'mengetahui' => $mengetahui, 'penyelia' => $penyelia,
         ], 'Lembar Disposisi '.$tanggal->format('Y-m-d').'.pdf', $request->boolean('unduh'), 'landscape');
     }
 
