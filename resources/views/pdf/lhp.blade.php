@@ -126,8 +126,11 @@
           <td style="padding:0 2mm 0 0;vertical-align:middle"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:16.5mm;height:15mm"></td>
           <td style="padding:0;vertical-align:middle;text-align:left;font-family:Helvetica, Arial, sans-serif;font-size:8.6pt;font-weight:bold;line-height:1.2">Ditandatangani<br>Secara Elektronik</td>
         </tr></table>
-        @if ($ttdPenanda)<img src="{{ $ttdPenanda }}" style="height:15mm;max-width:35mm;vertical-align:bottom;margin-right:-1.5mm">@endif<b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b><br>
-        @if ($lhu->nipPenanda())NIP. {{ $lhu->nipPenanda() }}@endif
+        {{-- Zoom 10 Des: nama dan NIP sejajar (gambar tanda tangan tidak lagi menggeser nama), NIP dicetak tebal seperti nama. --}}
+        <table style="margin:0 auto;border-collapse:collapse"><tr>
+          @if ($ttdPenanda)<td style="padding:0 1mm 0 0;vertical-align:bottom"><img src="{{ $ttdPenanda }}" style="height:15mm;max-width:35mm"></td>@endif
+          <td style="padding:0;vertical-align:bottom;text-align:center"><b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b>@if ($lhu->nipPenanda())<br><b>NIP. {{ $lhu->nipPenanda() }}</b>@endif</td>
+        </tr></table>
       </td>
     </tr>
   </table>
