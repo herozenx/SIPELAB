@@ -13,6 +13,7 @@ use App\Models\PermohonanParameter;
 use App\Models\Persetujuan;
 use App\Models\TahapLab;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -190,6 +191,40 @@ class DashboardController extends Controller
         return view('dashboard.laporan', [
             'st' => $st, 'iz' => $iz, 'pnbp' => $pnbp, 'rata' => $rata,
             'perLab' => $perLab, 'bulanan' => $bulanan, 'total' => (int) $st->sum(),
+        ]);
+    }
+
+    /**
+     * Report bulanan hasil uji (Excel) seperti contoh Balai: ?bulan=2026-12 satu sheet,
+     * ?semester=2026-2 enam sheet (Juli26 ... Des26). Selalu dibuat dari data terbaru saat diunduh.
+     */
+    public function reportBulanan(Request $request)
+    {
+        $tz = config('app.timezone');
+        $xlsx = new \App\Support\Xlsx;
+        $lab = \App\Support\ReportBulanan::NAMA_LAB;
+        $sem = (string) $request->query('semester');
+        if (preg_match('/^(20\d\d)-([12])$/', $sem, $m)) {
+            $mulai = Carbon::create((int) $m[1], $m[2] === '1' ? 1 : 7, 1, 0, 0, 0, $tz);
+            foreach (range(0, 5) as $i) {
+                \App\Support\ReportBulanan::tulis($xlsx, $mulai->copy()->addMonths($i), $lab);
+            }
+            $nama = 'Data MM Semester '.($m[2] === '1' ? 'I' : 'II').' MUTU '.$m[1].'.xlsx';
+            $log = ['semester' => $sem];
+        } else {
+            $ym = (string) $request->query('bulan');
+            $ym = preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $ym) ? $ym : now()->format('Y-m');
+            $bulan = Carbon::createFromFormat('Y-m-d H:i:s', $ym.'-01 00:00:00', $tz);
+            \App\Support\ReportBulanan::tulis($xlsx, $bulan, $lab);
+            $nama = 'Data MM '.\App\Support\ReportBulanan::namaSheet($bulan).' MUTU.xlsx';
+            $log = ['bulan' => $ym];
+        }
+        \App\Support\Audit::log('UNDUH_REPORT_BULANAN', 'permohonan', null, $log);
+
+        return response($xlsx->isi(), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => \Symfony\Component\HttpFoundation\HeaderUtils::makeDisposition('attachment', $nama, preg_replace('/[^A-Za-z0-9._-]/', '_', $nama)),
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 }

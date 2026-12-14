@@ -24,6 +24,30 @@
   @endforeach
 </dl>
 
+<section class="panel mt-6">
+  <div class="panel-head"><h2>Report bulanan hasil uji</h2><span class="text-xs text-kabut-500">Excel</span></div>
+  <div class="panel-body">
+    <p class="text-sm text-kabut-600">Terisi otomatis dari sampel yang diterima di bulan itu, urut nomor agenda. Setiap diunduh memakai data terbaru; hasil yang belum diinput dibiarkan kosong.</p>
+    <div class="mt-4 flex flex-wrap items-end gap-6">
+      <form method="GET" action="{{ route('laporan.report-bulanan') }}" class="flex flex-wrap items-end gap-2">
+        <div><label for="rb-bulan" class="label">Per bulan</label><input id="rb-bulan" type="month" name="bulan" value="{{ now()->format('Y-m') }}" required class="input w-48"></div>
+        <button class="btn-ghost"><x-ikon n="berkas" class="h-4 w-4" />Unduh bulan</button>
+      </form>
+      <form method="GET" action="{{ route('laporan.report-bulanan') }}" class="flex flex-wrap items-end gap-2">
+        <div><label for="rb-semester" class="label">Per semester</label>
+          <select id="rb-semester" name="semester" class="input w-48">
+            @foreach (range(now()->year, now()->year - 2) as $th)
+              @foreach ([2, 1] as $sm)
+                <option value="{{ $th }}-{{ $sm }}" @selected($th === now()->year && $sm === (now()->month <= 6 ? 1 : 2))>Semester {{ $sm === 1 ? 'I' : 'II' }} {{ $th }}</option>
+              @endforeach
+            @endforeach
+          </select></div>
+        <button class="btn-ghost"><x-ikon n="berkas" class="h-4 w-4" />Unduh semester</button>
+      </form>
+    </div>
+  </div>
+</section>
+
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
   <section class="panel">
     <div class="panel-head"><h2>Hasil parameter per laboratorium</h2>
