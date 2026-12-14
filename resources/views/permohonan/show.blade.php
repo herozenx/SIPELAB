@@ -393,6 +393,26 @@
               <a href="{{ route('agenda-preparasi.pdf', ['bulan' => ($p->diterima_at ?? now())->format('Y-m')]) }}" target="_blank" rel="noopener" class="btn-ghost"><x-ikon n="berkas" class="h-4 w-4" />Agenda preparasi</a>
               <form method="post" action="{{ route('permohonan.preparasi', $p) }}" class="flex w-full flex-wrap items-end gap-2">
                 @csrf
+                {{-- Zoom 10 Des: Target Organ dicentang Penyelia Preparasi; kotak ketiga kosong untuk diisi sendiri. --}}
+                <div class="w-full space-y-3">
+                  @foreach ($p->produk as $pr)
+                    <fieldset>
+                      <legend class="label">Target Organ{{ $p->produk->count() > 1 ? ' · '.$pr->nama : '' }}</legend>
+                      <div class="flex flex-wrap items-center gap-2">
+                        @foreach (['otot' => 'Jaringan Otot', 'utuh' => 'Utuh'] as $k => $lbl)
+                          <label class="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-kabut-300 bg-white px-3 text-sm font-semibold text-tinta has-[:checked]:border-laut-600 has-[:checked]:bg-laut-50">
+                            <input type="checkbox" name="organ[{{ $pr->id }}][{{ $k }}]" value="1" @checked(old("organ.{$pr->id}.{$k}", $pr->{'organ_'.$k}))> {{ $lbl }}
+                          </label>
+                        @endforeach
+                        <span class="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-kabut-300 bg-white pl-3 pr-1">
+                          <span aria-hidden="true" class="block h-4 w-4 rounded-sm border border-kabut-500"></span>
+                          <input name="organ[{{ $pr->id }}][lain]" value="{{ old("organ.{$pr->id}.lain", $pr->organ_lain) }}" maxlength="60" aria-label="Target organ lain" class="w-40 border-0 bg-transparent px-1 py-1.5 text-sm focus:outline-none focus:ring-0">
+                        </span>
+                      </div>
+                      @error("organ.{$pr->id}.lain")<p class="error">{{ $message }}</p>@enderror
+                    </fieldset>
+                  @endforeach
+                </div>
                 <div class="min-w-[16rem] flex-1 sm:max-w-sm">
                   <label for="petugas_preparasi" class="label">Petugas Preparasi <span class="text-karang-600" aria-hidden="true">*</span></label>
                   <input id="petugas_preparasi" name="petugas_preparasi" value="{{ old('petugas_preparasi') }}" class="input" maxlength="150" list="pilihan-personel-prep" autocomplete="off" required placeholder="Pilih atau ketik nama petugas">

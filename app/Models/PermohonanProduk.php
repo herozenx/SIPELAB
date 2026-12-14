@@ -28,7 +28,7 @@ class PermohonanProduk extends Model
 
     protected function casts(): array
     {
-        return ['urut' => 'integer', 'jumlah' => 'integer'];
+        return ['urut' => 'integer', 'jumlah' => 'integer', 'organ_otot' => 'boolean', 'organ_utuh' => 'boolean'];
     }
 
     public function permohonan(): BelongsTo

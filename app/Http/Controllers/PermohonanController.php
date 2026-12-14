@@ -510,10 +510,17 @@ class PermohonanController extends Controller
     public function preparasi(Request $request, Permohonan $permohonan)
     {
         Gate::authorize('preparasi', $permohonan);
-        $data = $request->validate(['petugas_preparasi' => ['required', 'string', 'max:150']], [
+        $data = $request->validate([
+            'petugas_preparasi' => ['required', 'string', 'max:150'],
+            'organ' => ['nullable', 'array'],
+            'organ.*.otot' => ['nullable', 'boolean'],
+            'organ.*.utuh' => ['nullable', 'boolean'],
+            'organ.*.lain' => ['nullable', 'string', 'max:60'],
+        ], [
             'petugas_preparasi.required' => 'Isi nama Petugas Preparasi.',
+            'organ.*.lain.max' => 'Target organ paling banyak 60 karakter.',
         ]);
-        $this->wf->selesaiPreparasi($permohonan, $request->user(), $data['petugas_preparasi']);
+        $this->wf->selesaiPreparasi($permohonan, $request->user(), $data['petugas_preparasi'], $data['organ'] ?? []);
         Audit::log('SELESAI_PREPARASI', 'permohonan', $permohonan->id);
 
         return back()->with('success', 'Preparasi selesai. Sampel diteruskan ke penyelia tiap lab.');

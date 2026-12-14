@@ -49,7 +49,7 @@ final class AgendaPreparasi
      * Nomor dihitung dari semua sampel yang diterima di bulan itu supaya tidak bergeser saat surat tugas lain terbit.
      *
      * @param  Collection<int, Permohonan>  $diterima  semua permohonan bulan itu, urut nomor agenda
-     * @return array<int, array{no:?int, tanggal:mixed, kode:string, jenis:string, berat:array<int,string>}>
+     * @return array<int, array{no:?int, tanggal:mixed, kode:string, jenis:string, organ:list<array{0:string,1:bool}>, berat:array<int,string>}>
      */
     public static function baris(Collection $diterima): array
     {
@@ -67,6 +67,12 @@ final class AgendaPreparasi
                     // Seperti buku sampel: produk pertama tanpa akhiran A (.02, .02B, .02C).
                     'kode' => $n === 0 ? (string) $p->kode_sampel : (string) ($pr->kode ?: $p->kode_sampel),
                     'jenis' => mb_strtoupper((string) $pr->nama),
+                    // Target Organ (Zoom 10 Des): Jar. Otot, Utuh, dan satu kotak kosong yang diisi sendiri.
+                    'organ' => [
+                        ['Jar. Otot', (bool) ($pr->organ_otot ?? false)],
+                        ['Utuh', (bool) ($pr->organ_utuh ?? false)],
+                        [(string) ($pr->organ_lain ?? ''), ($pr->organ_lain ?? null) !== null],
+                    ],
                     'berat' => array_map(function (array $k) use ($param) {
                         $gram = $k[2] * $param->whereIn('kode', $k[3])->sum('jumlah');
 

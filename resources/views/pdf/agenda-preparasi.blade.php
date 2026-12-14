@@ -55,7 +55,7 @@
           <td class="nw">{{ $b['tanggal']?->locale('id')->translatedFormat('F Y') }}</td>
           <td class="nw">{{ $b['kode'] }}</td>
           <td class="kiri" style="width:29mm">{{ $b['jenis'] }}</td>
-          <td class="kiri nw">□ Ginjal<br>□ Mata, Otak<br>□ Jar. Otot<br>□ Utuh</td>
+          <td class="kiri nw">{!! collect($b['organ'])->map(fn ($o) => ($o[1] ? '☑' : '□').' '.e($o[0]))->join('<br>') !!}</td>
           @foreach ($b['berat'] as $g)<td style="width:5.4mm">{{ $g }}</td>@endforeach
           <td></td>
         </tr>

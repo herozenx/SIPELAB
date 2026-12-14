@@ -485,12 +485,21 @@ class Workflow
     }
 
     /** Penyelia preparasi selesai menyiapkan sampel; sampel diteruskan ke penyelia tiap lab. Nama Petugas Preparasi di Lembar Disposisi diambil dari isian, bukan akun yang login (Zoom 10 Des). */
-    public function selesaiPreparasi(Permohonan $p, User $petugas, ?string $namaPetugas = null): void
+    /** @param  array<int|string, array{otot?:mixed, utuh?:mixed, lain?:?string}>  $targetOrgan  [produk_id => centang Target Organ] */
+    public function selesaiPreparasi(Permohonan $p, User $petugas, ?string $namaPetugas = null, array $targetOrgan = []): void
     {
         $namaPetugas = trim((string) $namaPetugas) ?: $petugas->nama;
-        $this->tx(function () use ($p, $petugas, $namaPetugas) {
+        $this->tx(function () use ($p, $petugas, $namaPetugas, $targetOrgan) {
             $this->kunci($p);
             $this->pastikanStatus($p, Status::Preparasi);
+            foreach ($p->produk()->get() as $pr) {
+                $o = $targetOrgan[$pr->id] ?? [];
+                $pr->update([
+                    'organ_otot' => (bool) ($o['otot'] ?? false),
+                    'organ_utuh' => (bool) ($o['utuh'] ?? false),
+                    'organ_lain' => mb_substr(trim((string) ($o['lain'] ?? '')), 0, 60) ?: null,
+                ]);
+            }
             $this->setujui($p, Persetujuan::PREPARASI, null, $petugas);
             $labs = Lab::query()->whereIn('id', $p->suratTugas()->pluck('lab_id'))->orderBy('urutan')->pluck('nama');
             $this->transisi($p, Status::Preparasi, ['status' => Status::DiLab->value, 'petugas_preparasi' => mb_substr($namaPetugas, 0, 150)],
