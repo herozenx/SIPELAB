@@ -497,7 +497,7 @@
                   <div class="am-wrap">
                     @include('partials.agenda-mikro', [
                       'd' => $agenda, 'blok' => \App\Support\AgendaMikro::blok($x, $p), 'nama' => "lk[{$x->id}]",
-                      'hasilLhp' => $hasilDiLembar ? ['id' => "hasil-{$x->id}", 'name' => "hasil[{$x->id}][hasil]"] : null,
+                      'hasilLhp' => $hasilDiLembar ? ['id' => "hasil-{$x->id}", 'name' => "hasil[{$x->id}][hasil]", 'pangkat' => $x->pakaiPangkat()] : null,
                     ])
                   </div>
                   <p class="hint">Isi sel pengamatan seperti di formulir. @if($hasilDiLembar)Kolom Hasil adalah hasil yang dicetak di LHP.@else Hasil per sampel diisi di tabel; hasil yang dicetak di LHP diisi di kolom Hasil di bawah.@endif</p>
@@ -510,10 +510,10 @@
                 <div>
                   <label for="hasil-{{ $x->id }}" class="label">Hasil{{ $agenda ? " di LHP" : "" }}</label>
                   <div class="flex gap-2">
-                    <input id="hasil-{{ $x->id }}" name="hasil[{{ $x->id }}][hasil]" value="{{ old("hasil.{$x->id}.hasil", $x->hasil) }}" class="input" maxlength="150" placeholder="mis. Negatif/25 g, ND, 2,5 x 10³">
-                    <button type="button" class="btn-ghost btn-sm shrink-0 num" data-pangkat="hasil-{{ $x->id }}" aria-pressed="false" title="Ketik pangkat: tekan x², ketik angka pangkatnya, lalu tekan x² lagi">x²</button>
+                    <input id="hasil-{{ $x->id }}" name="hasil[{{ $x->id }}][hasil]" value="{{ old("hasil.{$x->id}.hasil", $x->hasil) }}" class="input" maxlength="150" placeholder="{{ $x->pakaiPangkat() ? 'mis. 2,5 x 10³ kol/g' : 'mis. Negatif/25 g, ND' }}">
+                    @if ($x->pakaiPangkat())<button type="button" class="btn-ghost btn-sm shrink-0 num" data-pangkat="hasil-{{ $x->id }}" aria-pressed="false" title="Ketik pangkat: tekan x², ketik angka pangkatnya, lalu tekan x² lagi">x²</button>@endif
                   </div>
-                  <p class="hint">Pangkat (mis. 10³): tekan <span class="num">x²</span>, ketik angkanya, tekan <span class="num">x²</span> lagi.</p>
+                  @if ($x->pakaiPangkat())<p class="hint">Pangkat (mis. 10³ atau 10⁴): tekan <span class="num">x²</span>, ketik angkanya, tekan <span class="num">x²</span> lagi.</p>@endif
                 </div>
                 @endif
                 <div>

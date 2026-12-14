@@ -24,7 +24,7 @@
       }
       if ($kunci === 'hasil' && $hasilLhp) {
           return '<input id="'.e($hasilLhp['id']).'" name="'.e($hasilLhp['name']).'" value="'.e(old(str_replace(['[', ']'], ['.', ''], $hasilLhp['name']), $nilai)).'" maxlength="150" class="am-in am-hasil" aria-label="Hasil">'
-            .'<button type="button" class="am-x2 num" data-pangkat="'.e($hasilLhp['id']).'" aria-pressed="false" title="Ketik pangkat: tekan x², ketik angka pangkatnya, lalu tekan x² lagi">x²</button>';
+            .(($hasilLhp['pangkat'] ?? true) ? '<button type="button" class="am-x2 num" data-pangkat="'.e($hasilLhp['id']).'" aria-pressed="false" title="Ketik pangkat: tekan x², ketik angka pangkatnya, lalu tekan x² lagi">x²</button>' : '');
       }
       $n = $nama.'['.$b['no'].']['.$kunci.']';
 

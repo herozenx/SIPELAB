@@ -46,6 +46,14 @@ class PermohonanParameter extends Model
         return $this->belongsTo(User::class, 'diinput_oleh');
     }
 
+    /** Zoom 10 Des: hasil berpangkat (mis. 2,5 x 10⁴ kol/g) hanya ada di ALT dan Staphylococcus aureus; tombol x² hanya untuk keduanya. */
+    public const KODE_PANGKAT = ['A', 'SA'];
+
+    public function pakaiPangkat(): bool
+    {
+        return in_array($this->kode, self::KODE_PANGKAT, true) || (bool) preg_match('/lempeng total|staphylococcus aureus/i', (string) $this->nama);
+    }
+
     public function sudahDiisi(): bool
     {
         return $this->hasil !== null && $this->memenuhi !== null;
