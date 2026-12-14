@@ -666,14 +666,6 @@
                 @error('penanda')<p class="error">{{ $message }}</p>@enderror
               </div>
             @endif
-            <div data-ttd-pdf data-pdfjs="{{ asset('vendor/pdfjs/pdf.min.js') }}" data-pdfjs-worker="{{ asset('vendor/pdfjs/pdf.worker.min.js') }}">
-              <label class="label" for="ttd-pdf">Unggah PDF tanda tangan penanda tangan</label>
-              <input id="ttd-pdf" type="file" accept=".pdf,application/pdf" required class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-laut-50 file:px-4 file:py-2.5 file:font-semibold file:text-laut-700">
-              <input type="hidden" name="ttd" value="">
-              <p class="hint" data-ttd-status>Tanda tangan di PDF ini dicetak di LHP di kiri nama penanda tangan.</p>
-              <img alt="Pratinjau tanda tangan" class="mt-2 hidden max-h-24 rounded border border-kabut-200 bg-white p-1" data-ttd-pratinjau>
-              @error('ttd')<p class="error">{{ $message }}</p>@enderror
-            </div>
             <button class="btn-ok" data-confirm="Sahkan LHP {{ $p->kodeTampil() }}? Nomor LHP dibuat dan tidak bisa dibatalkan."><x-ikon n="perisai" class="h-4 w-4" />Sahkan LHP</button>
           </form>
         </section>

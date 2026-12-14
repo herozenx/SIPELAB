@@ -78,7 +78,19 @@ class TargetOrganTest extends TestCase
 
     public function test_lhp_hanya_paraf_admin_tanpa_tanda_tangan_unggahan(): void
     {
-        $p = $this->sampaiSelesai();
+        $p = $this->ajukan();
+        $this->verifikasi($p);
+        $this->bayarLunas($p);
+        $this->suratTugas($p);
+        $this->ujiSemua($p);
+        $this->parafSemua($p);
+        $this->periksa($p);
+        $this->parafAdmin($p);
+        // Pengesahan tidak lagi meminta unggah PDF tanda tangan.
+        $form = $this->as('pj@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Sahkan LHP')->getContent();
+        $this->assertStringNotContainsString('PDF tanda tangan', $form);
+        $this->assertStringNotContainsString('name="ttd"', $form);
+        $this->sahkan($p);
         $html = $this->render("/permohonan/{$p->id}/lhp.pdf", 'pdf.lhp', 'operator@lab.local');
         $this->assertStringContainsString('Ditandatangani<br>Secara Elektronik', $html);
         // Paraf Admin dan tanda tangan unggahan memakai gambar uji yang sama: hanya boleh tercetak sekali.
