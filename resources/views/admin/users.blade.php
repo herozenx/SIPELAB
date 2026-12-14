@@ -59,7 +59,8 @@
       <div>
         <label for="u-role" class="label">Peran</label>
         <select id="u-role" name="role" class="input" data-reveal-select>
-          @foreach ($R::cases() as $r)<option value="{{ $r->value }}" @selected(old('role', $e?->role->value ?? 'petugas_lab') === $r->value)>{{ $r->label() }}</option>@endforeach
+          {{-- Super Admin cukup satu: pilihan ini hanya tampil saat mengubah akun Super Admin itu sendiri. --}}
+          @foreach ($R::cases() as $r)@continue($r === $R::Superadmin && $e?->role !== $R::Superadmin)<option value="{{ $r->value }}" @selected(old('role', $e?->role->value ?? 'petugas_lab') === $r->value)>{{ $r->label() }}</option>@endforeach
         </select>
         <p class="hint" data-role-tugas>@foreach ($R::cases() as $r)<span data-reveal-when="{{ $r->value }}">{{ $r->tugas() }}</span>@endforeach</p>
       </div>

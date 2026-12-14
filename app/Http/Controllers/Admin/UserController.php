@@ -146,7 +146,12 @@ class UserController extends Controller
         $data = $request->validate([
             'nama' => ['required', 'string', 'min:3', 'max:100'],
             'email' => ['required', 'email:rfc', 'max:120', Rule::unique('users', 'email')->ignore($user?->id)],
-            'role' => ['required', Rule::enum(Role::class)],
+            // 14 Des: Super Admin cukup satu, jadi peran ini tidak bisa diberikan lagi ke akun lain.
+            'role' => ['required', Rule::enum(Role::class), function ($attr, $v, $fail) use ($user) {
+                if ($v === Role::Superadmin->value && $user?->role !== Role::Superadmin) {
+                    $fail('Peran Super Admin tidak bisa diberikan ke akun lain.');
+                }
+            }],
             'lab_id' => ['nullable', 'required_if:role,petugas_lab,penyelia', 'exists:labs,id'],
             'instansi' => ['nullable', 'string', 'max:150'],
             'alamat' => ['nullable', 'string', 'max:300'],
