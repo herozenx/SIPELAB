@@ -15,11 +15,12 @@ final class ReportBulanan
 {
     public const KOLOM = ['No', 'Jenis sampel', 'Parameter uji', 'Metode uji', 'Hasil uji', 'Tindaklanjut hasil Positif'];
 
-    public const LEBAR = [5, 42, 32, 30, 40, 29];
+    /** Lebar kolom sheet Juli26 file Balai. */
+    public const LEBAR = [4, 42, 31.4, 21.4, 41.1, 28.6];
 
     public const TINDAK_LANJUT = 'Dilaporkan ke UPI Terkait';
 
-    /** Nama instansi mengikuti LHP (PPMHKP); file contoh Balai masih memakai nama lama KIPM. */
+    /** Nama instansi mengikuti LHP (PPMHKP), disetujui 14 Des; file contoh Balai masih memakai nama lama KIPM. */
     public const NAMA_LAB = 'Laboratorium Uji Balai PPMHKP Surabaya II';
 
     private const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Juli', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -76,15 +77,15 @@ final class ReportBulanan
         return $hasil;
     }
 
-    /** Tambahkan satu sheet bulan ke berkas Excel. */
-    public static function tulis(Xlsx $xlsx, Carbon $bulan, string $namaLab): void
+    /** Tambahkan satu sheet bulan. Seperti file Balai, judul laporan hanya di sheet pertama. */
+    public static function tulis(Xlsx $xlsx, Carbon $bulan, string $namaLab, bool $judul = true): void
     {
-        $baris = [
+        $baris = $judul ? [
             [['v' => 'Nama Laboratorium : '.$namaLab, 's' => Xlsx::JUDUL]],
             [['v' => 'Laporan semester/tahun : '.self::semester($bulan), 's' => Xlsx::JUDUL]],
             [],
-            array_map(fn ($k) => ['v' => $k, 's' => Xlsx::KEPALA], self::KOLOM),
-        ];
+        ] : [];
+        $baris[] = array_map(fn ($k) => ['v' => $k, 's' => Xlsx::KEPALA], self::KOLOM);
         $gabung = [];
         foreach (self::data($bulan) as $s) {
             $awal = count($baris) + 1;

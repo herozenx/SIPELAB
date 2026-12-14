@@ -13,13 +13,13 @@ use ZipArchive;
  */
 final class Xlsx
 {
-    public const BIASA = 1;     // bergaris, rata atas, teks melipat
+    public const BIASA = 1;     // bergaris, rata tengah vertikal, teks melipat
 
-    public const TENGAH = 2;    // bergaris, rata tengah
+    public const TENGAH = 2;    // bergaris, rata tengah (mendatar dan vertikal)
 
-    public const KEPALA = 3;    // bergaris, tebal, rata tengah (judul kolom)
+    public const KEPALA = 3;    // bergaris, tebal 12 pt, rata tengah (judul kolom)
 
-    public const JUDUL = 4;     // tebal tanpa garis (judul laporan)
+    public const JUDUL = 4;     // tanpa garis, rata tengah vertikal (judul laporan)
 
     /** @var list<array{nama:string, lebar:list<float>, baris:list<list<mixed>>, gabung:list<string>}> */
     private array $sheet = [];
@@ -102,7 +102,7 @@ final class Xlsx
                 } elseif (is_int($v) || is_float($v)) {
                     $x .= '<c r="'.$ref.'" s="'.$gaya.'"><v>'.$v.'</v></c>';
                 } else {
-                    $x .= '<c r="'.$ref.'" s="'.$gaya.'" t="inlineStr"><is>'.self::teks((string) $v, $gaya === self::KEPALA || $gaya === self::JUDUL).'</is></c>';
+                    $x .= '<c r="'.$ref.'" s="'.$gaya.'" t="inlineStr"><is>'.self::teks((string) $v, false).'</is></c>';
                 }
             }
             $x .= '</row>';
@@ -114,7 +114,7 @@ final class Xlsx
         }
 
         return $x.'<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>'
-            .'<pageSetup paperSize="9" orientation="landscape"/></worksheet>';
+            .'<pageSetup paperSize="9" orientation="portrait"/></worksheet>';
     }
 
     /** Teks sel; pangkat (⁴ atau ^4 / ^{-2}) jadi potongan superscript. */
@@ -155,16 +155,16 @@ final class Xlsx
 
     private const GAYA = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         .'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        .'<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts>'
+        .'<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="12"/><name val="Calibri"/><family val="2"/></font></fonts>'
         .'<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
         .'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
         .'<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders>'
         .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
         .'<cellXfs count="5">'
         .'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-        .'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
-        .'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top" wrapText="1"/></xf>'
+        .'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
+        .'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
         .'<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
-        .'<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+        .'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>'
         .'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 }

@@ -207,7 +207,7 @@ class DashboardController extends Controller
         if (preg_match('/^(20\d\d)-([12])$/', $sem, $m)) {
             $mulai = Carbon::create((int) $m[1], $m[2] === '1' ? 1 : 7, 1, 0, 0, 0, $tz);
             foreach (range(0, 5) as $i) {
-                \App\Support\ReportBulanan::tulis($xlsx, $mulai->copy()->addMonths($i), $lab);
+                \App\Support\ReportBulanan::tulis($xlsx, $mulai->copy()->addMonths($i), $lab, $i === 0);
             }
             $nama = 'Data MM Semester '.($m[2] === '1' ? 'I' : 'II').' MUTU '.$m[1].'.xlsx';
             $log = ['semester' => $sem];
