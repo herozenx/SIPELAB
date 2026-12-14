@@ -62,7 +62,9 @@ class ReportBulananTest extends TestCase
 
         $this->assertStringContainsString('Laporan semester/tahun : Semester '.($p->diterima_at->month <= 6 ? 'I' : 'II').' /'.$p->diterima_at->year, $sheet);
         $this->assertStringContainsString('Tindaklanjut hasil Positif', $sheet);
-        $this->assertStringContainsString('('.$p->kode_sampel.')', $sheet);
+        // Jenis sampel apa adanya seperti buku sampel Balai, tanpa kode sampel lab.
+        $this->assertStringContainsString('>'.mb_strtoupper($p->produk()->first()->nama).'</t>', $sheet);
+        $this->assertStringNotContainsString((string) $p->kode_sampel, $sheet);
         $this->assertStringContainsString('Histamin', $sheet);
         $this->assertStringContainsString('152,4 mg/kg', $sheet);
         $this->assertSame(1, substr_count($sheet, 'Dilaporkan ke UPI Terkait'), 'Tindak lanjut hanya untuk hasil yang tidak memenuhi.');

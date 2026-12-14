@@ -52,17 +52,17 @@ final class ReportBulanan
         $hasil = [];
         foreach ($rows as $p) {
             $produk = $p->produk->isNotEmpty() ? $p->produk->values() : collect([(object) ['id' => null, 'kode' => null, 'nama' => $p->nama_sampel]]);
-            foreach ($produk as $n => $pr) {
+            foreach ($produk as $pr) {
                 $param = ($pr->id ? $p->parameter->where('produk_id', $pr->id) : $p->parameter)
                     ->sortBy(fn ($x) => [$x->lab?->urutan, $x->id])->values();
                 if ($param->isEmpty()) {
                     continue;
                 }
-                // Kode seperti Agenda Preparasi: produk pertama memakai kode sampel, berikutnya kode produk (.02B, .02C).
-                $kode = $n === 0 ? (string) $p->kode_sampel : (string) ($pr->kode ?: $p->kode_sampel);
+                // Seperti buku sampel Balai: Jenis sampel ditulis apa adanya dari isian (kode dari pelanggan, mis.
+                // "(5526) (K.3.4-001912)", memang bagian dari nama). Kode sampel lab (SP.x/...) tidak dicantumkan.
                 $hasil[] = [
                     'no' => count($hasil) + 1,
-                    'jenis' => trim(mb_strtoupper((string) $pr->nama).($kode !== '' ? ' ('.$kode.')' : '')),
+                    'jenis' => trim(mb_strtoupper((string) $pr->nama)),
                     'parameter' => $param->map(fn ($x) => [
                         'nama' => (string) $x->nama,
                         // Tanda * = parameter belum terakreditasi, seperti di LHP dan file Balai.
