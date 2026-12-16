@@ -10,7 +10,7 @@
   $baris = $produk->values()->map(fn ($x, $i) => [
       'kode' => chr(97 + $i),
       'nama' => $x->nama,
-      'param' => ($x->id ? $p->parameter->where('produk_id', $x->id) : $p->parameter)->pluck('kode')->filter()->unique()->join(', '),
+      'param' => ($x->id ? $p->parameter->where('produk_id', $x->id) : $p->parameter)->pluck('nama')->filter()->unique()->map(fn ($n) => (string) ilmiah($n))->join(', '),
       'titik' => $x instanceof \App\Models\PermohonanProduk ? $x->titikUji() : [],
       'berat' => $x->berat ?: $p->berat,
   ]);
@@ -101,7 +101,7 @@
         <tr>
           <td class="c">{{ $b['kode'] }}</td>
           <td>{{ $b['nama'] }}</td>
-          <td>{{ $b['param'] }}</td>
+          <td>{!! $b['param'] !!}</td>
           <td class="titik">@foreach (\App\Models\PermohonanProduk::TITIK_UJI as $t)<span class="cek">{!! $kotak(in_array($t, $b['titik'], true)) !!}</span>{{ $t }}{{ $loop->last ? '' : ' ' }}@endforeach</td>
           <td class="c">{{ $bentuk !== false ? $bentuk + 1 : '' }}</td>
           <td class="c">{{ $kemasan !== false ? $kemasan + 1 : '' }}</td>
@@ -144,13 +144,13 @@
         A = ALT metode SNI 2332.3-2015*<br>
         E1 = <i>Escherichia coli</i> metode ISO 16649-3-2015*<br>
         E2 = <i>Escherichia coli</i> metode SNI 2332.1-2015*<br>
-        C = <i>Coliform</i> metode SNI 2332.1-2015*<br>
+        C = Coliform metode SNI 2332.1-2015*<br>
         S = <i>Salmonella</i> spp. metode SNI ISO 6579-1:2017*<br>
         VP = <i>Vibrio parahaemolyticus</i> metode SNI 01-2332.5-2006*<br>
         VC = <i>Vibrio cholerae</i> metode SNI 01-2332.4-2006*<br>
         SA = <i>Staphylococcus aureus</i> metode SNI 2332.9-2015*<br>
-        ENTM = <i>Enterococci</i> metode Membran Filter SNI ISO 7899-2-2010*<br>
-        CM = <i>Coliform</i> metode Membran Filter SNI ISO 9308-1:2014*<br>
+        ENTM = Enterococci metode Membran Filter SNI ISO 7899-2-2010*<br>
+        CM = Coliform metode Membran Filter SNI ISO 9308-1:2014*<br>
         ECM = <i>Escherichia coli</i> metode Membran Filter SNI ISO 9308-1:2014*<br>
         LM = <i>Listeria monocytogenes</i>
       </td>
@@ -159,7 +159,7 @@
         <b>ORGANOLEPTIK</b>/<i>ORGANOLEPTIC TEST</i><br>
         O = Sensory test metode SNI 2346:2015*<br>
         <b>RADIONUKLIDA</b>/<i>RADIONUCLIDE</i><br>
-        Cs-137 = <i>Cesium-137</i> metode IKM/OK/LP/SUB II/1<br>
+        Cs-137 = Cesium-137 metode IKM/OK/LP/SUB II/1<br>
         <span style="font-size:5.4pt">(Spektro Gamma HPGe)*</span><br><br>
         <b>2) Kondisi Contoh Uji</b>/<i>Samples Condition</i><br>
         <b>Bentuk</b> &nbsp;&nbsp;: <b>(1)</b> Beku, <b>(2)</b> Segar,<br>

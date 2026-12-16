@@ -56,7 +56,7 @@
               <td style="padding:0;vertical-align:middle"><b>{{ $lab->nama }}</b></td>
             </tr></table>
             @if ($daftar->isNotEmpty())
-              <div class="kecil" style="margin:2px 0 0 6mm">{{ $daftar->map(fn ($x) => $x->nama.' ('.$x->metode.') ×'.$x->jumlah)->join('; ') }}</div>
+              <div class="kecil" style="margin:2px 0 0 6mm">{!! $daftar->map(fn ($x) => ilmiah($x->nama).' ('.e($x->metode).') ×'.$x->jumlah)->join('; ') !!}</div>
             @endif
           </div>
         @endforeach

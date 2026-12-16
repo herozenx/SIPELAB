@@ -295,7 +295,7 @@ class RevisiMasukanBalaiTest extends TestCase
         $this->as('mikro@lab.local')->get("/permohonan/{$p->id}")->assertOk()
             ->assertSee('AGENDA PEMERIKSAAN <i>Salmonella</i> sp.', false)->assertSee('METODE SNI ISO 6579.2017')
             ->assertSee("name=\"lk[{$s}][1][r0.tsia]\"", false)->assertSee("name=\"lk[{$s}][1][g2.enrichment]\"", false)
-            ->assertSee('AGENDA PEMERIKSAAN <i>Vibrio Parahaemolyticus</i>', false)->assertSee('10⁻³.3')
+            ->assertSee('AGENDA PEMERIKSAAN <i>Vibrio parahaemolyticus</i>', false)->assertSee('10⁻³.3')
             ->assertSee('AGENDA PEMERIKSAAN <i>E. coli</i> / Coliform', false)->assertSee('L/OK/SUB II/8.6c')
             ->assertSee("name=\"hasil[{$s}][hasil]\"", false);
 

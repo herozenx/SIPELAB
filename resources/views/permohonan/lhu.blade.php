@@ -91,7 +91,7 @@
                   <td class="text-center" rowspan="{{ $list->count() }}">{{ $loop->parent->iteration }}.</td>
                   <td rowspan="{{ $list->count() }}">{{ $bidang }}</td>
                 @endif
-                <td>{{ $x->nama }}@unless($x->akreditasi)*@endunless</td>
+                <td>{{ ilmiah($x->nama) }}@unless($x->akreditasi)*@endunless</td>
                 <td class="{{ $x->memenuhi === false ? 'font-bold' : '' }}">{!! \App\Support\Pangkat::html($x->hasil) !!}{{ $x->satuan && $x->hasil && ! str_contains($x->hasil, $x->satuan) ? ' '.$x->satuan : '' }}</td>
                 <td>{!! $x->persyaratan ? \App\Support\Pangkat::html($x->persyaratan) : '-' !!}</td>
                 <td>{{ $x->metode }}</td>

@@ -152,7 +152,7 @@
                     <tbody>
                       <tr><td class="font-semibold" colspan="2">Lama pengujian maksimal per parameter, sejak tanggal pengujian (bukan tanggal penerimaan sampel)</td></tr>
                       @foreach ($lamaUji as $x)
-                        <tr><td>{{ $x->nama }} <span class="text-xs text-kabut-500">{{ $x->metode }}</span></td><td class="num whitespace-nowrap text-right">{{ $x->lama_uji_hari ?? $x->lab?->norma_hari }} hari kerja</td></tr>
+                        <tr><td>{{ ilmiah($x->nama) }} <span class="text-xs text-kabut-500">{{ $x->metode }}</span></td><td class="num whitespace-nowrap text-right">{{ $x->lama_uji_hari ?? $x->lab?->norma_hari }} hari kerja</td></tr>
                       @endforeach
                       <tr><td class="text-kabut-500">Biaya administrasi per permohonan</td><td class="num text-right text-kabut-500">{{ rupiah($biayaAdmin) }}</td></tr>
                     </tbody>

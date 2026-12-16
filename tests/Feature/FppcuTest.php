@@ -28,7 +28,7 @@ class FppcuTest extends TestCase
         return [
             'jenis_layanan' => 'MANDIRI', 'setuju' => ['metode' => 1, 'biaya' => 1, 'waktu' => 1],
             'produk' => [['komoditas' => 'Krustasea', 'nama' => 'Udang Beku', 'jumlah' => 1, 'berat' => '2000 gram',
-                'parameter' => $this->idParameter('CS'), 'titik_uji' => $titik]],
+                'parameter' => $this->idParameter('CS', 'E1', 'S'), 'titik_uji' => $titik]],
         ];
     }
 
@@ -62,6 +62,9 @@ class FppcuTest extends TestCase
         // Tercentang: 2 titik uji + 3 kaji ulang + 3 persetujuan pemohon + 1 kesimpulan "dapat dilayani".
         $this->assertSame(9, substr_count($html, '&#9745;'));
         $this->assertMatchesRegularExpression('#<td class="c">1</td>#', $html);
+        // 16 Des: parameter uji ditulis lengkap, bukan kode singkatan; nama ilmiah dicetak miring.
+        $this->assertStringContainsString('<td>Cesium (Cs-137), <i>Escherichia coli</i>, <i>Salmonella</i> spp.</td>', $html);
+        $this->assertStringNotContainsString('<td>CS', $html);
 
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Formulir FPPCU (PDF)');
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/fppcu.pdf")->assertOk();

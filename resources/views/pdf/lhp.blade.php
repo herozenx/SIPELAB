@@ -71,7 +71,7 @@
                 <td class="tengah" rowspan="{{ $list->count() }}">{{ $loop->parent->iteration }}.</td>
                 <td rowspan="{{ $list->count() }}">{{ $bidang }}</td>
               @endif
-              <td>{{ $x->nama }}@unless($x->akreditasi)*@endunless</td>
+              <td>{{ ilmiah($x->nama) }}@unless($x->akreditasi)*@endunless</td>
               <td @if($x->memenuhi === false) class="tebal" @endif>{!! \App\Support\Pangkat::html($x->hasil) !!}</td>
               <td>{!! $x->persyaratan ? \App\Support\Pangkat::html($x->persyaratan) : '-' !!}</td>
               <td>{{ $x->metode }}</td>

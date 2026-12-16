@@ -205,7 +205,7 @@ final class AgendaMikro
             'CM' => [
                 'per_halaman' => 35,
                 'cocok' => ['9308-1'],
-                'judul' => 'AGENDA PEMERIKSAAN <i>E. coli dan Coliform</i>',
+                'judul' => 'AGENDA PEMERIKSAAN <i>E. coli</i> dan Coliform',
                 'metode' => 'METODE ISO 9308-1:2014',
                 'awal' => ['Tgl', 'KODE'],
                 'baris' => [[]],
@@ -293,7 +293,7 @@ final class AgendaMikro
             'VC' => [
                 'per_halaman' => 11,
                 'cocok' => ['2332.4'],
-                'judul' => 'AGENDA PEMERIKSAAN <i>Vibrio Cholerae</i>',
+                'judul' => 'AGENDA PEMERIKSAAN <i>Vibrio cholerae</i>',
                 'metode' => 'SNI 01 2332.4-2006',
                 'awal' => ['Tgl', 'No sampel'],
                 'baris' => [['10⁻¹'], ['10⁻²'], ['10⁻³']],
@@ -324,7 +324,7 @@ final class AgendaMikro
             'VP' => [
                 'per_halaman' => 4,
                 'cocok' => ['2332.5'],
-                'judul' => 'AGENDA PEMERIKSAAN <i>Vibrio Parahaemolyticus</i>',
+                'judul' => 'AGENDA PEMERIKSAAN <i>Vibrio parahaemolyticus</i>',
                 'metode' => 'SNI 01 2332.5-2006',
                 'awal' => ['Tanggal', 'No Sampel'],
                 'baris' => $tabung,

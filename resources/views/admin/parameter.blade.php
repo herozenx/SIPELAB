@@ -20,7 +20,7 @@
           @foreach ($list as $r)
             <tr class="{{ $r->aktif ? '' : 'opacity-60' }}">
               <td class="kode whitespace-nowrap">{{ $r->kode }}</td>
-              <td class="min-w-[200px]"><span class="font-semibold">{{ $r->nama }}</span>@unless($r->akreditasi)<span class="ml-1 text-xs text-kabut-500" title="Belum terakreditasi">*</span>@endunless<span class="block text-xs text-kabut-500">{{ $r->metode }}@if($r->satuan) · {{ $r->satuan }}@endif · {{ $r->lama_uji_hari ?? $r->lab->norma_hari }} hari{{ $r->lama_uji_hari ? '' : ' (norma lab)' }}</span>@unless($r->aktif)<span class="badge-bad mt-1">Nonaktif</span>@endunless</td>
+              <td class="min-w-[200px]"><span class="font-semibold">{{ ilmiah($r->nama) }}</span>@unless($r->akreditasi)<span class="ml-1 text-xs text-kabut-500" title="Belum terakreditasi">*</span>@endunless<span class="block text-xs text-kabut-500">{{ $r->metode }}@if($r->satuan) · {{ $r->satuan }}@endif · {{ $r->lama_uji_hari ?? $r->lab->norma_hari }} hari{{ $r->lama_uji_hari ? '' : ' (norma lab)' }}</span>@unless($r->aktif)<span class="badge-bad mt-1">Nonaktif</span>@endunless</td>
               <td class="whitespace-nowrap" data-label="Lab">{{ $r->lab->nama }}</td>
               <td class="text-sm text-kabut-600" data-label="Persyaratan">{{ $r->persyaratan ?: '–' }}</td>
               <td class="num whitespace-nowrap text-right {{ $r->tarif ? '' : 'text-karang-600' }}" data-label="Tarif">{{ rupiah($r->tarif) }}</td>

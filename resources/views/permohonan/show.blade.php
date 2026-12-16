@@ -340,7 +340,7 @@
             <ul class="divide-y divide-kabut-100 rounded-lg border border-kabut-200">
               @foreach ($penyeliaPerLab as $l)
                 <li class="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] sm:items-center">
-                  <span><span class="font-semibold">Lab {{ $l->nama }}</span><span class="block text-xs text-kabut-500">{{ $p->parameter->where('lab_id', $l->id)->map(fn ($x) => $x->nama.' ×'.$x->jumlah)->join(', ') }}</span></span>
+                  <span><span class="font-semibold">Lab {{ $l->nama }}</span><span class="block text-xs text-kabut-500">{!! $p->parameter->where('lab_id', $l->id)->map(fn ($x) => ilmiah($x->nama).' ×'.$x->jumlah)->join(', ') !!}</span></span>
                   @if ($l->penyelia->isEmpty())
                     <span class="text-xs text-karang-600">Belum ada penyelia di lab ini. Tambahkan di menu Tim lab.</span>
                   @else
@@ -463,7 +463,7 @@
               <ul class="mt-3 divide-y divide-kabut-100 rounded-lg border border-kabut-200">
                 @foreach ($parameter as $x)
                   <li class="flex flex-wrap items-center gap-3 px-3 py-2">
-                    <label for="analis-{{ $x->id }}" class="min-w-[9rem] flex-1 text-sm">@if($labelProduk($x))<span class="block text-xs font-semibold text-laut-700">{{ $labelProduk($x) }}</span>@endif<span class="font-semibold">{{ $x->kode ? $x->kode.' · ' : '' }}{{ $x->nama }}</span> <span class="text-kabut-500">×{{ $x->jumlah }}</span></label>
+                    <label for="analis-{{ $x->id }}" class="min-w-[9rem] flex-1 text-sm">@if($labelProduk($x))<span class="block text-xs font-semibold text-laut-700">{{ $labelProduk($x) }}</span>@endif<span class="font-semibold">{{ $x->kode ? $x->kode.' · ' : '' }}{{ ilmiah($x->nama) }}</span> <span class="text-kabut-500">×{{ $x->jumlah }}</span></label>
                     <select id="analis-{{ $x->id }}" name="analis[{{ $x->id }}]" class="input w-56 max-w-full py-1.5">
                       <option value="">– Belum ditugaskan –</option>
                       @foreach ($analisLab as $a)<option value="{{ $a->id }}" @selected((int) old("analis.{$x->id}", $x->analis_id) === $a->id)>{{ $a->nama }}</option>@endforeach
@@ -481,7 +481,7 @@
           @foreach ($parameter as $x)
             @php $bukanTugasSaya = $u->role === $R::PetugasLab && $x->analis_id && $x->analis_id !== $u->id; @endphp
             <fieldset class="rounded-lg border border-kabut-200 p-4 {{ $bukanTugasSaya ? 'bg-kabut-50 opacity-75' : '' }}" @disabled($bukanTugasSaya)>
-              <legend class="px-1 text-sm font-bold">@if($labelProduk($x))<span class="block text-xs font-semibold text-laut-700">{{ $labelProduk($x) }}</span>@endif{{ $x->kode ? $x->kode.' · ' : '' }}{{ $x->nama }} <span class="font-normal text-kabut-500">×{{ $x->jumlah }}</span></legend>
+              <legend class="px-1 text-sm font-bold">@if($labelProduk($x))<span class="block text-xs font-semibold text-laut-700">{{ $labelProduk($x) }}</span>@endif{{ $x->kode ? $x->kode.' · ' : '' }}{{ ilmiah($x->nama) }} <span class="font-normal text-kabut-500">×{{ $x->jumlah }}</span></legend>
               @if ($x->analis_id)<p class="mb-1 text-xs font-semibold {{ $x->analis_id === $u->id ? 'text-lamun-700' : 'text-kabut-500' }}">Analis: {{ $x->analis?->nama }}{{ $x->analis_id === $u->id ? ' (Anda)' : '' }}</p>@endif
                 <p class="text-xs text-kabut-500">Metode {{ $x->metode }} · Persyaratan: <span class="font-semibold text-tinta">{!! $x->persyaratan ? \App\Support\Pangkat::html($x->persyaratan) : '–' !!}</span>@if($x->satuan) · Satuan {{ $x->satuan }}@endif{{ $x->lama_uji_hari ? ' · Lama uji '.$x->lama_uji_hari.' hari kerja' : '' }}</p>
               @php
@@ -754,7 +754,7 @@
             <tr class="bg-kabut-50"><td colspan="6" class="text-xs font-bold uppercase tracking-wide text-kabut-500">{{ $bidang }}</td></tr>
             @foreach ($list as $x)
               <tr>
-                <td class="min-w-[160px]"><span class="font-semibold">{{ $x->nama }}</span>@unless($x->akreditasi)<span class="text-kabut-500">*</span>@endunless<span class="block text-xs text-kabut-500">@if($labelProduk($x)){{ $labelProduk($x) }} · @endif×{{ $x->jumlah }}</span></td>
+                <td class="min-w-[160px]"><span class="font-semibold">{{ ilmiah($x->nama) }}</span>@unless($x->akreditasi)<span class="text-kabut-500">*</span>@endunless<span class="block text-xs text-kabut-500">@if($labelProduk($x)){{ $labelProduk($x) }} · @endif×{{ $x->jumlah }}</span></td>
                 <td data-label="Hasil"><span>{!! $x->hasil !== null ? \App\Support\Pangkat::html($x->hasil) : '–' !!}@if($x->memenuhi !== null)<span class="mt-1 block w-fit {{ $x->memenuhi ? 'badge-ok' : 'badge-bad' }}">{{ $x->memenuhi ? 'Memenuhi' : 'Tidak memenuhi' }}</span>@endif</span></td>
                 <td class="text-sm text-kabut-600" data-label="Persyaratan">{!! $x->persyaratan ? \App\Support\Pangkat::html($x->persyaratan) : '–' !!}</td>
                 <td class="text-sm text-kabut-600" data-label="Metode">{{ $x->metode }}</td>
@@ -779,7 +779,7 @@
           <tbody>
             @foreach ($parameter as $x)
               <tr>
-                <td class="font-semibold">{{ $x->kode ? $x->kode.' · ' : '' }}{{ $x->nama }}@if($labelProduk($x))<span class="block text-xs font-normal text-kabut-500">{{ $labelProduk($x) }}</span>@endif</td>
+                <td class="font-semibold">{{ $x->kode ? $x->kode.' · ' : '' }}{{ ilmiah($x->nama) }}@if($labelProduk($x))<span class="block text-xs font-normal text-kabut-500">{{ $labelProduk($x) }}</span>@endif</td>
                 <td data-label="Bidang">{{ $x->bidang }}</td>
                 <td class="text-sm text-kabut-600" data-label="Metode">{{ $x->metode }}</td>
                 <td class="num text-right" data-label="Jumlah uji">{{ $x->jumlah }}</td>

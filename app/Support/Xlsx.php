@@ -117,19 +117,24 @@ final class Xlsx
             .'<pageSetup paperSize="9" orientation="portrait"/></worksheet>';
     }
 
-    /** Teks sel; pangkat (⁴ atau ^4 / ^{-2}) jadi potongan superscript. */
+    /** Teks sel; pangkat (⁴ atau ^4 / ^{-2}) jadi potongan superscript, nama ilmiah (Escherichia coli) jadi miring. */
     private static function teks(string $v, bool $tebal): string
     {
         $atas = ['⁰' => '0', '¹' => '1', '²' => '2', '³' => '3', '⁴' => '4', '⁵' => '5', '⁶' => '6', '⁷' => '7', '⁸' => '8', '⁹' => '9', '⁻' => '-', '⁺' => '+'];
-        $bagian = preg_split('/([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+|\^\{[^}]{1,10}\}|\^[+\-−]?[0-9]{1,4})/u', $v, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
-        if (count($bagian) === 1 && ! preg_match('/^(\^|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺])/u', $v)) {
+        $potong = [];
+        foreach (Ilmiah::potong($v) as [$teks, $miring]) {
+            $bagian = preg_split('/([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+|\^\{[^}]{1,10}\}|\^[+\-−]?[0-9]{1,4})/u', $teks, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+            foreach ($bagian as $b) {
+                $pangkat = (bool) preg_match('/^(\^|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺])/u', $b);
+                $potong[] = [$pangkat ? strtr(trim(ltrim($b, '^'), '{}'), $atas) : $b, $miring, $pangkat];
+            }
+        }
+        if (count($potong) === 1 && ! $potong[0][1] && ! $potong[0][2]) {
             return '<t xml:space="preserve">'.self::esc($v).'</t>';
         }
         $x = '';
-        foreach ($bagian as $b) {
-            $pangkat = preg_match('/^(\^|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺])/u', $b);
-            $t = $pangkat ? strtr(trim(ltrim($b, '^'), '{}'), $atas) : $b;
-            $x .= '<r><rPr>'.($tebal ? '<b/>' : '').($pangkat ? '<vertAlign val="superscript"/>' : '').'<sz val="11"/><rFont val="Calibri"/><family val="2"/></rPr>'
+        foreach ($potong as [$t, $miring, $pangkat]) {
+            $x .= '<r><rPr>'.($tebal ? '<b/>' : '').($miring ? '<i/>' : '').($pangkat ? '<vertAlign val="superscript"/>' : '').'<sz val="11"/><rFont val="Calibri"/><family val="2"/></rPr>'
                 .'<t xml:space="preserve">'.self::esc($t).'</t></r>';
         }
 

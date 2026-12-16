@@ -117,7 +117,7 @@
                              @checked($dipilih->contains($x->id))>
                       <span class="min-w-0">
                         <span class="block text-sm font-semibold text-tinta">
-                          {{ $x->nama }}@unless($x->akreditasi)<span class="text-kabut-600" title="Belum terakreditasi"> *</span>@endunless
+                          {{ ilmiah($x->nama) }}@unless($x->akreditasi)<span class="text-kabut-600" title="Belum terakreditasi"> *</span>@endunless
                         </span>
                         <span class="mt-0.5 block text-xs text-kabut-600">
                           {{ $x->kode }} &middot; {{ $x->metode }}{{ $x->lama_uji_hari ? ' · '.$x->lama_uji_hari.' hari kerja' : '' }}

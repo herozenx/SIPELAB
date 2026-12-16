@@ -51,7 +51,7 @@
     <thead><tr><th style="width:8mm">No.</th>@if ($p->produk->count() > 1)<th>Produk</th>@endif<th>Bidang</th><th>Parameter</th><th>Metode acuan</th><th style="width:18mm">Jumlah uji</th></tr></thead>
     <tbody>
       @foreach ($p->parameter as $i => $x)
-        <tr><td class="tengah">{{ $i + 1 }}</td>@if ($p->produk->count() > 1)<td>{{ $x->produk?->kode }}<br>{{ $x->produk?->nama }}</td>@endif<td>{{ $x->bidang }}</td><td>{{ $x->nama }}</td><td>{{ $x->metode }}</td><td class="tengah">{{ $x->jumlah }}</td></tr>
+        <tr><td class="tengah">{{ $i + 1 }}</td>@if ($p->produk->count() > 1)<td>{{ $x->produk?->kode }}<br>{{ $x->produk?->nama }}</td>@endif<td>{{ $x->bidang }}</td><td>{{ ilmiah($x->nama) }}</td><td>{{ $x->metode }}</td><td class="tengah">{{ $x->jumlah }}</td></tr>
       @endforeach
     </tbody>
   </table>
