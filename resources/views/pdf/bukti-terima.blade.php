@@ -24,7 +24,7 @@
   @include('pdf._kop')
 
   <h1>Bukti Terima Sampel</h1>
-  <div class="tengah"><b>Kode sampel: {{ $p->kode_sampel }}</b>@if ($p->no_agenda) &nbsp;·&nbsp; No. agenda: <b>{{ $p->no_agenda }}</b>@endif</div>
+  <div class="tengah"><b>Kode sampel: {{ $p->kode_sampel }}</b></div>
 
   <table class="data" style="margin-top:12px">
     @foreach ([

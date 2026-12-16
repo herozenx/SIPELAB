@@ -55,6 +55,8 @@ class NamaPetugasIsianTest extends TestCase
             $this->assertStringContainsString('( Yuyun Wahyuni )', $html, $view);
             $this->assertStringNotContainsString('( '.$operator.' )', $html, $view);
         }
+        // 16 Des: No. agenda tidak dicetak di bukti terima sampel.
+        $this->assertStringNotContainsString('No. agenda', $this->render("/permohonan/{$p->id}/bukti-terima.pdf", 'pdf.bukti-terima'));
     }
 
     public function test_petugas_preparasi_dan_penyelia_disposisi_dari_isian(): void
