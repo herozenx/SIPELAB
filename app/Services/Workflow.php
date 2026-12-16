@@ -246,7 +246,7 @@ class Workflow
         return $this->tx(function () use ($p, $operator, $jenis, $kondisi) {
             $this->kunci($p);
             $this->pastikanStatus($p, Status::Diterima);
-            $tagihan = $this->tagihan($p);
+            $tagihan = $jenis->gratis() ? 0 : $this->tagihan($p);
             $tgl = now()->format('dmy');
             $ke = $jenis->bayarDiAwal() ? Status::MenungguBilling : Status::SiapUji;
             // Kode SP yang diberikan saat diajukan dipakai bila jenis layanan & tanggal terima cocok;
@@ -274,7 +274,7 @@ class Workflow
                 'Sampel diterima dan diregistrasi dengan kode '.$kode.' (No. agenda '.$p->no_agenda.')'
                 .(trim((string) ($kondisi['penerima_nama'] ?? '')) !== '' ? ', petugas penerima '.trim($kondisi['penerima_nama']) : '').'. '
                 ."Tujuan permohonan: {$jenis->label()}. "
-                .($jenis->bayarDiAwal() ? 'Menunggu penerbitan kode billing SIMPONI.' : 'Dibayar di belakang; siap dibuatkan surat tugas.'), $operator);
+                .(match (true) { $jenis->gratis() => 'Tanpa pembayaran; siap dibuatkan surat tugas.', $jenis->bayarDiAwal() => 'Menunggu penerbitan kode billing SIMPONI.', default => 'Dibayar di belakang; siap dibuatkan surat tugas.' }), $operator);
 
             return $kode;
         });
@@ -841,7 +841,7 @@ class Workflow
             $lhu->fill(['hash' => $hash, 'signature' => $sig])->save();
             $p->setRelation('lhu', $lhu);
 
-            $ke = $p->mandiri() ? Status::Selesai : Status::MenungguBilling;
+            $ke = $p->mandiri() || $p->gratis() ? Status::Selesai : Status::MenungguBilling;
             $this->transisi($p, Status::MenungguPengesahan, ['status' => $ke->value],
                 "LHP {$nomor} disahkan oleh {$pj->nama}. "
                 .($ke === Status::Selesai ? 'LHP selesai dan dapat diambil di kantor Balai' : 'Menunggu billing SIMPONI (dibayar di belakang)'), $pj);

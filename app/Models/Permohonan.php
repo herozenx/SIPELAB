@@ -172,6 +172,12 @@ class Permohonan extends Model
         return $this->lhu?->nomor !== null;
     }
 
+    /** Monitoring dan Uji Profisiensi: tanpa billing, LHP langsung selesai setelah disahkan. */
+    public function gratis(): bool
+    {
+        return (bool) $this->jenis_bayar?->gratis();
+    }
+
     /** Tahap pembayaran setelah LHP disahkan (layanan non-Mandiri). */
     public function menungguPelunasan(): bool
     {
