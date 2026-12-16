@@ -60,6 +60,7 @@ class NamaPetugasIsianTest extends TestCase
         $bukti = $this->render("/permohonan/{$p->id}/bukti-terima.pdf", 'pdf.bukti-terima');
         $this->assertStringNotContainsString('No. agenda', $bukti);
         $this->assertStringNotContainsString('(Bayar di awal', $bukti);
+        $this->assertStringNotContainsString(' (Krustasea)', $bukti);
         $this->assertStringContainsString('Uji Mandiri', $bukti);
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Uji Mandiri')->assertDontSee('Bayar di awal');
         $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Bayar di awal, sebelum sampel diuji');
