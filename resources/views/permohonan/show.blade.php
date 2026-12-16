@@ -887,7 +887,7 @@
         @unless ($lab)
           @if ($pengguna)<div><dt class="text-xs text-kabut-500">Nama PT</dt><dd class="mt-0.5 font-semibold">{{ $p->namaPelanggan() }}</dd></div>@endif
           @if ($p->asal_sampel)<div><dt class="text-xs text-kabut-500">Asal</dt><dd class="mt-0.5 font-semibold">{{ $p->asal_sampel }}</dd></div>@endif
-          <div><dt class="text-xs text-kabut-500">Tujuan permohonan</dt><dd class="mt-0.5 font-semibold">{{ $p->jenis_bayar->label() }}<span class="block text-xs font-normal text-kabut-500">{{ $p->jenis_bayar->keterangan() }}</span></dd></div>
+          <div><dt class="text-xs text-kabut-500">Tujuan permohonan</dt><dd class="mt-0.5 font-semibold">{{ $p->jenis_bayar->label() }}@unless ($pengguna)<span class="block text-xs font-normal text-kabut-500">{{ $p->jenis_bayar->keterangan() }}</span>@endunless</dd></div>
           @if ($p->pemohon_setuju_at)<div><dt class="text-xs text-kabut-500">Pemohon menyetujui</dt><dd class="mt-0.5">Metode, biaya, dan waktu pengujian</dd></div>@endif
           @if ($p->kaji_ulang && ($p->kaji_ulang['kesimpulan'] ?? null) !== 'tidak')
             <div><dt class="text-xs text-kabut-500">Kaji ulang permintaan</dt><dd class="mt-0.5">{{ \App\Services\Workflow::KESIMPULAN[$p->kaji_ulang['kesimpulan']] ?? '–' }}@if(! empty($p->kaji_ulang['catatan']))<span class="block text-xs text-kabut-500">{{ $p->kaji_ulang['catatan'] }}</span>@endif</dd></div>
@@ -927,7 +927,7 @@
         <dl class="panel-body grid gap-3 text-sm">
           <div><dt class="text-xs text-kabut-500">{{ $p->kode_billing ? 'Tagihan' : 'Perkiraan tagihan' }}</dt><dd class="num mt-0.5 font-bold">{{ rupiah($p->kode_billing ? $p->tagihan : $perkiraanTagihan) }}</dd></div>
           <div><dt class="text-xs text-kabut-500">Kode billing SIMPONI</dt><dd class="num mt-0.5 font-semibold">{{ $p->kode_billing ?: ($mandiri ? 'Terbit setelah sampel diregistrasi' : 'Terbit setelah LHP disahkan') }}</dd></div>
-          <p class="text-xs text-kabut-500">{{ $p->jenis_bayar->keterangan() }}.</p>
+          @unless ($pengguna)<p class="text-xs text-kabut-500">{{ $p->jenis_bayar->keterangan() }}.</p>@endunless
         </dl>
       </section>
     @endunless
