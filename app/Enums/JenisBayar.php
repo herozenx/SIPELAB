@@ -6,7 +6,8 @@ namespace App\Enums;
  * Jenis layanan = "Tujuan permohonan" (masukan Balai 25 Nov 2026).
  * - Pengguna jasa memilih saat mengajukan: Ekspor (Test Result), Uji Mandiri, Uji Banding, Pengujian Eksternal (3 Des).
  * - Petugas (Operator/Admin Lab) dapat menetapkan saat registrasi: Surveilen, Monitoring, Uji Profisiensi, Pengujian Eksternal.
- * Ekspor, Uji Mandiri, dan Uji Banding dibayar di awal (billing SIMPONI sebelum diuji); lainnya dibayar di belakang.
+ * Ekspor dan Uji Mandiri dibayar di awal (billing SIMPONI sebelum diuji); Monitoring, Uji Profisiensi, dan Uji Banding gratis (Balai 16 Des);
+ * Surveilen dan Pengujian Eksternal dibayar di belakang.
  */
 enum JenisBayar: string
 {
@@ -43,10 +44,10 @@ enum JenisBayar: string
         return [self::Surveilen, self::Monitoring, self::UjiProfisiensi, self::Eksternal];
     }
 
-    /** @return self[] layanan tanpa pembayaran sama sekali (Balai 16 Des: Monitoring dan Uji Profisiensi gratis). */
+    /** @return self[] layanan tanpa pembayaran sama sekali (Balai 16 Des: Monitoring, Uji Profisiensi, dan Uji Banding gratis). */
     public static function tanpaBayar(): array
     {
-        return [self::Monitoring, self::UjiProfisiensi];
+        return [self::Monitoring, self::UjiProfisiensi, self::UjiBanding];
     }
 
     public function gratis(): bool
@@ -57,7 +58,7 @@ enum JenisBayar: string
     /** @return self[] layanan yang dibayar sebelum sampel diuji. */
     public static function bayarAwal(): array
     {
-        return [self::TestResult, self::Mandiri, self::UjiBanding];
+        return [self::TestResult, self::Mandiri];
     }
 
     /** @return self[] semua jenis yang bisa ditetapkan petugas saat registrasi. */
@@ -98,7 +99,7 @@ enum JenisBayar: string
         return match ($this) {
             self::TestResult => 'Hasil uji untuk keperluan ekspor',
             self::Mandiri => 'Pengujian atas kemauan sendiri',
-            self::UjiBanding => 'Pembanding hasil uji laboratorium lain',
+            self::UjiBanding => 'Pembanding hasil uji laboratorium lain, tanpa biaya',
             default => $this->keterangan(),
         };
     }

@@ -22,7 +22,7 @@
       'Buat akun lalu pilih jenis layanan yang diinginkan',
       [
         'Isi nama penanggung jawab, nama usaha/instansi, alamat, email, telepon, dan kata sandi. Akun ini menjadi <b>admin perusahaan</b> yang bisa menambah akun operator. Operator dari PT lain? Isi <b>Nama PT operator</b>; PT itu bisa dipilih saat mengajukan.',
-        'Saat mengajukan, pilih tujuan permohonan: <b>Ekspor (Test Result)</b>, <b>Uji Mandiri</b>, <b>Uji Banding</b>, atau <b>Pengujian Eksternal</b>. Tiga yang pertama dibayar sebelum pengujian; Pengujian Eksternal dibayar setelah LHP terbit.',
+        'Saat mengajukan, pilih tujuan permohonan: <b>Ekspor (Test Result)</b>, <b>Uji Mandiri</b>, <b>Uji Banding</b>, atau <b>Pengujian Eksternal</b>. Ekspor dan Uji Mandiri dibayar sebelum pengujian, Pengujian Eksternal dibayar setelah LHP terbit, dan Uji Banding tanpa biaya.',
         'Surveilen, Monitoring, dan Uji Profisiensi ditetapkan petugas Balai dan dibayar setelah LHP terbit.',
       ],
       [['info', 'Nama usaha/instansi dicetak sebagai pemohon pada dokumen resmi.']], null],
@@ -133,9 +133,9 @@
               @case('jenis')
                 <div class="grid gap-4 md:grid-cols-3">
                   @foreach ([
-                    ['Ekspor · Uji Mandiri · Uji Banding', 'Diajukan online · bayar di awal', ['Ajukan permohonan online, kode SP.E / SP.M / SP.UB', 'Sampel diregistrasi di loket', 'Bayar billing SIMPONI, unggah bukti', 'Sampel diuji di lab', 'LHP selesai, diambil di kantor Balai'], 'bg-laut-600'],
-                    ['Pengujian Eksternal · Uji Profisiensi', 'Eksternal diajukan online, Profisiensi oleh petugas · bayar di belakang', ['Permohonan diterima Balai', 'Sampel diverifikasi, kode SP.PE / SP.UP', 'Sampel langsung diuji di lab', 'LHP disahkan, billing terbit', 'Bayar, lalu ambil LHP di kantor Balai'], 'bg-lamun-600'],
-                    ['Surveilen · Monitoring', 'Ditetapkan petugas · bayar di belakang', ['Permohonan diterima Balai', 'Sampel diverifikasi, kode SP.S / SP.MN', 'Sampel langsung diuji di lab', 'LHP disahkan, billing terbit', 'Bayar, lalu ambil LHP di kantor Balai'], 'bg-laut-800'],
+                    ['Ekspor · Uji Mandiri', 'Diajukan online · bayar di awal', ['Ajukan permohonan online, kode SP.E / SP.M', 'Sampel diregistrasi di loket', 'Bayar billing SIMPONI, unggah bukti', 'Sampel diuji di lab', 'LHP selesai, diambil di kantor Balai'], 'bg-laut-600'],
+                    ['Surveilen · Pengujian Eksternal', 'Surveilen oleh petugas, Eksternal diajukan online · bayar di belakang', ['Permohonan diterima Balai', 'Sampel diverifikasi, kode SP.S / SP.PE', 'Sampel langsung diuji di lab', 'LHP disahkan, billing terbit', 'Bayar, lalu ambil LHP di kantor Balai'], 'bg-lamun-600'],
+                    ['Uji Banding · Monitoring · Uji Profisiensi', 'Uji Banding diajukan online, lainnya oleh petugas · tanpa biaya', ['Permohonan diterima Balai', 'Sampel diverifikasi, kode SP.UB / SP.MN / SP.UP', 'Sampel langsung diuji di lab', 'LHP disahkan', 'Ambil LHP di kantor Balai'], 'bg-laut-800'],
                   ] as [$nama, $sub, $alur, $warna])
                     <div class="overflow-hidden rounded-xl ring-1 ring-kabut-200">
                       <div class="{{ $warna }} px-4 py-3 text-white"><p class="font-extrabold">{{ $nama }}</p><p class="text-xs opacity-90">{{ $sub }}</p></div>

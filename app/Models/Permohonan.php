@@ -155,7 +155,7 @@ class Permohonan extends Model
         return $this->kode_sampel ?: (string) $this->kode;
     }
 
-    /** Bayar di awal (layanan yang diajukan pengguna jasa: Ekspor, Uji Mandiri, Uji Banding). */
+    /** Bayar di awal: Ekspor dan Uji Mandiri. */
     public function mandiri(): bool
     {
         return ($this->jenis_bayar ?? JenisBayar::Mandiri)->bayarDiAwal();
@@ -172,7 +172,7 @@ class Permohonan extends Model
         return $this->lhu?->nomor !== null;
     }
 
-    /** Monitoring dan Uji Profisiensi: tanpa billing, LHP langsung selesai setelah disahkan. */
+    /** Monitoring, Uji Profisiensi, dan Uji Banding: tanpa billing, LHP langsung selesai setelah disahkan. */
     public function gratis(): bool
     {
         return (bool) $this->jenis_bayar?->gratis();

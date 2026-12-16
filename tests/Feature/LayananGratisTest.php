@@ -9,7 +9,7 @@ use Tests\Feature\Concerns\AlurUji;
 use Tests\TestCase;
 
 /**
- * Balai 16 Des: Monitoring dan Uji Profisiensi gratis. Tanpa billing di awal maupun pelunasan;
+ * Balai 16 Des: Monitoring, Uji Profisiensi, dan Uji Banding gratis. Tanpa billing di awal maupun pelunasan;
  * LHP langsung selesai setelah disahkan. Surveilen tetap dibayar di belakang.
  */
 class LayananGratisTest extends TestCase
@@ -41,7 +41,7 @@ class LayananGratisTest extends TestCase
 
     public function test_monitoring_dan_uji_profisiensi_tanpa_bayar(): void
     {
-        foreach (['MONITORING' => 'SP.MN/', 'UJI_PROFISIENSI' => 'SP.UP/'] as $jenis => $awalan) {
+        foreach (['MONITORING' => 'SP.MN/', 'UJI_PROFISIENSI' => 'SP.UP/', 'UJI_BANDING' => 'SP.UB/'] as $jenis => $awalan) {
             $p = $this->sampaiSah($jenis);
             $this->assertStringStartsWith($awalan, $p->kode_sampel);
             $this->assertSame(0, (int) $p->tagihan);
