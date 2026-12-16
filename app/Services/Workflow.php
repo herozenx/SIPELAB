@@ -596,7 +596,7 @@ class Workflow
         $tahap = $this->tahapTerbuka($p, $penyelia->lab_id) ?? throw new WorkflowException('Sampel ini tidak ada di antrean lab Anda.');
 
         return $this->tx(function () use ($p, $penyelia, $analis, $tahap) {
-            $boleh = User::query()->where('role', Role::PetugasLab->value)->where('lab_id', $penyelia->lab_id)->where('aktif', true)->pluck('nama', 'id');
+            $boleh = User::pilihanAnalis($penyelia->lab_id)->pluck('nama', 'id');
             $baris = PermohonanParameter::query()->where('permohonan_id', $p->id)->where('lab_id', $penyelia->lab_id)->get();
             $ubah = 0;
             foreach ($baris as $b) {

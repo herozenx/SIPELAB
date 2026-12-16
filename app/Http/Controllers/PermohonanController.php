@@ -350,7 +350,7 @@ class PermohonanController extends Controller
             'penyeliaPerLab' => $penyeliaPerLab,
             'pilihanPenanda' => $p->status === Status::SiapUji ? \App\Models\SuratTugas::pilihanPenanda() : [],
             'analisLab' => $tahapSaya && $u->role === Role::Penyelia
-                ? \App\Models\User::query()->where('role', Role::PetugasLab->value)->where('lab_id', $u->lab_id)->where('aktif', true)->orderBy('nama')->get(['id', 'nama'])
+                ? \App\Models\User::pilihanAnalis($u->lab_id)->get(['id', 'nama'])
                 : collect(),
             'sudahMenangani' => $tahapSaya && $tahapSaya->operator->contains('id', $u->id),
             'perkiraanTagihan' => $p->tagihan ?? $this->wf->tagihan($p),

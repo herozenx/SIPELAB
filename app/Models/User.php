@@ -14,7 +14,7 @@ class User extends Authenticatable
     /** Dianggap online bila ada aktivitas dalam N menit terakhir. */
     public const ONLINE_MENIT = 2;
 
-    protected $fillable = ['nama', 'email', 'password', 'role', 'lab_id', 'instansi', 'alamat', 'tipe_pengguna', 'telepon', 'nip', 'nik', 'induk_id', 'aktif', 'wajib_ganti_password'];
+    protected $fillable = ['nama', 'email', 'password', 'role', 'lab_id', 'instansi', 'alamat', 'tipe_pengguna', 'telepon', 'nip', 'nik', 'induk_id', 'aktif', 'wajib_ganti_password', 'panelis_organoleptik'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -28,6 +28,7 @@ class User extends Authenticatable
             'tipe_pengguna' => JenisBayar::class,
             'aktif' => 'boolean',
             'wajib_ganti_password' => 'boolean',
+            'panelis_organoleptik' => 'boolean',
             'locked_until' => 'datetime',
             'last_login_at' => 'datetime',
             'last_seen_at' => 'datetime',
@@ -148,6 +149,20 @@ class User extends Authenticatable
     public function jabatan(): string
     {
         return $this->role->label().($this->lab ? ' '.$this->lab->nama : '');
+    }
+
+    /**
+     * Pilihan analis di disposisi sebuah lab: analis aktif lab itu. Untuk Lab Organoleptik ditambah Panelis Standar
+     * dari tim lain sesuai SK KEP.80 (16 Des).
+     */
+    public static function pilihanAnalis(?int $labId): \Illuminate\Database\Eloquent\Builder
+    {
+        $organoleptik = $labId !== null && Lab::query()->whereKey($labId)->where('nama', Lab::ORGANOLEPTIK)->exists();
+
+        return static::query()->where('aktif', true)->where(fn ($q) => $q
+            ->where(fn ($a) => $a->where('role', Role::PetugasLab->value)->where('lab_id', $labId))
+            ->when($organoleptik, fn ($o) => $o->orWhere('panelis_organoleptik', true)))
+            ->orderBy('nama');
     }
 
     public function isLab(): bool

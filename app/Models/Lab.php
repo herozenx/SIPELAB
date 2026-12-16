@@ -24,6 +24,8 @@ class Lab extends Model
     }
 
     /** Analis/laboran dan penyelia yang ditempatkan di tim lab ini. */
+    public const ORGANOLEPTIK = 'Organoleptik';
+
     public function operator(): HasMany
     {
         return $this->hasMany(User::class)->whereIn('role', [Role::PetugasLab->value, Role::Penyelia->value])->orderBy('nama');

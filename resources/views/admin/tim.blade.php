@@ -48,6 +48,16 @@
             @endforeach
           </ul>
         @endif
+        @if ($lab->nama === \App\Models\Lab::ORGANOLEPTIK && $panelis->where('lab_id', '!=', $lab->id)->isNotEmpty())
+          <div class="border-t border-kabut-100 px-5 py-3.5">
+            <p class="text-xs font-semibold text-kabut-600">Panelis Standar dari tim lain, sesuai SK KEP.80 · bisa dipilih di disposisi analis Organoleptik</p>
+            <ul class="mt-2 flex flex-wrap gap-1.5">
+              @foreach ($panelis->where('lab_id', '!=', $lab->id) as $pn)
+                <li><a href="{{ route('tim.index', ['edit' => $pn->id]) }}" class="inline-flex items-center gap-1.5 rounded-full bg-kabut-100 px-2.5 py-1 text-xs font-semibold {{ $pn->aktif ? '' : 'opacity-60' }}">{{ $pn->nama }}<span class="font-normal text-kabut-500">{{ $pn->lab ? 'Lab '.$pn->lab->nama : $pn->role->label() }}</span></a></li>
+              @endforeach
+            </ul>
+          </div>
+        @endif
       </section>
     @endforeach
 
@@ -104,6 +114,7 @@
         <input id="t-telp" name="telepon" value="{{ old('telepon', $e?->telepon) }}" class="input num">
         @error('telepon')<p class="error">{{ $message }}</p>@enderror
       </div>
+      <label class="flex items-start gap-2 text-sm"><input type="hidden" name="panelis_organoleptik" value="0"><input type="checkbox" name="panelis_organoleptik" value="1" class="mt-0.5 h-4 w-4 accent-laut-600" @checked(old('panelis_organoleptik', $e?->panelis_organoleptik))><span><span class="font-semibold">Panelis Organoleptik</span><span class="block text-xs text-kabut-500">Bisa dipilih di disposisi analis Lab Organoleptik walaupun timnya lab lain.</span></span></label>
       @if ($e)
         <label class="flex items-center gap-2 text-sm font-semibold"><input type="hidden" name="aktif" value="0"><input type="checkbox" name="aktif" value="1" class="h-4 w-4 accent-laut-600" @checked(old('aktif', $e->aktif))> Akun aktif</label>
       @else

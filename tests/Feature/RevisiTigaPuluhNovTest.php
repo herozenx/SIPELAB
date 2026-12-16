@@ -195,7 +195,7 @@ class RevisiTigaPuluhNovTest extends TestCase
         $this->assertSame($sebelum, User::query()->count()); // tanpa --simpan tidak menyimpan apa pun
 
         $this->artisan('sipelab:personel', ['--simpan' => true])->assertSuccessful();
-        $this->assertSame($sebelum + 16, User::query()->count());
+        $this->assertSame($sebelum + 25, User::query()->count()); // 17 akun lab + 8 Panelis Standar yang belum punya akun (SK KEP.80, 16 Des)
         $zaki = User::query()->where('email', 'zaki.muhammad@lab.local')->firstOrFail();
         $this->assertSame('penyelia', $zaki->role->value);
         $this->assertSame('Mikrobiologi', $zaki->lab->nama);
@@ -203,7 +203,7 @@ class RevisiTigaPuluhNovTest extends TestCase
         $this->assertSame('Radionuklida', User::query()->where('email', 'iik.muslihul@lab.local')->firstOrFail()->lab->nama);
 
         $this->artisan('sipelab:personel', ['--simpan' => true])->assertSuccessful();
-        $this->assertSame($sebelum + 16, User::query()->count()); // dijalankan ulang tidak membuat ganda
+        $this->assertSame($sebelum + 25, User::query()->count()); // dijalankan ulang tidak membuat ganda
     }
 
     public function test_tabel_agenda_tidak_mendorong_form_keluar_panel(): void

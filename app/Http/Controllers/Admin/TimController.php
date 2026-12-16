@@ -25,6 +25,8 @@ class TimController extends Controller
     {
         $labs = Lab::query()->orderBy('urutan')->with(['operator' => fn ($q) => $q->orderByDesc('aktif')->orderBy('nama')])->get();
         $tanpaLab = User::query()->whereIn('role', self::PERAN)->whereNull('lab_id')->orderBy('nama')->get();
+        // Panelis Standar Organoleptik dari tim lain (SK KEP.80), ditampilkan di bawah Tim Lab Organoleptik.
+        $panelis = User::query()->where('panelis_organoleptik', true)->with('lab')->orderBy('nama')->get();
 
         // Beban kerja: jumlah sampel yang sedang ditangani tiap operator.
         $beban = TahapLab::query()->whereNull('selesai_at')
@@ -36,11 +38,12 @@ class TimController extends Controller
             $edit = User::query()->whereIn('role', self::PERAN)->find((int) $request->query('edit'));
         }
 
-        return view('admin.tim', compact('labs', 'tanpaLab', 'beban', 'edit'));
+        return view('admin.tim', compact('labs', 'tanpaLab', 'beban', 'edit', 'panelis'));
     }
 
     public function store(Request $request)
     {
+        $request->merge(['panelis_organoleptik' => $request->boolean('panelis_organoleptik')]);
         $data = $this->validated($request, null);
         $sementara = Str::password(12, symbols: false);
         $user = User::query()->create($data + [
@@ -56,7 +59,7 @@ class TimController extends Controller
     public function update(Request $request, User $user)
     {
         $this->pastikanOperator($user);
-        $request->merge(['aktif' => $request->boolean('aktif')]);
+        $request->merge(['aktif' => $request->boolean('aktif'), 'panelis_organoleptik' => $request->boolean('panelis_organoleptik')]);
         $data = $this->validated($request, $user) + $request->validate(['aktif' => ['boolean']]);
 
         $sensitif = $user->lab_id !== (int) $data['lab_id'] || $user->aktif !== (bool) $data['aktif'] || $user->role->value !== $data['role'];
@@ -108,6 +111,7 @@ class TimController extends Controller
             'role' => ['required', Rule::in(self::PERAN)],
             'telepon' => ['nullable', 'regex:/^[0-9+\-\s]{8,20}$/'],
             'nip' => ['nullable', 'regex:/^[0-9\s]{8,30}$/'],
+            'panelis_organoleptik' => ['boolean'],
         ], ['lab_id.required' => 'Pilih tim lab.', 'role.required' => 'Pilih peran: analis/laboran atau penyelia.']);
     }
 }
