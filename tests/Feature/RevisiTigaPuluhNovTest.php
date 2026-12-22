@@ -50,6 +50,57 @@ class RevisiTigaPuluhNovTest extends TestCase
         Carbon::setTestNow();
     }
 
+    /** Zoom 16 Des: sampel masuk Sabtu, penyelia menugaskan Senin, jadi tanggal pengujian di LHP Senin dan target ikut bergeser. */
+    public function test_tanggal_pengujian_sejak_penyelia_menugaskan_analis(): void
+    {
+        $tgl = fn ($d) => $d->setTimezone(config('app.timezone'))->format('Y-m-d');
+        Carbon::setTestNow(Carbon::parse('2026-12-12 13:00', config('app.timezone'))); // Sabtu
+        $p = $this->ajukan('pengguna@lab.local', ['O', 'E1', 'H']);
+        $this->verifikasi($p);
+        $this->bayarLunas($p);
+        $this->suratTugas($p);
+        $this->assertSame('2026-12-12', $tgl($p->fresh()->mulaiUji()));
+
+        $tugas = function (string $lab, string $analis) use ($p) {
+            $u = $this->u($analis);
+            $id = $p->parameter()->where('lab_id', $u->lab_id)->pluck('id');
+            $this->as("penyelia.{$lab}@lab.local")->post("/permohonan/{$p->id}/disposisi", ['analis' => $id->mapWithKeys(fn ($x) => [$x => $u->id])->all()])->assertSessionHas('success');
+        };
+        Carbon::setTestNow(Carbon::parse('2026-12-14 08:00', config('app.timezone'))); // Senin
+        $tugas('mikro', 'mikro@lab.local');
+        $p = $p->fresh();
+        $this->assertSame('2026-12-14', $tgl($p->mulaiUji()));
+        $this->assertSame('2026-12-12', $tgl($p->masuk_lab_at), 'Lembar Disposisi dan agenda tetap memakai tanggal masuk lab.');
+        $this->assertSame('2026-12-18', $tgl($p->target_selesai_at)); // Senin + 4 hari kerja
+        $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('4 hari kerja sejak pengujian dimulai');
+
+        // Mengganti analis besoknya tidak menggeser tanggal; lab lain yang menyusul tidak memajukan atau memundurkan awalnya.
+        Carbon::setTestNow(Carbon::parse('2026-12-15 08:00', config('app.timezone')));
+        $tugas('mikro', 'mikro2@lab.local');
+        $tugas('kimia', 'kimia@lab.local');
+        $p = $p->fresh();
+        $this->assertSame('2026-12-14', $tgl($p->mulaiUji()));
+        $this->assertSame('2026-12-18', $tgl($p->target_selesai_at));
+
+        foreach (['organo@lab.local', 'mikro2@lab.local', 'kimia@lab.local'] as $e) {
+            $this->ujiLab($p, $e);
+        }
+        $this->parafSemua($p);
+        $this->periksa($p);
+        $this->parafAdmin($p);
+        $this->sahkan($p);
+        $html = '';
+        view()->composer('pdf.lhp', function ($v) use (&$html) {
+            $html = $html ?: view()->file($v->getPath(), $v->getData())->render();
+        });
+        $r = $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp.pdf")->assertOk();
+        $this->assertStringContainsString('14 Desember 2026 – 15 Desember 2026', $html);
+        if ($ke = getenv('LAPORAN_KE')) {
+            file_put_contents($ke.'/lhp.pdf', $r->getContent());
+        }
+        Carbon::setTestNow();
+    }
+
     public function test_parameter_tanpa_lama_uji_memakai_norma_lab_dan_bisa_diatur_admin(): void
     {
         $kimia = Lab::query()->where('nama', 'Kimia')->firstOrFail();

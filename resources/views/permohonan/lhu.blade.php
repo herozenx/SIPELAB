@@ -2,7 +2,7 @@
   $urlCek = route('verifikasi', $lhu->kode_verifikasi);
   $S = \App\Models\Setting::class;
   $pemohon = $p->pemohon;
-  $tglUji = $p->tahap->min('masuk_at');
+  $tglUji = $p->mulaiUji();
   $tglUjiAkhir = $p->tahap->max('selesai_at');
   $rentangUji = $tglUji ? tanggal($tglUji, false).($tglUjiAkhir && tanggal($tglUjiAkhir, false) !== tanggal($tglUji, false) ? ' – '.tanggal($tglUjiAkhir, false) : '') : '–';
   $bulanPanjang = fn ($d) => $d ? $d->copy()->setTimezone(config('app.timezone'))->locale('id')->translatedFormat('j F Y') : '–';

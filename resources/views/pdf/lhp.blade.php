@@ -4,7 +4,7 @@
   $catatanSatu = \App\Models\Lhu::catatanHtml($lhu->coret());
   $urlCek = route('verifikasi', $lhu->kode_verifikasi);
   $tgl = fn ($d) => $d ? $d->copy()->setTimezone(config('app.timezone'))->locale('id')->translatedFormat('j F Y') : '-';
-  $mulai = $p->tahap->min('masuk_at');
+  $mulai = $p->mulaiUji();
   $akhir = $p->tahap->max('selesai_at');
   $rentang = $mulai ? $tgl($mulai).($akhir && $tgl($akhir) !== $tgl($mulai) ? ' – '.$tgl($akhir) : '') : '-';
 @endphp

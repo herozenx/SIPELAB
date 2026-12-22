@@ -77,6 +77,44 @@ class Organoleptik
         return $hasil;
     }
 
+    /** Judul kelompok dan nama kolom di report bulanan Balai (Data MM Semester II MUTU 2026, penulisan Agustus sampai November). */
+    private const KELOMPOK = ['beku' => 'Keadaan Beku', 'surimi' => 'Keadaan Beku', 'segar' => 'Keadaan Segar', 'kering' => 'Produk Kering', 'kaleng' => 'Produk Kaleng'];
+
+    private const NAMA_REPORT = ['diskolorasi' => 'Diskolorisasi', 'insang' => 'Kenampakan Insang', 'lendir' => 'Kenampakan Lendir', 'lipat' => 'Uji Lipat', 'gigit' => 'Uji Gigit'];
+
+    /**
+     * Rincian nilai untuk report bulanan: "A. Keadaan Beku", "  1. Lapisan es" 7,0, ..., "B. Thawing", ...
+     * Hanya kolom yang terisi, nomornya berurutan.
+     *
+     * @return list<array{0:string, 1:string}> [nama baris, nilai; judul kelompok tanpa nilai]
+     */
+    public static function rincian(?array $lembar): array
+    {
+        $jenis = $lembar['jenis'] ?? '';
+        $rata = self::rata($lembar);
+        $adaBeku = isset($rata['Lapisan es']) || isset($rata['Dehidrasi']) || isset($rata['Diskolorasi']);
+        $kelompok = [];
+        foreach (self::JENIS[$jenis][1] ?? [] as $k => $label) {
+            if (! isset($rata[$label])) {
+                continue;
+            }
+            $beku = in_array($k, ['es', 'dehidrasi', 'diskolorasi'], true);
+            // Surimi tanpa penilaian keadaan beku ditulis satu kelompok, seperti contoh Balai.
+            $thawing = ! $beku && ($jenis === 'beku' || ($jenis === 'surimi' && $adaBeku));
+            $nama = $jenis === 'segar' && $k === 'kenampakan' ? 'Kenampakan Mata' : (self::NAMA_REPORT[$k] ?? $label);
+            $kelompok[$thawing ? 'Thawing' : self::KELOMPOK[$jenis]][] = [$nama, number_format((float) str_replace(',', '.', $rata[$label]), 1, ',', '')];
+        }
+        $baris = [];
+        foreach (array_keys($kelompok) as $i => $judul) {
+            $baris[] = [chr(65 + $i).'. '.$judul, ''];
+            foreach ($kelompok[$judul] as $n => [$nama, $nilai]) {
+                $baris[] = ['  '.($n + 1).'. '.$nama, $nilai];
+            }
+        }
+
+        return $baris;
+    }
+
     /** Teks kolom Hasil di LHP, mis. "Kenampakan 7; Bau 7,3; Tekstur 7". */
     public static function teks(?array $lembar): ?string
     {

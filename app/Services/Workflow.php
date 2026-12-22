@@ -641,6 +641,16 @@ class Workflow
         return $tahap;
     }
 
+    /** Pengujian sebuah lab dimulai: batas norma lab dan target sampel jadi dihitung dari sekarang (Zoom 16 Des). */
+    private function mulaiUji(Permohonan $p, TahapLab $tahap): void
+    {
+        $now = now();
+        $tahap->update(['mulai_uji_at' => $now, 'batas_at' => HariKerja::batas($now, $tahap->norma_hari)]);
+        // Sampel jadi setelah lab terakhir selesai; lab yang belum menugaskan analis masih memakai batas sejak masuk lab.
+        $target = TahapLab::query()->where('permohonan_id', $p->id)->get()->max('batas_at');
+        Permohonan::query()->whereKey($p->id)->update(['target_selesai_at' => $target]);
+    }
+
     /** Tahap lab yang sedang berjalan untuk lab petugas ini, atau null. */
     public function tahapTerbuka(Permohonan $p, ?int $labId): ?TahapLab
     {
@@ -684,6 +694,8 @@ class Workflow
         return $this->tx(function () use ($p, $penyelia, $analis, $panelis, $tahap) {
             $boleh = User::pilihanAnalis($penyelia->lab_id)->pluck('nama', 'id');
             $baris = PermohonanParameter::query()->where('permohonan_id', $p->id)->where('lab_id', $penyelia->lab_id)->get();
+            // Hanya penugasan pertama yang memulai pengujian; mengganti analis tidak menggeser tanggalnya.
+            $mulai = ! $tahap->mulai_uji_at && ! $baris->contains(fn ($b) => $b->analis_id || $b->panelis);
             $ubah = 0;
             $namaPanelis = collect();
             foreach ($baris as $b) {
@@ -713,6 +725,9 @@ class Workflow
             }
             Permohonan::query()->whereKey($p->id)->update(['updated_at' => now()]);
             if ($ubah > 0) {
+                if ($mulai) {
+                    $this->mulaiUji($p, $tahap);
+                }
                 $this->catat($p, Status::DiLab, "Disposisi Lab {$penyelia->lab?->nama} oleh {$penyelia->nama}: "
                     .$dipakai->map(fn ($id) => $boleh[$id] ?? '?')->merge($namaPanelis->unique())->join(', '), $penyelia);
             }
@@ -1059,7 +1074,7 @@ class Workflow
                 $lama = $baris->map->only(['id', 'nama', 'hasil', 'memenuhi', 'keterangan', 'diinput_oleh', 'diinput_at', 'lembar_kerja'])->values()->all();
                 PermohonanParameter::query()->whereIn('id', $baris->pluck('id'))
                     ->update(['hasil' => null, 'memenuhi' => null, 'diinput_oleh' => null, 'diinput_at' => null, 'lembar_kerja' => null]);
-                $this->masukLab($p, $lab); // norma waktu dihitung ulang
+                $this->masukLab($p, $lab)->update(['mulai_uji_at' => now()]); // norma waktu dihitung ulang
             } else {
                 TahapLab::query()->where('permohonan_id', $p->id)->where('lab_id', $labId)->update(['selesai_at' => null]);
             }

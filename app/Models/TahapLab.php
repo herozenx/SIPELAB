@@ -19,6 +19,7 @@ class TahapLab extends Model
         return [
             'norma_hari' => 'integer',
             'masuk_at' => 'datetime',
+            'mulai_uji_at' => 'datetime',
             'batas_at' => 'datetime',
             'selesai_at' => 'datetime',
         ];

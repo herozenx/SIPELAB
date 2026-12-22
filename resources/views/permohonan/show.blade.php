@@ -67,7 +67,7 @@
       @endphp
       <p class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-kabut-200 pt-4 text-sm">
         <x-ikon n="jam" class="h-4 w-4 text-kabut-500" />
-        <span>Norma waktu sampel jadi <span class="font-semibold">{{ \App\Support\HariKerja::antara($p->masuk_lab_at, $p->target_selesai_at) }} hari kerja</span> (lama uji parameter terpanjang, sejak tanggal pengujian): target <span class="font-semibold">{{ tanggal($p->target_selesai_at, false) }}</span></span>
+        <span>Norma waktu sampel jadi <span class="font-semibold">{{ $p->tahap->max('norma_hari') }} hari kerja</span> (lama uji parameter terpanjang, sejak tanggal pengujian): target <span class="font-semibold">{{ tanggal($p->target_selesai_at, false) }}</span></span>
         <span class="badge-{{ $normaNada }}">{{ $normaTeks }}</span>
       </p>
     @endif
@@ -384,7 +384,7 @@
           <h2>{{ $p->status->tahapLhp() ? 'Penyusunan LHP' : 'Sampel sedang diproses/pengujian' }}</h2>
           <p class="mt-1 text-sm text-kabut-600">{{ $p->status->tahapLhp() ? 'Pengujian selesai. LHP sedang diperiksa dan disahkan oleh pejabat berwenang.' : 'Sampel Anda (kode '.$p->kode_sampel.') sedang diuji di laboratorium Balai.' }} Halaman ini diperbarui otomatis.{{ $mandiri || $gratis ? '' : ' Tagihan diterbitkan setelah LHP disahkan.' }}</p>
           @if ($p->target_selesai_at)
-            <p class="mt-3 text-sm">Perkiraan selesai: <span class="font-semibold">{{ tanggal($p->target_selesai_at, false) }}</span> <span class="text-kabut-500">({{ \App\Support\HariKerja::antara($p->masuk_lab_at, $p->target_selesai_at) }} hari kerja sejak pengujian dimulai)</span></p>
+            <p class="mt-3 text-sm">Perkiraan selesai: <span class="font-semibold">{{ tanggal($p->target_selesai_at, false) }}</span> <span class="text-kabut-500">({{ $p->tahap->max('norma_hari') }} hari kerja sejak pengujian dimulai)</span></p>
           @endif
         </div>
       </div></section>

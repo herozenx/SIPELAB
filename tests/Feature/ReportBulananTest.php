@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Support\Organoleptik;
+use App\Support\ReportBulanan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Concerns\AlurUji;
@@ -77,6 +79,44 @@ class ReportBulananTest extends TestCase
         $lain = $p->diterima_at->copy()->subMonths(2)->format('Y-m');
         $kosong = $this->buka($this->as('admin@lab.local')->get('/laporan/report-bulanan.xlsx?bulan='.$lain)->getContent());
         $this->assertStringNotContainsString((string) $p->kode_sampel, $kosong['xl/worksheets/sheet1.xml']);
+    }
+
+    public function test_nilai_sensori_satu_baris_per_kolom_seperti_contoh_balai(): void
+    {
+        $p = $this->ajukan(kode: ['O', 'E1', 'H']);
+        $this->verifikasi($p);
+        $this->bayarLunas($p);
+        $this->suratTugas($p);
+        $this->ujiLab($p, 'organo@lab.local'); // beku: kenampakan, bau, tekstur = 7
+
+        $param = ReportBulanan::data($p->fresh()->diterima_at)[0]['parameter'];
+        $organo = array_values(array_filter($param, fn ($x) => $x['nama'] === 'Sensory test :' || preg_match('/^(\s*\d|[A-Z])\. /', $x['nama'])));
+        $this->assertSame([['Sensory test :', ''], ['A. Thawing', ''], ['  1. Kenampakan', '7,0'], ['  2. Bau', '7,0'], ['  3. Tekstur', '7,0']],
+            array_map(fn ($x) => [$x['nama'], $x['hasil']], $organo));
+
+        $x = $this->buka($this->as('admin@lab.local')->get('/laporan/report-bulanan.xlsx?bulan='.$p->fresh()->diterima_at->format('Y-m'))->getContent());
+        $sheet = $x['xl/worksheets/sheet1.xml'];
+        $awal = 5 + array_search('Sensory test :', array_column($param, 'nama'), true);
+        $this->assertStringContainsString('<mergeCell ref="D'.$awal.':D'.($awal + 4).'"/>', $sheet);
+        $this->assertStringContainsString('<mergeCell ref="A5:A11"/>', $sheet); // 5 baris sensori + 2 parameter lain
+        if ($ke = getenv('LAPORAN_KE')) {
+            file_put_contents($ke.'/report-bulanan.xlsx', $this->as('admin@lab.local')->get('/laporan/report-bulanan.xlsx?bulan='.$p->fresh()->diterima_at->format('Y-m'))->getContent());
+        }
+    }
+
+    public function test_rincian_sensori_tiap_jenis_produk(): void
+    {
+        $r = fn (string $jenis, array $skor) => array_map(fn ($b) => trim($b[0].' '.$b[1]), Organoleptik::rincian(['jenis' => $jenis, 'skor' => [1 => $skor]]));
+
+        $this->assertSame(['A. Keadaan Beku', '1. Lapisan es 7,0', '2. Diskolorisasi 8,0', 'B. Thawing', '1. Kenampakan 7,5', '2. Daging 7,0'],
+            $r('beku', ['es' => '7', 'diskolorasi' => '8', 'kenampakan' => '7,5', 'daging' => '7']));
+        $this->assertSame(['A. Keadaan Segar', '1. Kenampakan Mata 8,0', '2. Kenampakan Insang 8,0', '3. Kenampakan Lendir 7,0', '4. Daging 7,0', '5. Bau 7,0', '6. Tekstur 7,0'],
+            $r('segar', ['kenampakan' => '8', 'insang' => '8', 'lendir' => '7', 'daging' => '7', 'bau' => '7', 'tekstur' => '7']));
+        $this->assertSame(['A. Produk Kering', '1. Kenampakan 7,0', '2. Jamur 9,0'], $r('kering', ['kenampakan' => '7', 'jamur' => '9']));
+        $this->assertSame(['A. Produk Kaleng', '1. Konsistensi 7,0'], $r('kaleng', ['konsistensi' => '7']));
+        $this->assertSame(['A. Keadaan Beku', '1. Kenampakan 7,0', '2. Uji Lipat 7,0', '3. Uji Gigit 8,0'], $r('surimi', ['kenampakan' => '7', 'lipat' => '7', 'gigit' => '8']));
+        $this->assertSame(['A. Keadaan Beku', '1. Lapisan es 7,0', 'B. Thawing', '1. Kenampakan 7,0', '2. Uji Lipat 7,0'], $r('surimi', ['es' => '7', 'kenampakan' => '7', 'lipat' => '7']));
+        $this->assertSame([], Organoleptik::rincian(null));
     }
 
     public function test_report_semester_berisi_enam_sheet(): void

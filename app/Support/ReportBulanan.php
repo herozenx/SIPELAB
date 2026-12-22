@@ -18,6 +18,8 @@ final class ReportBulanan
     /** Lebar kolom sheet Juli26 file Balai. */
     public const LEBAR = [4, 42, 31.4, 21.4, 41.1, 28.6];
 
+    public const SENSORI = 'Sensory test :';
+
     public const TINDAK_LANJUT = 'Dilaporkan ke UPI Terkait';
 
     /** Nama instansi mengikuti LHP (PPMHKP), disetujui 14 Des; file contoh Balai masih memakai nama lama KIPM. */
@@ -40,7 +42,7 @@ final class ReportBulanan
     /**
      * Baris laporan satu bulan.
      *
-     * @return list<array{no:int, jenis:string, parameter:list<array{nama:string, metode:string, hasil:string, tindak:string}>}>
+     * @return list<array{no:int, jenis:string, parameter:list<array{nama:string, metode:string, hasil:string, tindak:string, rincian:int}>}>
      */
     public static function data(Carbon $bulan): array
     {
@@ -63,13 +65,19 @@ final class ReportBulanan
                 $hasil[] = [
                     'no' => count($hasil) + 1,
                     'jenis' => trim(mb_strtoupper((string) $pr->nama)),
-                    'parameter' => $param->map(fn ($x) => [
-                        'nama' => (string) $x->nama,
-                        // Tanda * = parameter belum terakreditasi, seperti di LHP dan file Balai.
-                        'metode' => trim((string) $x->metode).(! $x->akreditasi && ! str_ends_with(trim((string) $x->metode), '*') ? '*' : ''),
-                        'hasil' => (string) $x->hasil,
-                        'tindak' => $x->memenuhi === false ? self::TINDAK_LANJUT : '',
-                    ])->all(),
+                    'parameter' => $param->flatMap(function ($x) {
+                        // Zoom 16 Des: nilai sensori satu baris per kolom di bawah "Sensory test :", seperti file Balai.
+                        $rincian = $x->organoleptik() ? Organoleptik::rincian($x->lembar_kerja) : [];
+
+                        return [[
+                            'nama' => $rincian ? self::SENSORI : (string) $x->nama,
+                            // Tanda * = parameter belum terakreditasi, seperti di LHP dan file Balai.
+                            'metode' => trim((string) $x->metode).(! $x->akreditasi && ! str_ends_with(trim((string) $x->metode), '*') ? '*' : ''),
+                            'hasil' => $rincian ? '' : (string) $x->hasil,
+                            'tindak' => $x->memenuhi === false ? self::TINDAK_LANJUT : '',
+                            'rincian' => count($rincian),
+                        ], ...array_map(fn ($r) => ['nama' => $r[0], 'metode' => '', 'hasil' => $r[1], 'tindak' => '', 'rincian' => 0], $rincian)];
+                    })->all(),
                 ];
             }
         }
@@ -95,6 +103,10 @@ final class ReportBulanan
                     $i === 0 ? $s['jenis'] : null,
                     $x['nama'], $x['metode'], $x['hasil'], $x['tindak'],
                 ];
+                if ($x['rincian']) {
+                    // Metode digabung sepanjang rincian sensori.
+                    $gabung[] = 'D'.count($baris).':D'.(count($baris) + $x['rincian']);
+                }
             }
             $akhir = count($baris);
             if ($akhir > $awal) {

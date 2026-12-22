@@ -174,6 +174,12 @@ class Permohonan extends Model
         return $this->hasMany(TahapLab::class)->orderBy('id');
     }
 
+    /** Tanggal pengujian (Zoom 16 Des): saat penyelia pertama menugaskan analis; tanpa penugasan memakai tanggal masuk lab. */
+    public function mulaiUji(): ?\Illuminate\Support\Carbon
+    {
+        return $this->tahap->min('mulai_uji_at') ?? $this->tahap->min('masuk_at');
+    }
+
     public function suratTugas(): HasMany
     {
         return $this->hasMany(SuratTugas::class)->orderBy('id');
