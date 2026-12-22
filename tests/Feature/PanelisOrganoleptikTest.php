@@ -60,6 +60,11 @@ class PanelisOrganoleptikTest extends TestCase
         $this->assertCount(20, ImporPersonel::PANELIS);
         $this->artisan('sipelab:personel', ['--simpan' => true])->assertSuccessful();
         $this->assertSame(20, \App\Models\User::query()->where('panelis_organoleptik', true)->whereNotNull('nip')->count());
+        // Imam Basuki di SK: Administrasi, bukan panelis.
+        $imam = \App\Models\User::query()->where('nama', 'like', 'Imam Basuki%')->firstOrFail();
+        $this->assertSame('Administrasi Organoleptik', $imam->jabatan());
+        $this->assertFalse(\App\Models\User::pilihanPanelis()->whereKey($imam->id)->exists());
+        $this->assertSame('Panelis Organoleptik', \App\Models\User::query()->where('nama', 'like', 'Imaduddin%')->firstOrFail()->jabatan());
         // Panelis yang terdaftar di lab lain tetap di labnya, hanya ditandai panelis.
         $yuli = \App\Models\User::query()->where('nama', 'like', 'Yuli Pancawati%')->firstOrFail();
         $this->assertSame('Kimia', $yuli->lab->nama);

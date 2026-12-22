@@ -264,7 +264,8 @@ class RevisiEnamBelasDesTest extends TestCase
             $this->assertSame($pilih, (new \App\Models\PermohonanParameter(['kode' => $kode]))->pilihanHasil() !== [], $kode);
         }
 
-        $this->assertSame('Panelis Organoleptik', $this->u('organo@lab.local')->jabatan());
+        $this->assertSame('Administrasi Organoleptik', $this->u('organo@lab.local')->jabatan()); // bukan Panelis Standar di SK
+        $this->assertSame('Panelis Organoleptik', $this->u('organo@lab.local')->forceFill(['panelis_organoleptik' => true])->jabatan());
         $this->assertSame('Analis/Laboran', $this->u('mikro@lab.local')->labelPeran());
     }
 }

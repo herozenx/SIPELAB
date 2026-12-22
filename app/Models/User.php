@@ -145,10 +145,17 @@ class User extends Authenticatable
         return $v !== null && \Illuminate\Support\Carbon::parse($v)->gte(now()->subMinutes(self::ONLINE_MENIT));
     }
 
-    /** Nama peran di layar. Analis Lab Organoleptik disebut Panelis Organoleptik (Balai 16 Des). */
+    /**
+     * Nama peran di layar. Sesuai SK KEP.80, anggota Lab Organoleptik selain penyelia adalah Panelis Standar atau
+     * Administrasi (Imam Basuki), jadi yang tidak bertanda panelis disebut Administrasi.
+     */
     public function labelPeran(): string
     {
-        return $this->role === Role::PetugasLab && $this->lab?->nama === Lab::ORGANOLEPTIK ? 'Panelis Organoleptik' : $this->role->label();
+        if ($this->role !== Role::PetugasLab || $this->lab?->nama !== Lab::ORGANOLEPTIK) {
+            return $this->role->label();
+        }
+
+        return $this->panelis_organoleptik ? 'Panelis Organoleptik' : 'Administrasi Organoleptik';
     }
 
     /** Label singkat untuk chat & daftar online, mis. "Penyelia Mikrobiologi". */
