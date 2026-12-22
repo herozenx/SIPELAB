@@ -74,6 +74,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/laporan', [DashboardController::class, 'laporan'])->middleware('role:superadmin,administrasi,admin_lab,operator,bendahara,penanggung_jawab')->name('laporan');
     Route::get('/laporan/report-bulanan.xlsx', [DashboardController::class, 'reportBulanan'])->middleware('role:superadmin,administrasi,admin_lab,operator,bendahara,penanggung_jawab')->name('laporan.report-bulanan');
+    Route::get('/laporan/tahunan.xlsx', [DashboardController::class, 'laporanTahunan'])->middleware('role:superadmin,administrasi,admin_lab,operator,bendahara,penanggung_jawab')->name('laporan.tahunan');
 
     // Tim lab (analis & penyelia): dikelola Admin Laboratorium (dan Administrator)
     Route::prefix('tim')->name('tim.')->middleware('role:admin_lab,superadmin,administrasi')->group(function () {

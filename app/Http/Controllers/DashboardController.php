@@ -221,6 +221,24 @@ class DashboardController extends Controller
         }
         \App\Support\Audit::log('UNDUH_REPORT_BULANAN', 'permohonan', null, $log);
 
+        return $this->unduhXlsx($xlsx, $nama);
+    }
+
+    /** Laporan tahunan format Balai: ?jenis=total|frekuensi|melebihi&tahun=2026. */
+    public function laporanTahunan(Request $request)
+    {
+        $d = $request->validate([
+            'jenis' => ['required', \Illuminate\Validation\Rule::in(array_keys(\App\Support\LaporanTahunan::JENIS))],
+            'tahun' => ['required', 'integer', 'between:2020,2099'],
+        ]);
+        [$xlsx, $nama] = \App\Support\LaporanTahunan::buat($d['jenis'], (int) $d['tahun']);
+        \App\Support\Audit::log('UNDUH_LAPORAN_TAHUNAN', 'permohonan', null, $d);
+
+        return $this->unduhXlsx($xlsx, $nama);
+    }
+
+    private function unduhXlsx(\App\Support\Xlsx $xlsx, string $nama)
+    {
         return response($xlsx->isi(), 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Content-Disposition' => \Symfony\Component\HttpFoundation\HeaderUtils::makeDisposition('attachment', $nama, preg_replace('/[^A-Za-z0-9._-]/', '_', $nama)),

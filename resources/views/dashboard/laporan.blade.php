@@ -48,6 +48,22 @@
   </div>
 </section>
 
+<section class="panel mt-6">
+  <div class="panel-head"><h2>Laporan tahunan</h2><span class="text-xs text-kabut-500">Excel</span></div>
+  <div class="panel-body">
+    <p class="text-sm text-kabut-600">Tiga laporan format Balai, terisi otomatis dari data terbaru setiap diunduh. Total pengujian dan baku mutu memakai tanggal sampel diterima, data frekuensi memakai tanggal LHP terbit.</p>
+    <form method="GET" action="{{ route('laporan.tahunan') }}" class="mt-4 flex flex-wrap items-end gap-2">
+      <div><label for="lt-tahun" class="label">Tahun</label>
+        <select id="lt-tahun" name="tahun" class="input w-32">
+          @foreach (range(now()->year, now()->year - 2) as $th)<option value="{{ $th }}">{{ $th }}</option>@endforeach
+        </select></div>
+      @foreach (\App\Support\LaporanTahunan::JENIS as $jenis => $judul)
+        <button name="jenis" value="{{ $jenis }}" class="btn-ghost"><x-ikon n="berkas" class="h-4 w-4" />{{ $judul }}</button>
+      @endforeach
+    </form>
+  </div>
+</section>
+
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
   <section class="panel">
     <div class="panel-head"><h2>Hasil parameter per laboratorium</h2>

@@ -21,18 +21,21 @@ final class Xlsx
 
     public const JUDUL = 4;     // tanpa garis, rata tengah vertikal (judul laporan)
 
-    /** @var list<array{nama:string, lebar:list<float>, baris:list<list<mixed>>, gabung:list<string>}> */
+    public const JUDUL_TENGAH = 5; // tanpa garis, tebal 12 pt, rata tengah (judul laporan yang digabung selebar tabel)
+
+    /** @var list<array{nama:string, lebar:list<float>, baris:list<list<mixed>>, gabung:list<string>, mendatar:bool}> */
     private array $sheet = [];
 
     /**
      * @param  list<float>  $lebar  lebar kolom A, B, C, ...
      * @param  list<list<mixed>>  $baris
      * @param  list<string>  $gabung  rentang sel gabungan, mis. "A5:A9"
+     * @param  bool  $mendatar  kertas mendatar dan selebar satu halaman saat dicetak
      */
-    public function sheet(string $nama, array $lebar, array $baris, array $gabung = []): self
+    public function sheet(string $nama, array $lebar, array $baris, array $gabung = [], bool $mendatar = false): self
     {
         $nama = mb_substr(preg_replace('#[\[\]:*?/\\\\]#', ' ', $nama), 0, 31);
-        $this->sheet[] = ['nama' => $nama, 'lebar' => $lebar, 'baris' => $baris, 'gabung' => $gabung];
+        $this->sheet[] = ['nama' => $nama, 'lebar' => $lebar, 'baris' => $baris, 'gabung' => $gabung, 'mendatar' => $mendatar];
 
         return $this;
     }
@@ -83,7 +86,8 @@ final class Xlsx
     private function sheetXml(array $s): string
     {
         $x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            .($s['mendatar'] ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : '');
         if ($s['lebar']) {
             $x .= '<cols>';
             foreach ($s['lebar'] as $i => $w) {
@@ -114,7 +118,7 @@ final class Xlsx
         }
 
         return $x.'<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>'
-            .'<pageSetup paperSize="9" orientation="portrait"/></worksheet>';
+            .($s['mendatar'] ? '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' : '<pageSetup paperSize="9" orientation="portrait"/>').'</worksheet>';
     }
 
     /** Teks sel; pangkat (⁴ atau ^4 / ^{-2}) jadi potongan superscript, nama ilmiah (Escherichia coli) jadi miring. */
@@ -141,7 +145,8 @@ final class Xlsx
         return $x;
     }
 
-    private static function kolom(int $i): string
+    /** Huruf kolom dari urutan mulai 0: 0 = A, 26 = AA. */
+    public static function kolom(int $i): string
     {
         $s = '';
         for ($i++; $i > 0; $i = intdiv($i - 1, 26)) {
@@ -165,11 +170,12 @@ final class Xlsx
         .'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
         .'<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders>'
         .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-        .'<cellXfs count="5">'
+        .'<cellXfs count="6">'
         .'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
         .'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
         .'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
         .'<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
         .'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>'
+        .'<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
         .'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 }
