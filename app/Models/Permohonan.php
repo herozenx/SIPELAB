@@ -119,6 +119,9 @@ class Permohonan extends Model
         return (string) ($this->penerima_nama ?: $this->penerima?->nama);
     }
 
+    /** Petugas Penerima Contoh Uji (PPC) sesuai SK KEP.80 Lampiran 1 bagian IV.C.1). */
+    public const PETUGAS_PENERIMA = ['Bimantyo Brojo Negoro, S.Pi', 'Umi Faristin, A.Md.Pi', 'Wildan Herlambang, S.M'];
+
     /**
      * Nama personel Balai (akun staf aktif) sebagai pilihan isian nama petugas di surat.
      * Nama boleh juga diketik bebas untuk petugas yang tidak punya akun.

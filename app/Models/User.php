@@ -145,10 +145,18 @@ class User extends Authenticatable
         return $v !== null && \Illuminate\Support\Carbon::parse($v)->gte(now()->subMinutes(self::ONLINE_MENIT));
     }
 
+    /** Nama peran di layar. Analis Lab Organoleptik disebut Panelis Organoleptik (Balai 16 Des). */
+    public function labelPeran(): string
+    {
+        return $this->role === Role::PetugasLab && $this->lab?->nama === Lab::ORGANOLEPTIK ? 'Panelis Organoleptik' : $this->role->label();
+    }
+
     /** Label singkat untuk chat & daftar online, mis. "Penyelia Mikrobiologi". */
     public function jabatan(): string
     {
-        return $this->role->label().($this->lab ? ' '.$this->lab->nama : '');
+        $peran = $this->labelPeran();
+
+        return $peran.($this->lab && ! str_ends_with($peran, $this->lab->nama) ? ' '.$this->lab->nama : '');
     }
 
     /**

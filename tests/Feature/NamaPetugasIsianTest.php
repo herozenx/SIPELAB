@@ -39,20 +39,23 @@ class NamaPetugasIsianTest extends TestCase
     {
         $p = $this->ajukan();
         $this->as('superadmin@lab.local')->post("/permohonan/{$p->id}/verifikasi", ['kesimpulan' => 'dapat', 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1]]);
-        $this->as('operator@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Petugas Penerima Contoh Uji')->assertSee('list="pilihan-personel"', false);
+        $this->as('operator@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Petugas Penerima Contoh Uji')->assertSee('<select id="penerima_nama"', false)
+            ->assertSeeInOrder(['Bimantyo Brojo Negoro, S.Pi', 'Umi Faristin, A.Md.Pi', 'Wildan Herlambang, S.M']);
 
         // Wajib diisi.
         $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", ['jenis_bayar' => 'MANDIRI'])->assertSessionHasErrors('penerima_nama');
+        // Hanya petugas penerima sesuai SK.
+        $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", ['jenis_bayar' => 'MANDIRI', 'penerima_nama' => 'Orang Lain'])->assertSessionHasErrors('penerima_nama');
 
-        $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", ['jenis_bayar' => 'MANDIRI', 'penerima_nama' => '  Yuyun Wahyuni  '])
+        $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", ['jenis_bayar' => 'MANDIRI', 'penerima_nama' => '  Umi Faristin, A.Md.Pi  '])
             ->assertSessionHasNoErrors()->assertSessionHas('success');
         $p->refresh();
-        $this->assertSame('Yuyun Wahyuni', $p->penerima_nama);
+        $this->assertSame('Umi Faristin, A.Md.Pi', $p->penerima_nama);
         $operator = $this->u('operator@lab.local')->nama;
 
         foreach (["/permohonan/{$p->id}/fppcu.pdf" => 'pdf.fppcu', "/permohonan/{$p->id}/bukti-terima.pdf" => 'pdf.bukti-terima'] as $url => $view) {
             $html = $this->render($url, $view);
-            $this->assertStringContainsString('( Yuyun Wahyuni )', $html, $view);
+            $this->assertStringContainsString('( Umi Faristin, A.Md.Pi )', $html, $view);
             $this->assertStringNotContainsString('( '.$operator.' )', $html, $view);
         }
         // 16 Des: No. agenda dan penjelasan tujuan permohonan dalam kurung tidak dicetak di bukti terima sampel;

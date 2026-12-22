@@ -192,11 +192,10 @@
             @include('partials.kotak-ttd', ['id' => 'ttd-penerima', 'label' => 'Tanda tangan Petugas Penerima Contoh Uji', 'hint' => 'Dicetak di FPPCU dan Bukti Terima Sampel.'])
             <div class="max-w-md">
               <label for="penerima_nama" class="label">Petugas Penerima Contoh Uji <span class="text-karang-600" aria-hidden="true">*</span></label>
-              <input id="penerima_nama" name="penerima_nama" value="{{ old('penerima_nama') }}" class="input" maxlength="150" list="pilihan-personel" autocomplete="off" required placeholder="Pilih atau ketik nama petugas">
+              <select id="penerima_nama" name="penerima_nama" class="input" required><option value="">– Pilih petugas –</option>@foreach (\App\Models\Permohonan::PETUGAS_PENERIMA as $nm)<option value="{{ $nm }}" @selected(old('penerima_nama') === $nm)>{{ $nm }}</option>@endforeach</select>
               <p class="hint">Dicetak di FPPCU dan Bukti Terima Sampel.</p>
               @error('penerima_nama')<p class="error">{{ $message }}</p>@enderror
             </div>
-            <datalist id="pilihan-personel">@foreach (\App\Models\Permohonan::pilihanPersonel() as $nm)<option value="{{ $nm }}"></option>@endforeach</datalist>
             <button class="btn-primary" data-confirm="Registrasi sampel {{ $p->kodeTampil() }} ke buku sampel?">Registrasi sampel</button>
           </form>
         </section>
@@ -872,13 +871,13 @@
         <div class="panel-head"><h2>Tim penanganan &amp; norma waktu</h2></div>
         <div class="overflow-x-auto">
         <table class="tabel tabel-hp">
-          <thead><tr><th>Lab</th><th>Analis yang menangani</th><th>Masuk</th><th>Batas norma</th><th>Status</th></tr></thead>
+          <thead><tr><th>Lab</th><th>{{ $tahap->contains(fn ($t) => $t->lab->nama === \App\Models\Lab::ORGANOLEPTIK) ? ($tahap->count() > 1 ? 'Analis / Panelis yang menangani' : 'Panelis yang menangani') : 'Analis yang menangani' }}</th><th>Masuk</th><th>Batas norma</th><th>Status</th></tr></thead>
           <tbody>
             @foreach ($tahap as $t)
               @php [$tTeks, $tNada] = $t->norma(); @endphp
               <tr>
                 <td class="whitespace-nowrap font-semibold">Lab {{ $t->lab->nama }} <span class="font-normal text-kabut-500 sm:block sm:text-xs">· {{ $t->norma_hari }} hari kerja</span></td>
-                <td class="min-w-[160px]" data-label="Analis">
+                <td class="min-w-[160px]" data-label="{{ $t->lab->nama === \App\Models\Lab::ORGANOLEPTIK ? 'Panelis' : 'Analis' }}">
                   <span>
                     @forelse ($t->operator as $op)
                       <span class="mb-1 mr-1 inline-flex items-center gap-1.5 rounded-full bg-kabut-100 px-2.5 py-1 text-xs font-semibold"><span class="grid h-5 w-5 place-items-center rounded-full bg-laut-600 text-2xs text-white">{{ $op->initials() }}</span>{{ $op->nama }}</span>
@@ -949,7 +948,7 @@
           <div><dt class="text-xs text-kabut-500">Nama</dt><dd class="mt-0.5 font-semibold">{{ $p->pelanggan }}</dd></div>
           <div><dt class="text-xs text-kabut-500">Alamat</dt><dd class="mt-0.5">{{ $p->alamat ?: '–' }}</dd></div>
           <div><dt class="text-xs text-kabut-500">Telepon</dt><dd class="num mt-0.5">{{ $p->pelanggan_telepon ?: '–' }}</dd></div>
-          <div><dt class="text-xs text-kabut-500">Dimasukkan oleh</dt><dd class="mt-0.5">{{ $p->pemohon?->nama }} ({{ $p->pemohon?->role->label() }})</dd></div>
+          <div><dt class="text-xs text-kabut-500">Dimasukkan oleh</dt><dd class="mt-0.5">{{ $p->pemohon?->nama }} ({{ $p->pemohon?->labelPeran() }})</dd></div>
         </dl>
       </section>
     @elseif ($staff && $p->pemohon)

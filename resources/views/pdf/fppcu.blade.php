@@ -1,20 +1,19 @@
 @php
   // Mengikuti formulir FPPCU Balai (FL/OK/SUB II/8.5.2.a): file "FPPCU 2026 Cetak A4 or F4.pdf".
+  // Catatan Balai 16 Des: parameter ditulis lengkap ke bawah, kondisi & kemasan ditulis langsung tanpa kode, titik uji hanya angkanya, legenda dihapus.
   $pemohon = $p->pemohon;
   $kontak = $p->namaKontak();
   $telepon = $p->teleponKontak();
   $tgl = fn ($d) => $d ? $d->copy()->setTimezone(config('app.timezone'))->locale('id')->translatedFormat('j F Y') : '';
-  $bentuk = array_search($p->bentuk, ['Beku', 'Segar', 'Kering', 'Cair', 'Lainnya'], true);
-  $kemasan = array_search($p->kemasan, ['Plastik', 'Karton (MC)', 'Kaleng', 'Botol', 'Lainnya'], true);
   $produk = $p->produk->isNotEmpty() ? $p->produk : collect([(object) ['id' => null, 'urut' => 1, 'nama' => $p->nama_sampel, 'berat' => $p->berat, 'titik_uji' => null]]);
   $baris = $produk->values()->map(fn ($x, $i) => [
       'kode' => chr(97 + $i),
       'nama' => $x->nama,
-      'param' => ($x->id ? $p->parameter->where('produk_id', $x->id) : $p->parameter)->pluck('nama')->filter()->unique()->map(fn ($n) => (string) ilmiah($n))->join(', '),
+      'param' => ($x->id ? $p->parameter->where('produk_id', $x->id) : $p->parameter)->pluck('nama')->filter()->unique()->map(fn ($n) => (string) ilmiah($n))->values(),
       'titik' => $x instanceof \App\Models\PermohonanProduk ? $x->titikUji() : [],
       'berat' => $x->berat ?: $p->berat,
   ]);
-  $kosong = max(0, 10 - $baris->count());
+  $kosong = max(0, 10 - (int) $baris->sum(fn ($b) => max(1, ceil($b['param']->count() * 0.7))));
   $kotak = fn ($ya) => $ya ? '&#9745;' : '&#9744;';
   $kaji = $p->kaji_ulang ?? [];
   $kesimpulan = $p->kesimpulanKaji();
@@ -40,8 +39,6 @@
   table.uji th u { text-decoration: underline; }
   table.uji th .en { font-weight: normal; }
   table.uji td { height: 5.2mm; font-family: 'DejaVu Sans', sans-serif; }
-  .titik { font-size: 6.8pt; white-space: nowrap; text-align: center; padding: 1px 1px !important; }
-  .leg { font-size: 5.9pt; line-height: 1.25; vertical-align: top; }
   .kotak { border: 0.6pt solid #111; padding: 3px 5px; vertical-align: top; font-size: 7.8pt; }
   .cek { font-family: 'DejaVu Sans', sans-serif; font-size: 8.6pt; }
   .bul { font-family: 'DejaVu Sans', sans-serif; }
@@ -90,89 +87,35 @@
       <tr>
         <th rowspan="2" style="width:9mm"><u>Kode</u><br><span class="en">Code</span></th>
         <th rowspan="2"><u>Contoh Uji</u><br><span class="en">Sample</span></th>
-        <th rowspan="2" style="width:44mm"><u>Parameter Uji</u> <sup>1)</sup><br><span class="en">Test Parameters</span></th>
-        <th rowspan="2" style="width:24mm"><u>Titik Uji</u><br><span class="en">Sampling Point</span></th>
-        <th colspan="3"><u>Kondisi Contoh Uji</u> <sup>2)</sup><br><span class="en">Samples Condition</span></th>
+        <th rowspan="2" style="width:50mm"><u>Parameter Uji</u><br><span class="en">Test Parameters</span></th>
+        <th rowspan="2" style="width:20mm"><u>Titik Uji</u><br><span class="en">Sampling Point</span></th>
+        <th colspan="3"><u>Kondisi Contoh Uji</u><br><span class="en">Samples Condition</span></th>
         <th rowspan="2" style="width:20mm"><u>Berat/Volume</u><br><span class="en">Weight/Volume</span><br>(gram/ml)</th>
       </tr>
-      <tr><th style="width:11mm">Bentuk</th><th style="width:13mm">Kemasan</th><th style="width:10mm">Suhu</th></tr>
+      <tr><th style="width:14mm">Bentuk</th><th style="width:19mm">Kemasan</th><th style="width:12mm">Suhu</th></tr>
     </thead>
     <tbody>
       @foreach ($baris as $b)
         <tr>
           <td class="c">{{ $b['kode'] }}</td>
           <td>{{ $b['nama'] }}</td>
-          <td>{!! $b['param'] !!}</td>
-          <td class="titik">@foreach (\App\Models\PermohonanProduk::TITIK_UJI as $t)<span class="cek">{!! $kotak(in_array($t, $b['titik'], true)) !!}</span>{{ $t }}{{ $loop->last ? '' : ' ' }}@endforeach</td>
-          <td class="c">{{ $bentuk !== false ? $bentuk + 1 : '' }}</td>
-          <td class="c">{{ $kemasan !== false ? $kemasan + 1 : '' }}</td>
+          <td>{!! $b['param']->join('<br>') !!}</td>
+          <td class="c">{{ implode(', ', $b['titik']) }}</td>
+          <td class="c">{{ $p->bentuk }}</td>
+          <td class="c">{{ $p->kemasan }}</td>
           <td style="text-align:right">{{ $p->suhu !== null && $p->suhu !== '' ? $p->suhu : '' }}&deg;C</td>
           <td class="c">{{ $b['berat'] }}</td>
         </tr>
       @endforeach
       @for ($i = 0; $i < $kosong; $i++)
         <tr>
-          <td></td><td></td><td></td>
-          <td class="titik">@foreach (\App\Models\PermohonanProduk::TITIK_UJI as $t)<span class="cek">&#9744;</span>{{ $t }}{{ $loop->last ? '' : ' ' }}@endforeach</td>
-          <td></td><td></td><td style="text-align:right">&deg;C</td><td></td>
+          <td></td><td></td><td></td><td></td><td></td><td></td><td style="text-align:right">&deg;C</td><td></td>
         </tr>
       @endfor
     </tbody>
   </table>
 
-  <table style="width:100%;margin-top:5px;border-collapse:collapse">
-    <tr>
-      <td class="leg" style="width:5mm"><b>1)</b></td>
-      <td class="leg" style="width:70mm">
-        <b>Parameter Uji</b>/ <i>Test Parameters</i><br>
-        <b>KIMIA</b>/<i>CHEMICAL TEST</i><br>
-        F = Identifikasi Formalin metode <i>Colour Card</i>*<br>
-        H = Histamin metode UPLC*<br>
-        CAP = Kloramfenikol metode ELISA*<br>
-        AOZ metode ELISA*<br>
-        AMOZ metode ELISA*<br>
-        AHD metode ELISA*<br>
-        SEM metode ELISA*<br>
-        KA = Kadar Air<br>
-        KG = Kadar Garam<br>
-        Pb = Timbal metode Atomic Absorption Spectrophotometry*<br>
-        Cd = Kadmium metode Atomic Absorption Spectrophotometry*<br>
-        Hg = Merkuri metode Atomic Absorption Spectrophotometry*
-      </td>
-      <td class="leg" style="width:70mm">
-        <br>
-        <b>BAKTERI</b>/<i>BACTERIOLOGICAL TEST</i><br>
-        A = ALT metode SNI 2332.3-2015*<br>
-        E1 = <i>Escherichia coli</i> metode ISO 16649-3-2015*<br>
-        E2 = <i>Escherichia coli</i> metode SNI 2332.1-2015*<br>
-        C = Coliform metode SNI 2332.1-2015*<br>
-        S = <i>Salmonella</i> spp. metode SNI ISO 6579-1:2017*<br>
-        VP = <i>Vibrio parahaemolyticus</i> metode SNI 01-2332.5-2006*<br>
-        VC = <i>Vibrio cholerae</i> metode SNI 01-2332.4-2006*<br>
-        SA = <i>Staphylococcus aureus</i> metode SNI 2332.9-2015*<br>
-        ENTM = Enterococci metode Membran Filter SNI ISO 7899-2-2010*<br>
-        CM = Coliform metode Membran Filter SNI ISO 9308-1:2014*<br>
-        ECM = <i>Escherichia coli</i> metode Membran Filter SNI ISO 9308-1:2014*<br>
-        LM = <i>Listeria monocytogenes</i>
-      </td>
-      <td class="leg">
-        <br>
-        <b>ORGANOLEPTIK</b>/<i>ORGANOLEPTIC TEST</i><br>
-        O = Sensory test metode SNI 2346:2015*<br>
-        <b>RADIONUKLIDA</b>/<i>RADIONUCLIDE</i><br>
-        Cs-137 = Cesium-137 metode IKM/OK/LP/SUB II/1<br>
-        <span style="font-size:5.4pt">(Spektro Gamma HPGe)*</span><br><br>
-        <b>2) Kondisi Contoh Uji</b>/<i>Samples Condition</i><br>
-        <b>Bentuk</b> &nbsp;&nbsp;: <b>(1)</b> Beku, <b>(2)</b> Segar,<br>
-        <b>(3)</b> Kering, <b>(4)</b> Cair, <b>(5)</b> dll<br>
-        <b>Kemasan</b> : <b>(1)</b> Plastik, <b>(2)</b> Karton (MC),<br>
-        <b>(3)</b> Kaleng, <b>(4)</b> Botol, <b>(5)</b> dll
-      </td>
-    </tr>
-  </table>
-  <p class="leg" style="margin:4px 0 4px 10mm"><b>* Ruang lingkup akreditasi</b>/<i>Accredited Scope</i></p>
-
-  <table style="width:100%;border-collapse:separate;border-spacing:6px 0">
+  <table style="width:100%;margin-top:10px;border-collapse:separate;border-spacing:6px 0">
     <tr>
       <td class="kotak" style="width:33%">
         <b>Kaji Ulang Permintaan</b> :<br>

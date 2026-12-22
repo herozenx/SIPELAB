@@ -31,7 +31,7 @@
       @foreach ($rows as $usr)
         <tr>
           <td><span class="font-semibold">{{ $usr->nama }}</span><span class="block break-all text-xs text-kabut-500">{{ $usr->email }}@if($usr->instansi), {{ $usr->instansi }}@endif</span></td>
-          <td class="whitespace-nowrap" data-label="Peran"><span>{{ $usr->role->label() }}@if($usr->lab)<span class="block text-xs text-kabut-500">Lab {{ $usr->lab->nama }}</span>@endif</span></td>
+          <td class="whitespace-nowrap" data-label="Peran"><span>{{ $usr->labelPeran() }}@if($usr->lab)<span class="block text-xs text-kabut-500">Lab {{ $usr->lab->nama }}</span>@endif</span></td>
           <td class="whitespace-nowrap" data-label="Status">
             @if (! $usr->aktif)<span class="badge-bad">Nonaktif</span>
             @elseif ($usr->locked_until && $usr->locked_until->isFuture())<span class="badge-wait">Terkunci</span>

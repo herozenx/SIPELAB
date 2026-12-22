@@ -8,7 +8,7 @@
     <dl class="panel-body grid gap-4 text-sm">
       <div><dt class="text-kabut-500">Nama</dt><dd class="mt-0.5 font-semibold">{{ $user->nama }}</dd></div>
       <div><dt class="text-kabut-500">Email</dt><dd class="mt-0.5 font-semibold">{{ $user->email }}</dd></div>
-      <div><dt class="text-kabut-500">Peran</dt><dd class="mt-0.5 font-semibold">{{ $user->role->label() }}@if($user->lab), Lab {{ $user->lab->nama }}@endif</dd></div>
+      <div><dt class="text-kabut-500">Peran</dt><dd class="mt-0.5 font-semibold">{{ $user->labelPeran() }}@if($user->lab), Lab {{ $user->lab->nama }}@endif</dd></div>
       @if ($user->instansi)<div><dt class="text-kabut-500">Instansi</dt><dd class="mt-0.5 font-semibold">{{ $user->instansi }}</dd></div>@endif
       @if ($user->alamat)<div><dt class="text-kabut-500">Alamat</dt><dd class="mt-0.5">{{ $user->alamat }}</dd></div>@endif
       @if ($user->induk)<div><dt class="text-kabut-500">Akun perusahaan</dt><dd class="mt-0.5 font-semibold">Operator dari {{ $user->induk->nama }}<span class="block text-xs font-normal text-kabut-500">Permohonan perusahaan ini saling terlihat oleh admin dan semua operatornya.</span></dd></div>@endif

@@ -413,7 +413,7 @@ class AlurLhpTest extends TestCase
         $p = $this->ajukan();
         $this->verifikasi($p);
         $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", [
-            'jenis_bayar' => 'MANDIRI', 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1], 'penerima_nama' => 'Yuyun Penerima',
+            'jenis_bayar' => 'MANDIRI', 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1], 'penerima_nama' => 'Umi Faristin, A.Md.Pi',
         ])->assertSessionHas('error');
         $this->as('superadmin@lab.local')->post("/permohonan/{$p->id}/verifikasi", ['keputusan' => 'valid'])->assertSessionHas('error');
 

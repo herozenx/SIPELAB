@@ -105,7 +105,7 @@ trait AlurUji
     protected function registrasi(Permohonan $p, string $jenis = 'MANDIRI', string $oleh = 'operator@lab.local'): void
     {
         $this->as($oleh)->post("/permohonan/{$p->id}/registrasi", [
-            'jenis_bayar' => $jenis, 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1], 'bentuk' => 'Beku', 'suhu' => '-18', 'penerima_nama' => 'Yuyun Penerima',
+            'jenis_bayar' => $jenis, 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1], 'bentuk' => 'Beku', 'suhu' => '-18', 'penerima_nama' => 'Umi Faristin, A.Md.Pi',
         ])->assertSessionHasNoErrors()->assertSessionHas('success');
     }
 

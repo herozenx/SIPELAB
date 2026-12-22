@@ -85,7 +85,7 @@ class RevisiEnamBelasDesTest extends TestCase
         $p = $this->ajukan(kode: ['H']);
         $this->as('superadmin@lab.local')->post("/permohonan/{$p->id}/verifikasi", ['keputusan' => 'valid'])->assertSessionHas('success');
         $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSeeInOrder(['Tanda tangan Petugas Penerima Contoh Uji', 'id="penerima_nama"'], false);
-        $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", ['jenis_bayar' => 'MANDIRI', 'penerima_nama' => 'Yuyun', 'paraf' => ''])->assertSessionHasErrors('paraf');
+        $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", ['jenis_bayar' => 'MANDIRI', 'penerima_nama' => 'Umi Faristin, A.Md.Pi', 'paraf' => ''])->assertSessionHasErrors('paraf');
         $this->registrasi($p);
         $this->bayarLunas($p);
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 's1'])->assertSessionHas('success');
@@ -238,5 +238,24 @@ class RevisiEnamBelasDesTest extends TestCase
         $p = $this->sampaiSelesai();
         $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertDontSee('Cek data pengguna jasa');
         $this->as('admin@lab.local')->post("/permohonan/{$p->id}/cek-data", ['pelanggan' => 'X Y'])->assertForbidden();
+    }
+
+    public function test_catatan_balai_bukti_terima_pilihan_hasil_dan_sebutan_panelis(): void
+    {
+        $p = $this->ajukan();
+        $this->verifikasi($p, 'TEST_RESULT');
+        $p->refresh()->forceFill(['kemasan' => 'Karton (MC)', 'kaji_ulang' => ['kesimpulan' => 'dapat', 'lab_uji' => ['internal', 'eksternal']]])->save();
+        $html = $this->html('pdf.bukti-terima', ['p' => $p->fresh()]);
+        foreach (['(Test Result)', '(terlampir)', '(MC)'] as $kurung) {
+            $this->assertStringNotContainsString($kurung, $html);
+        }
+        $this->assertStringContainsString('Karton', $html);
+
+        foreach (['E1' => true, 'S' => true, 'VC' => true, 'LM' => true, 'E2' => false, 'A' => false] as $kode => $pilih) {
+            $this->assertSame($pilih, (new \App\Models\PermohonanParameter(['kode' => $kode]))->pilihanHasil() !== [], $kode);
+        }
+
+        $this->assertSame('Panelis Organoleptik', $this->u('organo@lab.local')->jabatan());
+        $this->assertSame('Analis/Laboran', $this->u('mikro@lab.local')->labelPeran());
     }
 }

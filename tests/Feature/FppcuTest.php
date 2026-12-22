@@ -57,13 +57,16 @@ class FppcuTest extends TestCase
         $this->assertStringContainsString('Udang Beku', $html);
         $this->assertStringContainsString('2000 gram', $html);
         $this->assertStringContainsString('FL/OK/SUB II/8.5.2.a', $html);
-        // Titik uji 1 dan 5 tercentang, 3 dan 9 kosong; bentuk Beku = 1.
-        $this->assertStringContainsString('&#9745;</span>1 <span class="cek">&#9744;</span>3 <span class="cek">&#9745;</span>5 <span class="cek">&#9744;</span>9', $html);
-        // Tercentang: 2 titik uji + 3 kaji ulang + 3 persetujuan pemohon + 1 kesimpulan "dapat dilayani".
-        $this->assertSame(9, substr_count($html, '&#9745;'));
-        $this->assertMatchesRegularExpression('#<td class="c">1</td>#', $html);
-        // 16 Des: parameter uji ditulis lengkap, bukan kode singkatan; nama ilmiah dicetak miring.
-        $this->assertStringContainsString('<td>Cesium (Cs-137), <i>Escherichia coli</i>, <i>Salmonella</i> spp.</td>', $html);
+        // 16 Des: titik uji hanya angkanya; bentuk & kemasan ditulis langsung; tanpa kode dan legenda.
+        $this->assertStringContainsString('<td class="c">1, 5</td>', $html);
+        foreach (['Accredited Scope', 'CHEMICAL TEST', 'Samples Condition</i>', '<sup>'] as $hilang) {
+            $this->assertStringNotContainsString($hilang, $html);
+        }
+        // Tercentang: 3 kaji ulang + 3 persetujuan pemohon + 1 kesimpulan "dapat dilayani".
+        $this->assertSame(7, substr_count($html, '&#9745;'));
+        $this->assertMatchesRegularExpression('#<td class="c">Beku</td>#', $html);
+        // 16 Des: parameter uji ditulis lengkap ke bawah, bukan kode singkatan; nama ilmiah dicetak miring.
+        $this->assertStringContainsString('<td>Cesium (Cs-137)<br><i>Escherichia coli</i><br><i>Salmonella</i> spp.</td>', $html);
         $this->assertStringNotContainsString('<td>CS', $html);
 
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Formulir FPPCU (PDF)');

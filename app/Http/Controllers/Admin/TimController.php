@@ -52,7 +52,7 @@ class TimController extends Controller
         Audit::log('OPERATOR_TAMBAH', 'user', $user->id, ['email' => $user->email, 'lab_id' => $user->lab_id, 'role' => $user->role->value]);
 
         return redirect()->route('tim.index')
-            ->with('success', "{$user->role->label()} {$user->nama} ditambahkan ke tim Lab {$user->lab->nama}.")
+            ->with('success', "{$user->labelPeran()} {$user->nama} ditambahkan ke tim Lab {$user->lab->nama}.")
             ->with('sandi_sementara', $sementara)->with('sandi_untuk', $user->email);
     }
 

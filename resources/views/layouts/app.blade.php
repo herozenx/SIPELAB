@@ -75,7 +75,7 @@
     <div class="mt-4 border-t border-white/10 pt-4">
       <a href="{{ route('akun') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 text-white no-underline hover:bg-white/10 hover:no-underline" @if(request()->routeIs('akun')) aria-current="page" @endif>
         <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-laut-500 text-xs font-bold">{{ $u->initials() }}</span>
-        <span class="min-w-0 leading-tight"><span class="block truncate text-sm font-semibold">{{ $u->nama }}</span><span class="block truncate text-2xs text-laut-200">{{ $u->role->label() }}@if($u->lab), {{ $u->lab->nama }}@endif</span></span>
+        <span class="min-w-0 leading-tight"><span class="block truncate text-sm font-semibold">{{ $u->nama }}</span><span class="block truncate text-2xs text-laut-200">{{ $u->labelPeran() }}@if($u->lab && ! str_ends_with($u->labelPeran(), $u->lab->nama)), {{ $u->lab->nama }}@endif</span></span>
       </a>
       <form method="post" action="{{ route('logout') }}" class="mt-1">@csrf
         <button class="nav-link w-full">  <x-ikon n="keluar" />Keluar</button>

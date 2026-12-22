@@ -1,6 +1,7 @@
 @php
   $S = \App\Models\Setting::class;
   $pemohon = $p->pemohon;
+  $tanpaKurung = fn (?string $s) => trim((string) preg_replace('/\s*\([^)]*\)/', '', (string) $s)); // Balai 16 Des: tanpa keterangan dalam kurung
   $tgl = fn ($d) => $d ? $d->copy()->setTimezone(config('app.timezone'))->locale('id')->translatedFormat('j F Y, H.i') : '-';
 @endphp
 <!doctype html>
@@ -36,11 +37,11 @@
           : $p->nama_sampel.($p->jenis_komoditas ? ', komoditas '.$p->jenis_komoditas : '')],
       ['Jumlah sampel', $p->jumlah_sampel],
       ...($p->asal_sampel ? [['Asal sampel', $p->asal_sampel]] : []),
-      ['Kondisi saat diterima', collect([$p->bentuk, $p->kemasan, $p->suhu !== null ? $p->suhu.' °C' : null, $p->berat])->filter()->join(', ') ?: '-'],
-      ['Tujuan permohonan', $p->jenis_bayar->label()], // 16 Des: tanpa penjelasan dalam kurung
+      ['Kondisi saat diterima', collect([$p->bentuk, $tanpaKurung($p->kemasan), $p->suhu !== null ? $p->suhu.' °C' : null, $p->berat])->filter()->join(', ') ?: '-'],
+      ['Tujuan permohonan', $tanpaKurung($p->jenis_bayar->label())],
       ['Tanggal diterima', $tgl($p->diterima_at)],
       ...($p->pemohon_setuju_at ? [['Pemohon menyetujui', 'Metode, biaya, dan waktu pengujian']] : []),
-      ...($p->kaji_ulang ? [['Kaji ulang permintaan', 'Personel, bahan uji, dan alat uji siap. '.collect($p->kesimpulanKaji())->map(fn ($k) => \App\Services\Workflow::KESIMPULAN[$k] ?? null)->filter()->join('; ').(! empty($p->kaji_ulang['catatan']) ? '. Catatan: '.$p->kaji_ulang['catatan'] : '')]] : []),
+      ...($p->kaji_ulang ? [['Kaji ulang permintaan', 'Personel, bahan uji, dan alat uji siap. '.collect($p->kesimpulanKaji())->map(fn ($k) => $tanpaKurung(\App\Services\Workflow::KESIMPULAN[$k] ?? null))->filter()->join('; ').(! empty($p->kaji_ulang['catatan']) ? '. Catatan: '.$p->kaji_ulang['catatan'] : '')]] : []),
     ] as [$label, $isi])
       <tr><td style="width:48mm">{{ $label }}</td><td style="width:4mm">:</td><td><b>{{ $isi }}</b></td></tr>
     @endforeach

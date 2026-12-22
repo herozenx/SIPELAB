@@ -54,10 +54,10 @@ class PermohonanParameter extends Model
         return in_array($this->kode, self::KODE_PANGKAT, true) || (bool) preg_match('/lempeng total|staphylococcus aureus/i', (string) $this->nama);
     }
 
-    /** Zoom 16 Des: hasil E. coli (ISO 16649-3) dan Salmonella dipilih, tidak diketik. */
+    /** Zoom 16 Des: hasil yang persyaratannya Negatif/25 g (E. coli ISO 16649-3, Salmonella, Vibrio cholerae, Listeria) dipilih, tidak diketik. */
     public const PILIHAN_NEGATIF = ['Negatif/25 g', 'Positif/25 g'];
 
-    public const KODE_NEGATIF = ['E1', 'S'];
+    public const KODE_NEGATIF = ['E1', 'S', 'VC', 'LM'];
 
     /** @return string[] pilihan hasil, atau kosong bila hasilnya diketik */
     public function pilihanHasil(): array

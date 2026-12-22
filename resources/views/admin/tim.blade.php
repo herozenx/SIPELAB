@@ -33,7 +33,7 @@
                     <span class="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-white {{ $op->online() ? 'bg-lamun-500' : 'bg-kabut-300' }}" title="{{ $op->online() ? 'Online' : 'Offline' }}"></span>
                   </span>
                   <span class="min-w-0">
-                    <span class="block truncate font-semibold">{{ $op->nama }} <span class="ml-1 align-middle {{ $op->role === \App\Enums\Role::Penyelia ? 'badge-info' : 'badge-lab' }}">{{ $op->role->label() }}</span></span>
+                    <span class="block truncate font-semibold">{{ $op->nama }} <span class="ml-1 align-middle {{ $op->role === \App\Enums\Role::Penyelia ? 'badge-info' : 'badge-lab' }}">{{ $op->labelPeran() }}</span></span>
                     <span class="block truncate text-xs text-kabut-500">{{ $op->email }} · {{ $op->online() ? 'online' : ($op->last_seen_at ? 'terakhir aktif '.$op->last_seen_at->locale('id')->diffForHumans() : 'belum pernah masuk') }}</span>
                   </span>
                 </span>
@@ -50,7 +50,7 @@
         @endif
         @if ($lab->nama === \App\Models\Lab::ORGANOLEPTIK && $panelis->where('lab_id', '!=', $lab->id)->isNotEmpty())
           <div class="border-t border-kabut-100 px-5 py-3.5">
-            <p class="text-xs font-semibold text-kabut-600">Panelis Standar dari tim lain, sesuai SK KEP.80 · bisa dipilih di disposisi analis Organoleptik</p>
+            <p class="text-xs font-semibold text-kabut-600">Panelis Standar dari tim lain, sesuai SK KEP.80 · bisa dipilih di disposisi Lab Organoleptik</p>
             <ul class="mt-2 flex flex-wrap gap-1.5">
               @foreach ($panelis->where('lab_id', '!=', $lab->id) as $pn)
                 <li><a href="{{ route('tim.index', ['edit' => $pn->id]) }}" class="inline-flex items-center gap-1.5 rounded-full bg-kabut-100 px-2.5 py-1 text-xs font-semibold {{ $pn->aktif ? '' : 'opacity-60' }}">{{ $pn->nama }}<span class="font-normal text-kabut-500">{{ $pn->lab ? 'Lab '.$pn->lab->nama : $pn->role->label() }}</span></a></li>
