@@ -29,7 +29,7 @@ class Jalur
         $st[] = ['nama' => 'Validasi', 'sub' => 'Administrator', 'kunci' => 'periksa'];
         $st[] = ['nama' => 'Paraf', 'sub' => 'Admin Lab', 'kunci' => 'paraf-admin'];
         $st[] = ['nama' => 'Pengesahan', 'sub' => 'Penanggung jawab', 'kunci' => 'sah'];
-        if (! $mandiri) {
+        if (! $mandiri && ! $p->gratis()) {
             $st[] = ['nama' => 'Pelunasan', 'sub' => 'SIMPONI', 'kunci' => 'bayar'];
         }
         $last = count($st) - 1;
