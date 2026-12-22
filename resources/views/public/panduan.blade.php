@@ -22,15 +22,15 @@
       'Buat akun lalu pilih jenis layanan yang diinginkan',
       [
         'Isi nama penanggung jawab, nama usaha/instansi, alamat, email, telepon, dan kata sandi. Akun ini menjadi <b>admin perusahaan</b> yang bisa menambah akun operator. Operator dari PT lain? Isi <b>Nama PT operator</b>; PT itu bisa dipilih saat mengajukan.',
-        'Saat mengajukan, pilih tujuan permohonan: <b>Ekspor (Test Result)</b>, <b>Uji Mandiri</b>, <b>Uji Banding</b>, atau <b>Pengujian Eksternal</b>. Ekspor dan Uji Mandiri dibayar sebelum pengujian, Pengujian Eksternal dibayar setelah LHP terbit, dan Uji Banding tanpa biaya.',
-        'Surveilen, Monitoring, dan Uji Profisiensi ditetapkan petugas Balai dan dibayar setelah LHP terbit.',
+        'Saat mengajukan, pilih tujuan permohonan: <b>Ekspor (Test Result)</b>, <b>Uji Mandiri</b>, <b>Uji Banding</b>, <b>Surveilen</b>, <b>Monitoring</b>, <b>Uji Ulang</b>, atau <b>Pengujian Eksternal</b>. Ekspor dan Uji Mandiri dibayar sebelum pengujian; Surveilen, Uji Ulang, dan Pengujian Eksternal dibayar setelah LHP terbit; Uji Banding dan Monitoring tanpa biaya.',
+        'Uji Profisiensi ditetapkan petugas Balai, tanpa biaya. Petugas dapat menyesuaikan tujuan permohonan saat registrasi.',
       ],
       [['info', 'Nama usaha/instansi dicetak sebagai pemohon pada dokumen resmi.']], null],
     ['ajukan', 'Ajukan dan serahkan sampel', 'tambah',
       'Isi permohonan, lalu bawa sampel fisik ke loket Balai.',
       [
         'Klik <b>Ajukan uji</b>, pilih tujuan permohonan, lalu isi tiap produk: komoditas, nama sampel, jumlah, dan berat. Menguji beberapa produk sekaligus? Klik <b>Tambah produk</b>.',
-        'Pilih parameter uji dan jumlah pengujiannya, centang persetujuan metode, biaya, dan waktu, lalu lampirkan dokumen pendukung bila ada.',
+        'Pilih parameter uji dan jumlah pengujiannya, centang persetujuan metode, biaya, dan waktu, bubuhkan tanda tangan di kotak yang tersedia, lalu lampirkan dokumen pendukung bila ada.',
         'Setelah dikirim, Anda mendapat kode sampel (mis. SP.E/251126.01). Bawa sampel ke loket dan sebutkan kode itu.',
         'Petugas memverifikasi, meregistrasi sampel, dan menerbitkan kode sampel atau billing bila diperlukan.',
       ],
@@ -134,8 +134,8 @@
                 <div class="grid gap-4 md:grid-cols-3">
                   @foreach ([
                     ['Ekspor · Uji Mandiri', 'Diajukan online · bayar di awal', ['Ajukan permohonan online, kode SP.E / SP.M', 'Sampel diregistrasi di loket', 'Bayar billing SIMPONI, unggah bukti', 'Sampel diuji di lab', 'LHP selesai, diambil di kantor Balai'], 'bg-laut-600'],
-                    ['Surveilen · Pengujian Eksternal', 'Surveilen oleh petugas, Eksternal diajukan online · bayar di belakang', ['Permohonan diterima Balai', 'Sampel diverifikasi, kode SP.S / SP.PE', 'Sampel langsung diuji di lab', 'LHP disahkan, billing terbit', 'Bayar, lalu ambil LHP di kantor Balai'], 'bg-lamun-600'],
-                    ['Uji Banding · Monitoring · Uji Profisiensi', 'Uji Banding diajukan online, lainnya oleh petugas · tanpa biaya', ['Permohonan diterima Balai', 'Sampel diverifikasi, kode SP.UB / SP.MN / SP.UP', 'Sampel langsung diuji di lab', 'LHP disahkan', 'Ambil LHP di kantor Balai'], 'bg-laut-800'],
+                    ['Surveilen · Uji Ulang · Pengujian Eksternal', 'Diajukan online · bayar di belakang', ['Permohonan diterima Balai', 'Sampel diverifikasi, kode SP.S / SP.UU / SP.PE', 'Sampel langsung diuji di lab', 'LHP disahkan, billing terbit', 'Bayar, lalu ambil LHP di kantor Balai'], 'bg-lamun-600'],
+                    ['Uji Banding · Monitoring · Uji Profisiensi', 'Uji Profisiensi oleh petugas, lainnya diajukan online · tanpa biaya', ['Permohonan diterima Balai', 'Sampel diverifikasi, kode SP.UB / SP.MN / SP.UP', 'Sampel langsung diuji di lab', 'LHP disahkan', 'Ambil LHP di kantor Balai'], 'bg-laut-800'],
                   ] as [$nama, $sub, $alur, $warna])
                     <div class="overflow-hidden rounded-xl ring-1 ring-kabut-200">
                       <div class="{{ $warna }} px-4 py-3 text-white"><p class="font-extrabold">{{ $nama }}</p><p class="text-xs opacity-90">{{ $sub }}</p></div>

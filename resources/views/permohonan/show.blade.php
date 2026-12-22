@@ -515,7 +515,7 @@
                 <p class="text-xs text-kabut-500">Metode {{ $x->metode }} · Persyaratan: <span class="font-semibold text-tinta">{!! $x->persyaratan ? \App\Support\Pangkat::html($x->persyaratan) : '–' !!}</span>@if($x->satuan) · Satuan {{ $x->satuan }}@endif{{ $x->lama_uji_hari ? ' · Lama uji '.$x->lama_uji_hari.' hari kerja' : '' }}</p>
               @php
                 $agenda = \App\Support\AgendaMikro::untukMetode($x->metode);
-                $hasilDiLembar = $agenda && (int) $x->jumlah <= 1;
+                $hasilDiLembar = $agenda && (int) $x->jumlah <= 1 && ! $x->pilihanHasil();
               @endphp
               @if ($x->organoleptik())
                 @if ($x->panelis)
@@ -534,10 +534,10 @@
                     @include('partials.agenda-mikro', [
                       'd' => $agenda, 'blok' => \App\Support\AgendaMikro::blok($x, $p), 'nama' => "lk[{$x->id}]",
                       'hasilLhp' => $hasilDiLembar ? ['id' => "hasil-{$x->id}", 'name' => "hasil[{$x->id}][hasil]", 'pangkat' => $x->pakaiPangkat()] : null,
-                      'pilihanHasil' => $x->pilihanHasil(),
+                      'pilihanHasil' => $x->pilihanHasil(), 'hasilTeks' => $x->pilihanHasil() && (int) $x->jumlah <= 1,
                     ])
                   </div>
-                  <p class="hint">Isi sel pengamatan seperti di formulir. @if($hasilDiLembar)Kolom Hasil adalah hasil yang dicetak di LHP.@else Hasil per sampel diisi di tabel; hasil yang dicetak di LHP diisi di kolom Hasil di bawah.@endif</p>
+                  <p class="hint">Isi sel pengamatan seperti di formulir. @if($hasilDiLembar)Kolom Hasil adalah hasil yang dicetak di LHP.@elseif((int) $x->jumlah <= 1)Hasil dipilih di bawah tabel.@else Hasil per sampel diisi di tabel; hasil yang dicetak di LHP diisi di kolom Hasil di bawah.@endif</p>
                 </div>
               @endif
               <div class="mt-3 grid gap-3 sm:grid-cols-[1fr_auto]">

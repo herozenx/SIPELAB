@@ -129,7 +129,7 @@
         @php $lebarSisi = $parafAdmin ? 9 : 0; @endphp
         {{-- Zoom 16 Des: tinggi paraf Admin Lab setinggi huruf besar nama. Baris nama: tabel sendiri, jadi paraf selalu menempel di kiri tepi nama berapa pun panjang nama/NIP. --}}
         <table style="margin:0 auto;border-collapse:collapse"><tr>
-          @if ($lebarSisi)<td style="width:{{ $lebarSisi }}mm;padding:0 0.5mm 0 0;vertical-align:bottom;text-align:right;white-space:nowrap"><img src="{{ $parafAdmin }}" style="height:2.6mm;max-width:8mm;vertical-align:bottom"></td>@endif
+          @if ($lebarSisi)<td style="width:{{ $lebarSisi }}mm;padding:0 0.5mm 0 0;vertical-align:bottom;text-align:right;white-space:nowrap"><img src="{{ $parafAdmin }}" style="height:2.6mm;max-width:8mm;vertical-align:bottom;margin-bottom:0.9mm"></td>@endif
           <td style="padding:0;vertical-align:bottom;text-align:center;white-space:nowrap"><b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b></td>
           @if ($lebarSisi)<td style="width:{{ $lebarSisi }}mm;padding:0 0 0 0.5mm"></td>@endif
         </tr></table>

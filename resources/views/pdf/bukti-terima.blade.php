@@ -40,7 +40,7 @@
       ['Tujuan permohonan', $p->jenis_bayar->label()], // 16 Des: tanpa penjelasan dalam kurung
       ['Tanggal diterima', $tgl($p->diterima_at)],
       ...($p->pemohon_setuju_at ? [['Pemohon menyetujui', 'Metode, biaya, dan waktu pengujian']] : []),
-      ...($p->kaji_ulang ? [['Kaji ulang permintaan', 'Personel, bahan uji, dan alat uji siap. '.collect($p->kesimpulanKaji())->map(fn ($k) => \App\Services\Workflow::KESIMPULAN[$k] ?? null)->filter()->join('; ').(! empty($p->kaji_ulang['catatan']) ? ' Catatan: '.$p->kaji_ulang['catatan'] : '')]] : []),
+      ...($p->kaji_ulang ? [['Kaji ulang permintaan', 'Personel, bahan uji, dan alat uji siap. '.collect($p->kesimpulanKaji())->map(fn ($k) => \App\Services\Workflow::KESIMPULAN[$k] ?? null)->filter()->join('; ').(! empty($p->kaji_ulang['catatan']) ? '. Catatan: '.$p->kaji_ulang['catatan'] : '')]] : []),
     ] as [$label, $isi])
       <tr><td style="width:48mm">{{ $label }}</td><td style="width:4mm">:</td><td><b>{{ $isi }}</b></td></tr>
     @endforeach
