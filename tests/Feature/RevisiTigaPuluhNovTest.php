@@ -151,7 +151,7 @@ class RevisiTigaPuluhNovTest extends TestCase
         $lhu = $p->fresh()->lhu;
         $this->assertSame('Dyah Setyawati, S.Pi, M.P', $lhu->penanda_nama);
         $this->assertSame('19780207 200212 2 001', $lhu->penanda_nip);
-        $this->assertSame(6, $lhu->versi_sidik);
+        $this->assertSame(7, $lhu->versi_sidik);
         $this->assertTrue(app(Workflow::class)->lhuUtuh($lhu));
         $this->as('pj@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
             ->assertSee('Dyah Setyawati, S.Pi, M.P')->assertSee('NIP. 19780207 200212 2 001')->assertDontSee('Penanggung Jawab Lab</p>', false)

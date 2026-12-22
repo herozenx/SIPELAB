@@ -45,6 +45,12 @@ class PermohonanPolicy
         return $u->hasRole(Role::Superadmin, Role::Administrasi, Role::AdminLab);
     }
 
+    /** Cek dan betulkan isian pengguna jasa (Zoom 16 Des): Admin Laboratorium, sampai LHP disahkan. */
+    public function cekData(User $u, Permohonan $p): bool
+    {
+        return $u->hasRole(Role::Superadmin, Role::Administrasi, Role::AdminLab) && ! $p->lhpTerbit() && $p->status !== Status::Ditolak;
+    }
+
     /** Penentuan jenis layanan & registrasi sampel: Operator dan Admin Laboratorium. */
     public function registrasi(User $u, Permohonan $p): bool
     {

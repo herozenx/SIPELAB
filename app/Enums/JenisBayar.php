@@ -4,10 +4,10 @@ namespace App\Enums;
 
 /**
  * Jenis layanan = "Tujuan permohonan" (masukan Balai 25 Nov 2026).
- * - Pengguna jasa memilih saat mengajukan: Ekspor (Test Result), Uji Mandiri, Uji Banding, Pengujian Eksternal (3 Des).
- * - Petugas (Operator/Admin Lab) dapat menetapkan saat registrasi: Surveilen, Monitoring, Uji Profisiensi, Pengujian Eksternal.
+ * - Pengguna jasa memilih saat mengajukan: Ekspor (Test Result), Uji Mandiri, Uji Banding, Surveilen, Monitoring, Uji Ulang (16 Des), Pengujian Eksternal (3 Des).
+ * - Petugas (Operator/Admin Lab) tetap dapat menggantinya saat registrasi, termasuk ke Uji Profisiensi.
  * Ekspor dan Uji Mandiri dibayar di awal (billing SIMPONI sebelum diuji); Monitoring, Uji Profisiensi, dan Uji Banding gratis (Balai 16 Des);
- * Surveilen dan Pengujian Eksternal dibayar di belakang.
+ * Surveilen, Uji Ulang, dan Pengujian Eksternal dibayar di belakang.
  */
 enum JenisBayar: string
 {
@@ -17,6 +17,7 @@ enum JenisBayar: string
     case Surveilen = 'SURVEILEN';
     case Monitoring = 'MONITORING';
     case UjiProfisiensi = 'UJI_PROFISIENSI';
+    case UjiUlang = 'UJI_ULANG';
     case Eksternal = 'EKSTERNAL';
 
     public function label(): string
@@ -28,6 +29,7 @@ enum JenisBayar: string
             self::Surveilen => 'Surveilen',
             self::Monitoring => 'Monitoring',
             self::UjiProfisiensi => 'Uji Profisiensi',
+            self::UjiUlang => 'Uji Ulang',
             self::Eksternal => 'Pengujian Eksternal',
         };
     }
@@ -35,7 +37,7 @@ enum JenisBayar: string
     /** @return self[] pilihan pengguna jasa saat mengajukan permohonan. */
     public static function pilihanPengguna(): array
     {
-        return [self::TestResult, self::Mandiri, self::UjiBanding, self::Eksternal];
+        return [self::TestResult, self::Mandiri, self::UjiBanding, self::Surveilen, self::Monitoring, self::UjiUlang, self::Eksternal];
     }
 
     /** @return self[] pilihan saat petugas (Operator/Admin Lab) memasukkan permohonan. */
@@ -80,6 +82,7 @@ enum JenisBayar: string
             self::Surveilen => 'SP.S',
             self::Monitoring => 'SP.MN',
             self::UjiProfisiensi => 'SP.UP',
+            self::UjiUlang => 'SP.UU', // sementara: kode Uji Ulang belum ditetapkan Balai (Zoom 16 Des)
             self::Eksternal => 'SP.PE',
         };
     }

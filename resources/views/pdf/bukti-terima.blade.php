@@ -30,7 +30,7 @@
     @foreach ([
       ['Pelanggan', $p->namaPelanggan()],
       ['Alamat', $p->alamat ?: ($pemohon->alamat ?: '-')],
-      ['Penanggung jawab', $p->diinputPetugas() ? ($p->pelanggan_telepon ? 'Telp. '.$p->pelanggan_telepon : '-') : $pemohon->nama.($pemohon->telepon ? ', telp. '.$pemohon->telepon : '')],
+      ['Penanggung jawab', collect([$p->namaKontak(), $p->teleponKontak() ? 'telp. '.$p->teleponKontak() : null])->filter()->join(', ') ?: '-'],
       ['Jenis sampel', $p->produk->isNotEmpty()
           ? $p->produk->map(fn ($x) => ($p->produk->count() > 1 && $x->kode ? $x->kode.' ' : '').$x->nama.($x->komoditas ? ', komoditas '.$x->komoditas : '').' – '.$x->jumlah.' sampel'.($x->berat ? ', '.$x->berat : ''))->join('; ')
           : $p->nama_sampel.($p->jenis_komoditas ? ', komoditas '.$p->jenis_komoditas : '')],
@@ -40,7 +40,7 @@
       ['Tujuan permohonan', $p->jenis_bayar->label()], // 16 Des: tanpa penjelasan dalam kurung
       ['Tanggal diterima', $tgl($p->diterima_at)],
       ...($p->pemohon_setuju_at ? [['Pemohon menyetujui', 'Metode, biaya, dan waktu pengujian']] : []),
-      ...($p->kaji_ulang ? [['Kaji ulang permintaan', 'Personel, bahan uji, dan alat uji siap. '.(\App\Services\Workflow::KESIMPULAN[$p->kaji_ulang['kesimpulan'] ?? ''] ?? '').(! empty($p->kaji_ulang['catatan']) ? ' Catatan: '.$p->kaji_ulang['catatan'] : '')]] : []),
+      ...($p->kaji_ulang ? [['Kaji ulang permintaan', 'Personel, bahan uji, dan alat uji siap. '.collect($p->kesimpulanKaji())->map(fn ($k) => \App\Services\Workflow::KESIMPULAN[$k] ?? null)->filter()->join('; ').(! empty($p->kaji_ulang['catatan']) ? ' Catatan: '.$p->kaji_ulang['catatan'] : '')]] : []),
     ] as [$label, $isi])
       <tr><td style="width:48mm">{{ $label }}</td><td style="width:4mm">:</td><td><b>{{ $isi }}</b></td></tr>
     @endforeach
@@ -58,8 +58,8 @@
 
   <table style="width:100%;margin-top:22px">
     <tr>
-      <td class="tengah" style="width:50%">Pemohon,<div style="height:18mm"></div>( {{ $p->diinputPetugas() ? str_repeat('.', 30) : $pemohon->nama }} )</td>
-      <td class="tengah">Petugas Penerima Contoh Uji,<div style="height:18mm"></div>( {{ $p->namaPenerima() ?: '……………………' }} )</td>
+      <td class="tengah" style="width:50%">Pemohon,{!! \App\Support\GambarTtd::html($p->ttd(\App\Models\TandaTangan::PEMOHON), 18) !!}( {{ $p->namaKontak() ?: str_repeat('.', 30) }} )</td>
+      <td class="tengah">Petugas Penerima Contoh Uji,{!! \App\Support\GambarTtd::html($p->ttd(\App\Models\TandaTangan::PENERIMA), 18) !!}( {{ $p->namaPenerima() ?: '……………………' }} )</td>
     </tr>
   </table>
 

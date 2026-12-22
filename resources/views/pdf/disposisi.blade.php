@@ -7,7 +7,7 @@
           $param = $pr->id ? $p->parameter->where('produk_id', $pr->id) : $p->parameter;
           $analis = [];
           foreach ($labs as $lab) {
-              $nama = $param->where('lab_id', $lab->id)->map(fn ($x) => $x->analis?->nama)->filter()->unique();
+              $nama = $param->where('lab_id', $lab->id)->flatMap(fn ($x) => $x->panelis ? array_column($x->panelis, 'nama') : [$x->analis?->nama])->filter()->unique();
               if ($nama->isEmpty() && $param->where('lab_id', $lab->id)->isNotEmpty()) {
                   $nama = $p->tahap->firstWhere('lab_id', $lab->id)?->operator->pluck('nama') ?? collect();
               }
@@ -75,7 +75,7 @@
       <td>Petugas Preparasi,</td>
       @foreach ($labDipakai as $lab)<td>Penyelia {{ $lab->nama }},</td>@endforeach
     </tr>
-    <tr><td colspan="{{ 2 + $labDipakai->count() }}" style="height:16mm"></td></tr>
+    <tr><td style="height:16mm"></td><td>{!! \App\Support\GambarTtd::html($ttdPreparasi ?? null, 16) !!}</td>@if ($labDipakai->isNotEmpty())<td colspan="{{ $labDipakai->count() }}"></td>@endif</tr>
     <tr>
       <td>( {{ ($mengetahui ?? '') ?: '................................' }} )</td>
       <td>( {{ ($petugasPreparasi ?? '') ?: '................................' }} )</td>

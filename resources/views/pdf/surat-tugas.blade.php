@@ -36,7 +36,7 @@
       <td class="label">Pengujian ditugaskan kepada</td><td class="titik">:</td>
       <td>
         @foreach ($surat as $i => $s)
-          <div style="margin-bottom:5px"><b>{{ $i + 1 }}.</b> {{ $s->penyelia?->nama ?? '……………………' }} <span class="kecil">(Penyelia {{ $s->lab->nama }})</span></div>
+          <div style="margin-bottom:5px"><b>{{ $i + 1 }}.</b> {{ $s->penyelia?->nama ?? '……………………' }}</div>
         @endforeach
       </td>
     </tr>
@@ -72,7 +72,7 @@
       <td>
         {{ $S::get('kota_surat_tugas') }}, {{ $tgl }}<br>
         {{ $S::get('jabatan_kepala_lab') }},
-        <div style="height:20mm"></div>
+        {!! \App\Support\GambarTtd::html($penandaTangan['ttd'] ?? null, 20) !!}
         {{ $penandaTangan['nama'] ?: '……………………………' }}<br>
         @if ($penandaTangan['nip'])NIP. {{ $penandaTangan['nip'] }}@endif
       </td>

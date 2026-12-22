@@ -10,8 +10,8 @@ use Tests\Feature\Concerns\AlurUji;
 use Tests\TestCase;
 
 /**
- * 16 Des: Panelis Standar Organoleptik disamakan dengan SK KEP.80. Panelis dari tim lain bisa dipilih di disposisi
- * analis Organoleptik; analis lab lain yang bukan panelis tetap ditolak, dan lab lain tidak ikut berubah.
+ * 16 Des: Panelis Standar Organoleptik disamakan dengan SK KEP.80. Penyelia Organoleptik memilih 6 panelis, termasuk
+ * dari tim lain; yang bukan panelis ditolak, dan lab lain tidak ikut berubah.
  */
 class PanelisOrganoleptikTest extends TestCase
 {
@@ -28,8 +28,7 @@ class PanelisOrganoleptikTest extends TestCase
     public function test_panelis_lab_lain_bisa_dipilih_di_disposisi_organoleptik(): void
     {
         Carbon::setTestNow('2026-12-16 10:00:00');
-        $panelis = $this->u('kimia@lab.local');
-        $panelis->forceFill(['panelis_organoleptik' => true])->save();
+        $panelis = $this->panelis();
         $bukan = $this->u('mikro@lab.local');
 
         $p = $this->ajukan('pengguna@lab.local', ['O', 'H']);
@@ -38,10 +37,11 @@ class PanelisOrganoleptikTest extends TestCase
         $this->suratTugas($p);
         $organo = $p->parameter()->where('kode', 'O')->value('id');
 
-        $this->as('penyelia.organo@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Disposisi analis')->assertSee($panelis->nama);
-        $this->as('penyelia.organo@lab.local')->post("/permohonan/{$p->id}/disposisi", ['analis' => [$organo => $bukan->id]])->assertSessionHas('error');
-        $this->as('penyelia.organo@lab.local')->post("/permohonan/{$p->id}/disposisi", ['analis' => [$organo => $panelis->id]])->assertSessionHas('success');
-        $this->assertSame($panelis->id, $p->parameter()->whereKey($organo)->value('analis_id'));
+        $this->as('penyelia.organo@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Pilih panelis')->assertSee('Panelis 6')->assertDontSee($bukan->nama);
+        $this->as('penyelia.organo@lab.local')->post("/permohonan/{$p->id}/disposisi", ['panelis' => [$organo => [...array_slice($panelis, 0, 5), $bukan->id]]])->assertSessionHas('error');
+        $this->as('penyelia.organo@lab.local')->post("/permohonan/{$p->id}/disposisi", ['panelis' => [$organo => array_slice($panelis, 0, 5)]])->assertSessionHas('error');
+        $this->as('penyelia.organo@lab.local')->post("/permohonan/{$p->id}/disposisi", ['panelis' => [$organo => $panelis]])->assertSessionHas('success');
+        $this->assertSame($panelis, array_column($p->parameter()->find($organo)->panelis, 'id'));
 
         // Lab Kimia tetap hanya analis Kimia: tanda panelis tidak membuat analis Mikro muncul di sana.
         $this->as('penyelia.kimia@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertDontSee($bukan->nama);

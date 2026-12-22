@@ -119,7 +119,7 @@ class UserController extends Controller
     {
         $rujukan = [
             'akun operator perusahaan' => [['users', 'induk_id']],
-            'permohonan' => [['permohonan', 'user_id'], ['permohonan', 'diterima_oleh']],
+            'permohonan' => [['permohonan', 'user_id'], ['permohonan', 'diterima_oleh'], ['permohonan', 'data_dicek_oleh']],
             'hasil uji' => [['permohonan_parameter', 'diinput_oleh'], ['permohonan_parameter', 'analis_id'], ['tahap_operator', 'user_id']],
             'surat tugas' => [['surat_tugas', 'penyelia_id'], ['surat_tugas', 'dibuat_oleh']],
             'paraf atau persetujuan' => [['persetujuan', 'user_id'], ['pengembalian', 'oleh']],

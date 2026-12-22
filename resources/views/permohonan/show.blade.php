@@ -23,6 +23,7 @@
   $bolehKembali = $p->status->tahapLhp() && Gate::allows('kembalikan', $p);
   $paraf = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF);
   $kembaliTerbuka = $pengembalian->whereNull('selesai_at');
+  $catatanLhp = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PERIKSA)->last()?->catatan;
   // Beberapa produk dalam satu permohonan: tiap parameter diberi label produknya (kode A/B/C + nama).
   $multiProduk = $p->produk->count() > 1;
   $labelProduk = fn ($x) => $multiProduk && $x->produk ? trim(($x->produk->kode ?: 'Produk '.$x->produk->urut).' · '.$x->produk->nama) : null;
@@ -88,6 +89,11 @@
       </section>
     @endif
 
+    {{-- Cek data pengguna jasa (Admin Lab), sampai LHP disahkan --}}
+    @can('cekData', $p)
+      @include('partials.cek-data')
+    @endcan
+
     {{-- 1a. Verifikasi berkas & data permohonan (Administrator) --}}
     @if ($p->status === $S::Diajukan)
       @can('verifikasi', $p)
@@ -116,10 +122,11 @@
               @error('kesimpulan')<p class="error">{{ $message }}</p>@enderror
             </fieldset>
             <fieldset data-reveal-target="dapat">
-              <legend class="label">Diuji di</legend>
+              <legend class="label">Diuji di <span class="font-normal text-kabut-500">· boleh dicentang keduanya</span></legend>
+              <input type="hidden" name="pilih_lab" value="1">
               <div class="grid gap-2 sm:grid-cols-2">
-                @foreach (['internal' => ['Lab internal', 'Internal laboratory', 'Semua parameter diuji di lab Balai'], 'eksternal' => ['Lab eksternal', 'External laboratory', 'Ada parameter yang diuji di lab luar; isi alasannya']] as $k => [$l, $en, $ket])
-                  <label class="choice"><input type="radio" name="lab_uji" value="{{ $k }}" @checked(old('lab_uji', 'internal') === $k) data-reveal="{{ $k }}"><span><span class="block font-semibold">{{ $l }}</span><span class="block text-xs italic text-kabut-500">{{ $en }}</span><span class="text-xs text-kabut-500">{{ $ket }}</span></span></label>
+                @foreach (['internal' => ['Lab internal', 'Internal laboratory', 'Parameter diuji di lab Balai'], 'eksternal' => ['Lab eksternal', 'External laboratory', 'Ada parameter yang diuji di lab luar; isi alasannya']] as $k => [$l, $en, $ket])
+                  <label class="choice"><input type="checkbox" name="lab_uji[]" value="{{ $k }}" @checked(in_array($k, (array) old('lab_uji', old('pilih_lab') ? [] : ['internal']), true)) data-reveal="{{ $k }}" class="h-4 w-4 accent-laut-600"><span><span class="block font-semibold">{{ $l }}</span><span class="block text-xs italic text-kabut-500">{{ $en }}</span><span class="text-xs text-kabut-500">{{ $ket }}</span></span></label>
                 @endforeach
               </div>
               @error('lab_uji')<p class="error">{{ $message }}</p>@enderror
@@ -175,13 +182,14 @@
               </fieldset>
             @endforeach
             @error('jenis_bayar')<p class="error">{{ $message }}</p>@enderror
-            <p class="hint">Pilihan pengguna jasa sudah terpilih. Ganti ke layanan petugas (Surveilen, Monitoring, Uji Profisiensi) bila sesuai. Kode di bawah tiap pilihan adalah kode sampel yang akan dicatat.</p>
+            <p class="hint">Pilihan pengguna jasa sudah terpilih. Ganti bila tidak sesuai. Kode di bawah tiap pilihan adalah kode sampel yang akan dicatat.</p>
             <div class="grid gap-4 sm:grid-cols-4">
               <div><label for="bentuk" class="label">Bentuk</label><select id="bentuk" name="bentuk" class="input"><option value="">–</option>@foreach (['Beku', 'Segar', 'Kering', 'Cair', 'Lainnya'] as $o)<option @selected(old('bentuk') === $o)>{{ $o }}</option>@endforeach</select></div>
               <div><label for="kemasan" class="label">Kemasan</label><select id="kemasan" name="kemasan" class="input"><option value="">–</option>@foreach (['Plastik', 'Karton (MC)', 'Kaleng', 'Botol', 'Lainnya'] as $o)<option @selected(old('kemasan') === $o)>{{ $o }}</option>@endforeach</select></div>
               <div><label for="suhu" class="label">Suhu (°C)</label><input id="suhu" name="suhu" value="{{ old('suhu') }}" class="input num" maxlength="10" placeholder="-18"></div>
               <div><label for="berat" class="label">Berat/volume</label><input id="berat" name="berat" value="{{ old('berat') }}" class="input num" maxlength="20" placeholder="500 g"></div>
             </div>
+            @include('partials.kotak-ttd', ['id' => 'ttd-penerima', 'label' => 'Tanda tangan Petugas Penerima Contoh Uji', 'hint' => 'Dicetak di FPPCU dan Bukti Terima Sampel.'])
             <div class="max-w-md">
               <label for="penerima_nama" class="label">Petugas Penerima Contoh Uji <span class="text-karang-600" aria-hidden="true">*</span></label>
               <input id="penerima_nama" name="penerima_nama" value="{{ old('penerima_nama') }}" class="input" maxlength="150" list="pilihan-personel" autocomplete="off" required placeholder="Pilih atau ketik nama petugas">
@@ -420,6 +428,7 @@
                   <datalist id="pilihan-personel-prep">@foreach (\App\Models\Permohonan::pilihanPersonel() as $nm)<option value="{{ $nm }}"></option>@endforeach</datalist>
                   @error('petugas_preparasi')<p class="error">{{ $message }}</p>@enderror
                 </div>
+                <div class="w-full">@include('partials.kotak-ttd', ['id' => 'ttd-preparasi', 'label' => 'Tanda tangan Petugas Preparasi', 'hint' => 'Dicetak di Lembar Disposisi.'])</div>
                 <button class="btn-primary" data-confirm="Preparasi {{ $p->kodeTampil() }} selesai? Sampel diteruskan ke penyelia tiap lab."><x-ikon n="cek" class="h-4 w-4" />Selesai preparasi, teruskan ke penyelia</button>
               </form>
             </div>
@@ -454,9 +463,27 @@
           <form method="post" action="{{ route('permohonan.disposisi', $p) }}" class="border-b border-kabut-200 px-5 py-4 {{ $balik ? 'mt-5' : '' }}" data-guard>
             @csrf
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-bold">Disposisi analis</h3>
+              @php $organo = $parameter->contains->organoleptik(); @endphp
+              <h3 class="text-sm font-bold">{{ $organo ? 'Pilih panelis' : 'Disposisi analis' }}</h3>
               <a href="{{ route('disposisi.pdf', ['tanggal' => ($p->masuk_lab_at ?? now())->format('Y-m-d')]) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm"><x-ikon n="berkas" class="h-4 w-4" />Lembar disposisi</a>
             </div>
+            @if ($organo)
+              <p class="hint !mt-1">Pilih {{ \App\Support\Organoleptik::JUMLAH_PANELIS }} dari {{ $panelisStandar->count() }} Panelis Standar Organoleptik. Nilai tiap panelis diisi di bawah.</p>
+              @foreach ($parameter as $x)
+                @php $terpilih = array_map('intval', (array) old("panelis.{$x->id}", array_column($x->panelis ?? [], 'id'))); @endphp
+                <fieldset class="mt-3 rounded-lg border border-kabut-200 p-3" data-panelis="{{ \App\Support\Organoleptik::JUMLAH_PANELIS }}">
+                  <legend class="px-1 text-sm">@if($labelProduk($x))<span class="block text-xs font-semibold text-laut-700">{{ $labelProduk($x) }}</span>@endif<span class="font-semibold">{{ $x->kode ? $x->kode.' · ' : '' }}{{ ilmiah($x->nama) }}</span> <span class="num text-kabut-500" data-panelis-jumlah></span></legend>
+                  <div class="grid gap-1.5 sm:grid-cols-2">
+                    @foreach ($panelisStandar as $a)
+                      <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-kabut-50 has-[:checked]:bg-laut-50 has-[:checked]:font-semibold"><input type="checkbox" name="panelis[{{ $x->id }}][]" value="{{ $a->id }}" @checked(in_array($a->id, $terpilih, true)) class="h-4 w-4 accent-laut-600"> {{ $a->nama }}</label>
+                    @endforeach
+                  </div>
+                </fieldset>
+              @endforeach
+              @if ($panelisStandar->count() < \App\Support\Organoleptik::JUMLAH_PANELIS)<p class="mt-2 text-sm text-karang-600">Akun Panelis Standar belum cukup. Tandai panelis di menu Tim lab.</p>@endif
+              @error('analis')<p class="error">{{ $message }}</p>@enderror
+              <button class="btn-ghost btn-sm mt-3"><x-ikon n="cek" class="h-4 w-4" />Simpan panelis</button>
+            @else
             <p class="hint !mt-1">Tugaskan analis untuk tiap parameter. Analis yang ditugaskan mengisi hasilnya; isiannya menjadi paraf analis di agenda pengujian.</p>
             @if ($analisLab->isEmpty())
               <p class="mt-2 text-sm text-karang-600">Belum ada akun analis aktif di Lab {{ $u->lab->nama }}. Minta Admin Laboratorium menambahkannya di menu Tim lab.</p>
@@ -475,6 +502,7 @@
               @error('analis')<p class="error">{{ $message }}</p>@enderror
               <button class="btn-ghost btn-sm mt-3"><x-ikon n="cek" class="h-4 w-4" />Simpan disposisi</button>
             @endif
+            @endif
           </form>
         @endif
         <form method="post" action="{{ route('permohonan.hasil', $p) }}" enctype="multipart/form-data" class="panel-body space-y-5" data-guard>
@@ -489,6 +517,13 @@
                 $agenda = \App\Support\AgendaMikro::untukMetode($x->metode);
                 $hasilDiLembar = $agenda && (int) $x->jumlah <= 1;
               @endphp
+              @if ($x->organoleptik())
+                @if ($x->panelis)
+                  @include('partials.nilai-organoleptik')
+                @else
+                  <p class="mt-3 text-sm text-surya-700">{{ $u->role === $R::Penyelia ? 'Pilih 6 panelis di atas lebih dulu, lalu isi nilainya di sini.' : 'Menunggu penyelia memilih 6 panelis.' }}</p>
+                @endif
+              @endif
               @if ($agenda)
                 <div class="mt-3">
                   <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
@@ -499,22 +534,27 @@
                     @include('partials.agenda-mikro', [
                       'd' => $agenda, 'blok' => \App\Support\AgendaMikro::blok($x, $p), 'nama' => "lk[{$x->id}]",
                       'hasilLhp' => $hasilDiLembar ? ['id' => "hasil-{$x->id}", 'name' => "hasil[{$x->id}][hasil]", 'pangkat' => $x->pakaiPangkat()] : null,
+                      'pilihanHasil' => $x->pilihanHasil(),
                     ])
                   </div>
                   <p class="hint">Isi sel pengamatan seperti di formulir. @if($hasilDiLembar)Kolom Hasil adalah hasil yang dicetak di LHP.@else Hasil per sampel diisi di tabel; hasil yang dicetak di LHP diisi di kolom Hasil di bawah.@endif</p>
                 </div>
               @endif
               <div class="mt-3 grid gap-3 sm:grid-cols-[1fr_auto]">
-                @if ($hasilDiLembar)
+                @if ($hasilDiLembar || $x->organoleptik())
                 <div></div>
                 @else
                 <div>
                   <label for="hasil-{{ $x->id }}" class="label">Hasil{{ $agenda ? " di LHP" : "" }}</label>
+                  @if ($x->pilihanHasil())
+                    @include('partials.pilih-hasil', ['id' => "hasil-{$x->id}", 'name' => "hasil[{$x->id}][hasil]", 'nilai' => (string) old("hasil.{$x->id}.hasil", $x->hasil), 'pilihan' => $x->pilihanHasil()])
+                  @else
                   <div class="flex gap-2">
                     <input id="hasil-{{ $x->id }}" name="hasil[{{ $x->id }}][hasil]" value="{{ old("hasil.{$x->id}.hasil", $x->hasil) }}" class="input" maxlength="150" placeholder="{{ $x->pakaiPangkat() ? 'mis. 2,5 x 10³ kol/g' : 'mis. Negatif/25 g, ND' }}">
                     @if ($x->pakaiPangkat())<button type="button" class="btn-ghost btn-sm shrink-0 num" data-pangkat="hasil-{{ $x->id }}" aria-pressed="false" title="Ketik pangkat: tekan x², ketik angka pangkatnya, lalu tekan x² lagi">x²</button>@endif
                   </div>
                   @if ($x->pakaiPangkat())<p class="hint">Pangkat (mis. 10³ atau 10⁴): tekan <span class="num">x²</span>, ketik angkanya, tekan <span class="num">x²</span> lagi.</p>@endif
+                  @endif
                 </div>
                 @endif
                 <div>
@@ -562,7 +602,7 @@
               @error('cek')<p class="error">{{ $message }}</p>@enderror
               @error('cek.*')<p class="error">{{ $message }}</p>@enderror
             </div>
-            <div><label for="catatan_periksa" class="label">Catatan <span class="font-normal text-kabut-500">(opsional)</span></label><input id="catatan_periksa" name="catatan" maxlength="500" class="input" value="{{ old('catatan') }}"></div>
+            <div><label for="catatan_periksa" class="label">Catatan di LHP <span class="font-normal text-kabut-500">(opsional)</span></label><input id="catatan_periksa" name="catatan" maxlength="500" class="input" value="{{ old('catatan') }}"><p class="hint">Perhatian: catatan ini dicetak di LHP pada bagian Catatan. Kosongkan bila tidak ada yang perlu ditulis di LHP.</p>@error('catatan')<p class="error">{{ $message }}</p>@enderror</div>
             <button class="btn-primary" data-confirm="Hasil {{ $p->kodeTampil() }} benar dan lengkap, teruskan ke Admin Laboratorium?"><x-ikon n="cek" class="h-4 w-4" />Benar &amp; lengkap, teruskan ke Admin Lab</button>
             <p class="text-xs text-kabut-500">Data belum benar atau belum lengkap? Gunakan <a href="#kembalikan">Kembalikan</a> di bawah untuk mengirim kembali ke pengujian.</p>
           </form>
@@ -614,6 +654,7 @@
               @csrf
               <p class="mb-3 text-sm text-kabut-600">Hasil sudah diparaf penyelia dan divalidasi Administrator. Dengan memaraf, Anda menyatakan LHP siap disahkan Penanggung Jawab. Bila hasil berubah setelahnya, paraf gugur.</p>
               <div class="mb-4" data-paraf>
+                @if ($catatanLhp)<p class="mb-3 text-sm">Catatan yang dicetak di LHP: <span class="font-semibold">{{ $catatanLhp }}</span></p>@endif
                 <label class="label" for="paraf-kanvas">Gambar paraf Anda</label>
                 <canvas id="paraf-kanvas" width="480" height="160" class="block w-full max-w-sm touch-none rounded-lg border-2 border-dashed border-kabut-300 bg-white" aria-label="Kotak paraf: gambar paraf dengan mouse atau jari"></canvas>
                 <input type="hidden" name="paraf" value="">
@@ -640,6 +681,7 @@
             @if ($parameter->contains(fn ($x) => $x->memenuhi === false))
               <div class="alert-warning"><x-ikon n="info" class="mt-0.5 h-4 w-4 shrink-0" />Ada parameter yang <span class="font-semibold">tidak memenuhi</span> persyaratan mutu.</div>
             @endif
+            @if ($catatanLhp)<p class="text-sm">Catatan yang dicetak di LHP: <span class="font-semibold">{{ $catatanLhp }}</span></p>@endif
             <fieldset class="grid gap-2 sm:grid-cols-2">
               <legend class="label">Ditandatangani sebagai</legend>
               @foreach (\App\Models\Lhu::JABATAN as $kode => [$id, $en])
@@ -916,8 +958,8 @@
         <dl class="panel-body grid gap-3 text-sm">
           <div><dt class="text-xs text-kabut-500">Instansi</dt><dd class="mt-0.5 font-semibold">{{ $p->namaPelanggan() }}</dd></div>
           <div><dt class="text-xs text-kabut-500">Alamat</dt><dd class="mt-0.5">{{ $p->alamat ?: ($p->pemohon->alamat ?: '–') }}</dd></div>
-          <div><dt class="text-xs text-kabut-500">Penanggung jawab</dt><dd class="mt-0.5 font-semibold">{{ $p->pemohon->nama }}</dd></div>
-          <div><dt class="text-xs text-kabut-500">Kontak</dt><dd class="mt-0.5"><a href="mailto:{{ $p->pemohon->email }}">{{ $p->pemohon->email }}</a>@if($p->pemohon->telepon)<span class="num block">{{ $p->pemohon->telepon }}</span>@endif</dd></div>
+          <div><dt class="text-xs text-kabut-500">Penanggung jawab</dt><dd class="mt-0.5 font-semibold">{{ $p->namaKontak() }}</dd></div>
+          <div><dt class="text-xs text-kabut-500">Kontak</dt><dd class="mt-0.5"><a href="mailto:{{ $p->pemohon->email }}">{{ $p->pemohon->email }}</a>@if($p->teleponKontak())<span class="num block">{{ $p->teleponKontak() }}</span>@endif</dd></div>
         </dl>
       </section>
     @endif

@@ -121,6 +121,7 @@
             <li>{!! $catatanSatu[0] !!}<br><i>{!! $catatanSatu[1] !!}</i></li>
             <li>Laporan hasil uji ini terdiri dari 1 (satu) lembar asli (Stempel Asli).<br><i>This report of test consists of 1 (one) page original (Original Sign).</i></li>
             <li>Laporan hasil uji ini tidak boleh digandakan, kecuali secara lengkap dan seijin tertulis Kepala Balai PPMHKP Surabaya II (Stempel Copy).<br><i>This report of test shall not be reproduced (copied) except for the completed one and with the written permission of the Head of the Technical Implementation Unit (Copy Sign).</i></li>
+            @if ($catatanValidasi = $lhu->catatanValidasi())<li>{{ $catatanValidasi }}</li>@endif
           </ol>
         </td></tr>
       </tbody>
@@ -147,9 +148,9 @@
         {{-- Sama dengan PDF: paraf Admin Lab menempel di kiri nama (kolom kanan kosong selebar kolom paraf supaya nama tetap di tengah),
              tanda tangan unggahan tidak dicetak (14 Des), NIP tebal di baris sendiri. --}}
         <div class="flex items-end justify-center">
-          @if ($parafAdmin?->paraf_gambar)<span class="flex w-[16mm] shrink-0 justify-end pr-[0.5mm]"><img src="{{ $parafAdmin->paraf_gambar }}" alt="Paraf {{ $parafAdmin->user->nama }}" class="h-[9mm] max-w-[15mm]"></span>@endif
+          @if ($parafAdmin?->paraf_gambar)<span class="flex w-[9mm] shrink-0 justify-end pr-[0.5mm]"><img src="{{ $parafAdmin->paraf_gambar }}" alt="Paraf {{ $parafAdmin->user->nama }}" class="mb-[0.8mm] h-[2.6mm] max-w-[8mm]"></span>@endif
           <span class="whitespace-nowrap font-bold underline underline-offset-2">{{ $lhu->namaPenanda() }}</span>
-          @if ($parafAdmin?->paraf_gambar)<span class="w-[16mm] shrink-0" aria-hidden="true"></span>@endif
+          @if ($parafAdmin?->paraf_gambar)<span class="w-[9mm] shrink-0" aria-hidden="true"></span>@endif
         </div>
         @if ($lhu->nipPenanda())<p class="font-bold">NIP. {{ $lhu->nipPenanda() }}</p>@endif
       </div>

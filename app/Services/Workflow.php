@@ -20,10 +20,12 @@ use App\Models\Setting;
 use App\Models\StatusLog;
 use App\Models\SuratTugas;
 use App\Models\TahapLab;
+use App\Models\TandaTangan;
 use App\Models\User;
 use App\Support\AgendaMikro;
 use App\Support\BillingSimponi;
 use App\Support\HariKerja;
+use App\Support\Organoleptik;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -140,7 +142,7 @@ class Workflow
      * @param  array<int, array{nama:string, jumlah:int, parameter:array<int,int>}>  $produk  [ [nama, jumlah, [parameter_id => jumlah pengujian]] ]
      * @param  UploadedFile[]  $files
      */
-    public function ajukan(User $u, array $data, array $produk, array $files, JenisBayar $jenis = JenisBayar::Mandiri): Permohonan
+    public function ajukan(User $u, array $data, array $produk, array $files, JenisBayar $jenis = JenisBayar::Mandiri, ?string $ttd = null): Permohonan
     {
         $produk = array_values(array_filter($produk, fn ($x) => ! empty($x['parameter'])));
         if ($produk === []) {
@@ -155,7 +157,7 @@ class Workflow
             throw new WorkflowException('Pilih minimal satu parameter uji.');
         }
 
-        return $this->tx(function () use ($u, $data, $produk, $files, $master, $jenis) {
+        return $this->tx(function () use ($u, $data, $produk, $files, $master, $jenis, $ttd) {
             $komoditas = collect($produk)->pluck('komoditas')->map(fn ($k) => trim((string) $k))->filter()->unique()->join(', ');
             $p = Permohonan::query()->create([
                 'nama_sampel' => mb_substr(collect($produk)->pluck('nama')->join(', '), 0, 120),
@@ -201,6 +203,7 @@ class Workflow
                 $u->forceFill(['alamat' => $data['alamat']])->save();
             }
             $this->simpanBerkas($files, $p, Dokumen::PENDUKUNG, $u);
+            TandaTangan::simpan($p, TandaTangan::PEMOHON, $ttd);
             $this->catat($p, Status::Diajukan, $p->diinputPetugas()
                 ? "Permohonan {$p->kode_sampel} ({$jenis->label()}) dimasukkan {$u->role->label()} {$u->nama} atas nama {$p->pelanggan}"
                 : "Permohonan {$p->kode_sampel} diajukan secara online ({$jenis->label()})".($p->pelanggan ? " atas nama {$p->pelanggan}" : '').". Pemohon menyetujui metode, biaya, dan waktu pengujian", $u);
@@ -223,13 +226,16 @@ class Workflow
     /**
      * Verifikasi + kaji ulang permintaan: personel, bahan uji, dan alat uji siap; kesimpulan dapat dilayani
      * atau dirujuk ke laboratorium eksternal. Permohonan lalu diterima dan menunggu sampel diregistrasi.
+     *
+     * @param  string[]  $labUji  internal dan/atau eksternal, boleh keduanya (Zoom 16 Des)
      */
-    public function verifikasi(Permohonan $p, User $admin, string $kesimpulan = 'dapat', ?string $catatan = null): void
+    public function verifikasi(Permohonan $p, User $admin, string $kesimpulan = 'dapat', ?string $catatan = null, array $labUji = []): void
     {
-        $kaji = ['personel' => true, 'bahan' => true, 'alat' => true, 'kesimpulan' => $kesimpulan,
+        $labUji = $labUji ?: [$kesimpulan === 'eksternal' ? 'eksternal' : 'internal'];
+        $kaji = ['personel' => true, 'bahan' => true, 'alat' => true, 'kesimpulan' => $kesimpulan, 'lab_uji' => array_values($labUji),
             'catatan' => $catatan ? mb_substr($catatan, 0, 500) : null, 'oleh' => $admin->id, 'at' => now()->toIso8601String()];
         $teks = $kesimpulan === 'eksternal'
-            ? 'Permohonan diterima; sebagian pengujian dirujuk ke laboratorium eksternal'.($catatan ? " ({$catatan})" : '').'.'
+            ? 'Permohonan diterima; '.(in_array('internal', $labUji, true) ? 'diuji di lab internal dan laboratorium eksternal' : 'pengujian dirujuk ke laboratorium eksternal').($catatan ? " ({$catatan})" : '').'.'
             : 'Permohonan diterima: kaji ulang permintaan selesai (personel, bahan, dan alat uji siap).';
         $this->tx(fn () => $this->transisi($p, Status::Diajukan, ['status' => Status::Diterima->value, 'kaji_ulang' => json_encode($kaji)],
             $teks.' Silakan serahkan sampel ke loket untuk diregistrasi', $admin));
@@ -241,9 +247,9 @@ class Workflow
      *
      * @param  array{bentuk?:?string, kemasan?:?string, suhu?:?string, berat?:?string, penerima_nama?:?string}  $kondisi
      */
-    public function registrasi(Permohonan $p, User $operator, JenisBayar $jenis, array $kondisi = []): string
+    public function registrasi(Permohonan $p, User $operator, JenisBayar $jenis, array $kondisi = [], ?string $ttd = null): string
     {
-        return $this->tx(function () use ($p, $operator, $jenis, $kondisi) {
+        return $this->tx(function () use ($p, $operator, $jenis, $kondisi, $ttd) {
             $this->kunci($p);
             $this->pastikanStatus($p, Status::Diterima);
             $tagihan = $jenis->gratis() ? 0 : $this->tagihan($p);
@@ -266,6 +272,7 @@ class Workflow
             $kode = (string) $p->kode_sampel;
             $this->beriAgenda($p);
             $this->kodeProduk($p, $kode);
+            TandaTangan::simpan($p, TandaTangan::PENERIMA, $ttd);
 
             $this->transisi($p, Status::Diterima, [
                 'status' => $ke->value, 'jenis_bayar' => $jenis->value, 'tujuan' => $jenis->tujuan()->value,
@@ -350,6 +357,81 @@ class Workflow
         $produk = PermohonanProduk::query()->where('permohonan_id', $p->id)->orderBy('urut')->get();
         foreach ($produk as $x) {
             $x->update(['kode' => $produk->count() > 1 ? $kode.PermohonanProduk::akhiran($x->urut) : $kode]);
+        }
+    }
+
+    /**
+     * Admin Lab mengecek isian pengguna jasa dan membetulkan salah ketik (Zoom 16 Des). Yang diubah hanya data
+     * permohonan ini; akun pengguna jasa ikut dibetulkan bila $keAkun. Berlaku sampai LHP disahkan.
+     *
+     * @param  array{pelanggan:string, alamat:string, kontak_nama:?string, pelanggan_telepon:?string, keterangan:?string}  $data
+     * @param  array<int, array{nama:string, komoditas:string, jumlah:int, berat:string}>  $produk  [produk_id => isian]
+     * @return string[] nama isian yang berubah
+     */
+    public function cekData(Permohonan $p, User $admin, array $data, array $produk, bool $keAkun = false): array
+    {
+        return $this->tx(function () use ($p, $admin, $data, $produk, $keAkun) {
+            $this->kunci($p);
+            if ($p->lhpTerbit() || $p->status === Status::Ditolak) {
+                throw new WorkflowException('Data tidak bisa diubah lagi karena LHP sudah disahkan atau permohonan ditolak.');
+            }
+            $lama = ['pelanggan' => $p->namaPelanggan(), 'alamat' => (string) ($p->alamat ?: $p->pemohon?->alamat),
+                'kontak_nama' => $p->namaKontak(), 'pelanggan_telepon' => $p->teleponKontak(), 'keterangan' => (string) $p->keterangan];
+            $label = ['pelanggan' => 'nama pelanggan', 'alamat' => 'alamat', 'kontak_nama' => 'personel yang dihubungi',
+                'pelanggan_telepon' => 'telepon', 'keterangan' => 'catatan tambahan'];
+            $ubah = array_filter($lama, fn ($v, $k) => trim((string) ($data[$k] ?? '')) !== $v, ARRAY_FILTER_USE_BOTH);
+            $berubah = array_values(array_intersect_key($label, $ubah));
+            $set = array_map(fn ($k) => trim((string) ($data[$k] ?? '')) ?: null, array_combine(array_keys($ubah), array_keys($ubah)));
+
+            $baris = PermohonanProduk::query()->where('permohonan_id', $p->id)->orderBy('urut')->get();
+            foreach ($baris as $x) {
+                if (! isset($produk[$x->id])) {
+                    continue;
+                }
+                $x->fill(array_intersect_key($produk[$x->id], array_flip(['nama', 'komoditas', 'jumlah', 'berat'])));
+                if ($x->isDirty()) {
+                    $berubah[] = 'data sampel '.($baris->count() > 1 ? $x->urut : '');
+                    $x->save();
+                }
+            }
+            if ($baris->isNotEmpty()) {
+                // Ringkasan di permohonan mengikuti produknya, sama seperti saat diajukan.
+                $set['nama_sampel'] = mb_substr($baris->pluck('nama')->join(', '), 0, 120);
+                $set['jumlah_sampel'] = min(65535, $baris->sum('jumlah'));
+                $komoditas = $baris->pluck('komoditas')->filter()->unique()->join(', ');
+                if ($komoditas !== '') {
+                    $set['jenis_komoditas'] = mb_substr($komoditas, 0, 80);
+                }
+            }
+            if ($keAkun && $p->pemohon?->role === Role::PenggunaJasa) {
+                $this->betulkanAkun($p->pemohon, $lama, $data, array_keys($ubah));
+            }
+            $berubah = array_map('trim', $berubah);
+            Permohonan::query()->whereKey($p->id)->update($set + ['data_dicek_at' => now(), 'data_dicek_oleh' => $admin->id, 'updated_at' => now()]);
+            $p->refresh();
+            $this->catat($p, $p->status, 'Data permohonan dicek '.$admin->role->label()
+                .($berubah ? '; diperbaiki: '.implode(', ', $berubah) : '; sudah benar'), $admin);
+
+            return $berubah;
+        });
+    }
+
+    /** Pembetulan ikut disimpan di akun supaya permohonan berikutnya tidak salah lagi. */
+    private function betulkanAkun(User $pemohon, array $lama, array $data, array $ubah): void
+    {
+        $isi = fn (string $k) => trim((string) ($data[$k] ?? ''));
+        if (in_array('kontak_nama', $ubah, true) && $pemohon->nama === $lama['kontak_nama'] && $isi('kontak_nama') !== '') {
+            $pemohon->nama = $isi('kontak_nama');
+        }
+        if (in_array('pelanggan_telepon', $ubah, true) && (string) $pemohon->telepon === $lama['pelanggan_telepon'] && $isi('pelanggan_telepon') !== '') {
+            $pemohon->telepon = $isi('pelanggan_telepon');
+        }
+        $pemohon->save();
+        // Nama PT dan alamat dipakai bersama admin perusahaan dan operatornya.
+        foreach (['pelanggan' => 'instansi', 'alamat' => 'alamat'] as $k => $kolom) {
+            if (in_array($k, $ubah, true) && $isi($k) !== '') {
+                User::query()->sePerusahaan($pemohon)->where($kolom, $lama[$k])->update([$kolom => $isi($k)]);
+            }
         }
     }
 
@@ -486,10 +568,10 @@ class Workflow
 
     /** Penyelia preparasi selesai menyiapkan sampel; sampel diteruskan ke penyelia tiap lab. Nama Petugas Preparasi di Lembar Disposisi diambil dari isian, bukan akun yang login (Zoom 10 Des). */
     /** @param  array<int|string, array{otot?:mixed, utuh?:mixed, lain?:?string}>  $targetOrgan  [produk_id => centang Target Organ] */
-    public function selesaiPreparasi(Permohonan $p, User $petugas, ?string $namaPetugas = null, array $targetOrgan = []): void
+    public function selesaiPreparasi(Permohonan $p, User $petugas, ?string $namaPetugas = null, array $targetOrgan = [], ?string $ttd = null): void
     {
         $namaPetugas = trim((string) $namaPetugas) ?: $petugas->nama;
-        $this->tx(function () use ($p, $petugas, $namaPetugas, $targetOrgan) {
+        $this->tx(function () use ($p, $petugas, $namaPetugas, $targetOrgan, $ttd) {
             $this->kunci($p);
             $this->pastikanStatus($p, Status::Preparasi);
             foreach ($p->produk()->get() as $pr) {
@@ -501,6 +583,7 @@ class Workflow
                 ]);
             }
             $this->setujui($p, Persetujuan::PREPARASI, null, $petugas);
+            TandaTangan::simpan($p, TandaTangan::PREPARASI, $ttd);
             $labs = Lab::query()->whereIn('id', $p->suratTugas()->pluck('lab_id'))->orderBy('urutan')->pluck('nama');
             $this->transisi($p, Status::Preparasi, ['status' => Status::DiLab->value, 'petugas_preparasi' => mb_substr($namaPetugas, 0, 150)],
                 "Preparasi selesai oleh {$namaPetugas}. Sampel diteruskan ke penyelia bidang ".$labs->join(', ', ' dan '), $petugas);
@@ -586,20 +669,32 @@ class Workflow
      * Disposisi: penyelia menugaskan analis lab-nya untuk tiap parameter (Lembar Disposisi).
      * Analis yang ditugaskan ikut tercatat menangani sampel.
      *
+     * Parameter organoleptik dinilai 6 panelis yang dipilih penyelia dari Panelis Standar (Zoom 16 Des).
+     *
      * @param  array<int, int|null>  $analis  [permohonan_parameter_id => user_id analis | null]
+     * @param  array<int, int[]>  $panelis  [permohonan_parameter_id => user_id panelis]
      */
-    public function disposisi(Permohonan $p, User $penyelia, array $analis): int
+    public function disposisi(Permohonan $p, User $penyelia, array $analis, array $panelis = []): int
     {
         if ($penyelia->role !== Role::Penyelia) {
             throw new WorkflowException('Hanya penyelia yang dapat membuat disposisi analis.');
         }
         $tahap = $this->tahapTerbuka($p, $penyelia->lab_id) ?? throw new WorkflowException('Sampel ini tidak ada di antrean lab Anda.');
 
-        return $this->tx(function () use ($p, $penyelia, $analis, $tahap) {
+        return $this->tx(function () use ($p, $penyelia, $analis, $panelis, $tahap) {
             $boleh = User::pilihanAnalis($penyelia->lab_id)->pluck('nama', 'id');
             $baris = PermohonanParameter::query()->where('permohonan_id', $p->id)->where('lab_id', $penyelia->lab_id)->get();
             $ubah = 0;
+            $namaPanelis = collect();
             foreach ($baris as $b) {
+                if ($b->organoleptik()) {
+                    if (array_key_exists($b->id, $panelis)) {
+                        $ubah += (int) $this->pilihPanelis($b, (array) $panelis[$b->id]);
+                    }
+                    $namaPanelis = $namaPanelis->merge(array_column($b->panelis ?? [], 'nama'));
+
+                    continue;
+                }
                 if (! array_key_exists($b->id, $analis)) {
                     continue;
                 }
@@ -619,11 +714,34 @@ class Workflow
             Permohonan::query()->whereKey($p->id)->update(['updated_at' => now()]);
             if ($ubah > 0) {
                 $this->catat($p, Status::DiLab, "Disposisi Lab {$penyelia->lab?->nama} oleh {$penyelia->nama}: "
-                    .$dipakai->map(fn ($id) => $boleh[$id] ?? '?')->join(', '), $penyelia);
+                    .$dipakai->map(fn ($id) => $boleh[$id] ?? '?')->merge($namaPanelis->unique())->join(', '), $penyelia);
             }
 
             return $ubah;
         });
+    }
+
+    /** Tepat 6 panelis dari daftar Panelis Standar. Nilai panelis yang diganti ikut dilepas. */
+    private function pilihPanelis(PermohonanParameter $b, array $id): bool
+    {
+        $id = array_values(array_unique(array_map('intval', array_filter($id, 'is_scalar'))));
+        if (count($id) !== Organoleptik::JUMLAH_PANELIS) {
+            throw new WorkflowException('Pilih tepat '.Organoleptik::JUMLAH_PANELIS.' panelis organoleptik.');
+        }
+        $baru = User::pilihanPanelis()->whereKey($id)->get(['id', 'nama'])->map(fn ($u) => ['id' => $u->id, 'nama' => $u->nama])->all();
+        if (count($baru) !== count($id)) {
+            throw new WorkflowException('Panelis yang dipilih bukan Panelis Standar Organoleptik yang aktif.');
+        }
+        if (array_column($b->panelis ?? [], 'id') === array_column($baru, 'id')) {
+            return false;
+        }
+        $lembar = $b->lembar_kerja;
+        if ($lembar) {
+            $lembar['skor'] = array_intersect_key($lembar['skor'] ?? [], array_flip($id));
+        }
+        $b->update(['panelis' => $baru, 'analis_id' => null, 'lembar_kerja' => $lembar, 'hasil' => Organoleptik::teks($lembar)]);
+
+        return true;
     }
 
     /**
@@ -652,7 +770,23 @@ class Workflow
                 if ($petugas->role === Role::PetugasLab && $b->analis_id && $b->analis_id !== $petugas->id) {
                     continue;
                 }
-                if (is_array($lembar[$b->id] ?? null) && ($def = AgendaMikro::untukMetode($b->metode))) {
+                if ($b->organoleptik()) {
+                    // Hasil organoleptik dihitung dari nilai panelis, tidak diketik.
+                    if ($b->panelis && is_array($lembar[$b->id] ?? null)) {
+                        try {
+                            $isi = Organoleptik::rapikan($lembar[$b->id], $b->panelis);
+                        } catch (\InvalidArgumentException $e) {
+                            throw new WorkflowException($e->getMessage());
+                        }
+                        if ($isi != $b->lembar_kerja) {
+                            $b->fill(['lembar_kerja' => $isi, 'diinput_oleh' => $petugas->id, 'diinput_at' => now()])->save();
+                        }
+                        $in = (is_array($in) ? $in : []) + ['memenuhi' => $b->memenuhi === null ? '' : (string) (int) $b->memenuhi, 'keterangan' => $b->keterangan];
+                        $in['hasil'] = Organoleptik::teks($isi);
+                    } elseif (is_array($in)) {
+                        $in['hasil'] = $b->hasil;
+                    }
+                } elseif (is_array($lembar[$b->id] ?? null) && ($def = AgendaMikro::untukMetode($b->metode))) {
                     $isi = $this->isiLembar($def, $lembar[$b->id], max(1, (int) $b->jumlah));
                     if ($isi !== $b->lembar_kerja) {
                         $b->fill(['lembar_kerja' => $isi, 'diinput_oleh' => $petugas->id, 'diinput_at' => now()])->save();
@@ -662,6 +796,11 @@ class Workflow
                     continue;
                 }
                 $nilai = trim((string) ($in['hasil'] ?? ''));
+                if ($nilai !== '' && ($pilihan = $b->pilihanHasil())) {
+                    // Isian lama "Negatif" tanpa satuan disamakan dengan pilihannya.
+                    $nilai = collect($pilihan)->first(fn ($x) => in_array($nilai, [$x, strstr($x, '/', true)], true))
+                        ?? throw new WorkflowException("Pilih hasil {$b->nama}: ".implode(' atau ', $pilihan).'.');
+                }
                 $memenuhi = match ((string) ($in['memenuhi'] ?? '')) {
                     '1' => true, '0' => false, default => null,
                 };
@@ -679,6 +818,14 @@ class Workflow
 
             if (! $selesai) {
                 return false;
+            }
+            foreach ($baris->fresh()->filter->organoleptik() as $b) {
+                if (count($b->panelis ?? []) !== Organoleptik::JUMLAH_PANELIS) {
+                    throw new WorkflowException('Penyelia belum memilih '.Organoleptik::JUMLAH_PANELIS." panelis untuk {$b->nama}.");
+                }
+                if ($belum = Organoleptik::belumLengkap($b->lembar_kerja)) {
+                    throw new WorkflowException("Lengkapi nilai {$b->nama} dari ".Organoleptik::JUMLAH_PANELIS.' panelis untuk kolom: '.implode(', ', $belum).'.');
+                }
             }
             $kurang = $baris->fresh()->reject->sudahDiisi();
             if ($kurang->isNotEmpty()) {
@@ -830,7 +977,7 @@ class Workflow
             $memenuhi = PermohonanParameter::query()->where('permohonan_id', $p->id)->where('memenuhi', false)->doesntExist();
             $lhu = Lhu::query()->firstOrNew(['permohonan_id' => $p->id]);
             $lhu->fill([
-                'nomor' => $nomor, 'tahun' => $tahun, 'nomor_urut' => $urut, 'versi_sidik' => 6,
+                'nomor' => $nomor, 'tahun' => $tahun, 'nomor_urut' => $urut, 'versi_sidik' => 7,
                 'status_izin' => $memenuhi ? StatusIzin::Lulus : StatusIzin::TidakLulus,
                 'kode_verifikasi' => strtoupper(bin2hex(random_bytes(6))), 'validated_by' => $pj->id, 'validated_at' => now(),
                 'jabatan_penanda' => $jabatan,
@@ -989,6 +1136,11 @@ class Workflow
                 // Bagian catatan nomor 1 yang dicoret (3 Des) ikut disidik.
                 $isi['v'] = 6;
                 $isi['coret'] = $lhu->coret();
+            }
+            if ((int) $lhu->versi_sidik >= 7) {
+                // Catatan validasi yang dicetak di LHP (16 Des) ikut disidik.
+                $isi['v'] = 7;
+                $isi['catatan'] = $lhu->catatanValidasi();
             }
             $isi = json_encode($isi, JSON_UNESCAPED_UNICODE);
         }

@@ -105,7 +105,7 @@ class RevisiMasukanBalaiTest extends TestCase
         ])->assertSessionHasErrors(['setuju', 'produk.0.berat']);
         // Petugas-only tidak bisa dipilih pengguna jasa.
         $this->as('pengguna@lab.local')->post('/permohonan', [
-            'jenis_layanan' => 'SURVEILEN', 'setuju' => $this->setuju(),
+            'jenis_layanan' => 'UJI_PROFISIENSI', 'setuju' => $this->setuju(),
             'produk' => [['komoditas' => 'Krustasea', 'nama' => 'Udang Beku', 'jumlah' => 1, 'berat' => '1 kg', 'parameter' => $this->idParameter('H')]],
         ])->assertSessionHasErrors('jenis_layanan');
 

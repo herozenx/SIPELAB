@@ -5,14 +5,43 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Setting;
+use App\Models\SuratTugas;
+use App\Models\TtdPejabat;
 use App\Support\Audit;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SettingController extends Controller
 {
     public function index()
     {
-        return view('admin.settings', ['s' => collect(Setting::DEFAULTS)->keys()->mapWithKeys(fn ($k) => [$k => Setting::get($k)])]);
+        return view('admin.settings', [
+            's' => collect(Setting::DEFAULTS)->keys()->mapWithKeys(fn ($k) => [$k => Setting::get($k)]),
+            'penandaSurat' => SuratTugas::pilihanPenanda(), 'ttd' => TtdPejabat::query()->pluck('gambar', 'nama'),
+        ]);
+    }
+
+    /** Tanda tangan penanda tangan surat, dicetak otomatis di FPPCU dan Surat Tugas (Zoom 16 Des). */
+    public function simpanTtd(Request $request)
+    {
+        $pilihan = SuratTugas::pilihanPenanda();
+        $data = $request->validate([
+            'penanda' => ['required', Rule::in(array_keys($pilihan))],
+            'gambar' => [Rule::requiredIf(! $request->boolean('hapus')), 'nullable', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:1024'],
+        ], [
+            'gambar.required' => 'Pilih gambar tanda tangan.', 'gambar.image' => 'Berkas harus berupa gambar PNG atau JPG.',
+            'gambar.mimes' => 'Berkas harus berupa gambar PNG atau JPG.', 'gambar.max' => 'Ukuran gambar maksimal 1 MB.',
+        ]);
+        $nama = $pilihan[$data['penanda']]['nama'];
+        if ($request->boolean('hapus')) {
+            TtdPejabat::query()->where('nama', $nama)->delete();
+        } else {
+            $f = $request->file('gambar');
+            TtdPejabat::query()->updateOrCreate(['nama' => $nama], ['gambar' => 'data:'.$f->getMimeType().';base64,'.base64_encode((string) $f->get())]);
+        }
+        Audit::log($request->boolean('hapus') ? 'TTD_PEJABAT_HAPUS' : 'TTD_PEJABAT_UBAH', 'settings', null, ['nama' => $nama]);
+
+        return back()->with('success', "Tanda tangan {$nama} ".($request->boolean('hapus') ? 'dihapus.' : 'disimpan.'));
     }
 
     public function save(Request $request)

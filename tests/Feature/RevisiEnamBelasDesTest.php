@@ -1,0 +1,242 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\JenisBayar;
+use App\Models\Permohonan;
+use App\Models\TandaTangan;
+use App\Models\TtdPejabat;
+use App\Services\Workflow;
+use App\Support\Organoleptik;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\Feature\Concerns\AlurUji;
+use Tests\TestCase;
+
+/** Revisi hasil Zoom dengan Balai, 16 Desember. */
+class RevisiEnamBelasDesTest extends TestCase
+{
+    use AlurUji, RefreshDatabase;
+
+    protected bool $seed = true;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+    }
+
+    private function html(string $view, array $data): string
+    {
+        return view($view, $data)->render();
+    }
+
+    private function sampaiDiLab(array $kode): Permohonan
+    {
+        $p = $this->ajukan('pengguna@lab.local', $kode);
+        $this->verifikasi($p);
+        $this->bayarLunas($p);
+        $this->suratTugas($p);
+
+        return $p->fresh();
+    }
+
+    public function test_pengguna_memilih_surveilen_monitoring_uji_ulang_dan_petugas_bisa_mengganti(): void
+    {
+        foreach (['SURVEILEN' => 'SP.S', 'MONITORING' => 'SP.MN', 'UJI_ULANG' => 'SP.UU'] as $jenis => $awalan) {
+            $p = $this->ajukan(tambahan: ['jenis_layanan' => $jenis]);
+            $this->assertSame($jenis, $p->jenis_bayar->value);
+            $this->assertStringStartsWith($awalan.'/', $p->kode_sampel);
+        }
+        $this->verifikasi($p, 'SURVEILEN', 'admin@lab.local');
+        $this->assertSame(JenisBayar::Surveilen, $p->fresh()->jenis_bayar);
+        $this->assertStringStartsWith('SP.S/', $p->fresh()->kode_sampel);
+    }
+
+    public function test_lab_internal_dan_eksternal_bisa_dicentang_dua_duanya(): void
+    {
+        $kaji = ['kesimpulan' => 'dapat', 'pilih_lab' => 1, 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1]];
+        $p = $this->ajukan();
+        $url = "/permohonan/{$p->id}/verifikasi";
+        $this->as('admin@lab.local')->post($url, $kaji)->assertSessionHasErrors('lab_uji');
+        $this->as('admin@lab.local')->post($url, $kaji + ['lab_uji' => ['internal', 'eksternal']])->assertSessionHasErrors('catatan_eksternal');
+        $this->as('admin@lab.local')->post($url, $kaji + ['lab_uji' => ['internal', 'eksternal'], 'catatan_eksternal' => 'Kadar air diuji di luar'])->assertSessionHas('success');
+        $this->assertSame(['dapat', 'eksternal'], $p->fresh()->kesimpulanKaji());
+
+        // Kedua kotak tercentang di FPPCU.
+        $this->registrasi($p);
+        $html = $this->html('pdf.fppcu', ['p' => $p->fresh(), 'nomor' => 'X', 'mengetahui' => '']);
+        $this->assertMatchesRegularExpression('/&#9745;<\/span> Permintaan dapat dilayani/', $html);
+        $this->assertMatchesRegularExpression('/&#9744;<\/span> Permintaan tidak dapat dilayani/', $html);
+        $this->assertMatchesRegularExpression('/&#9745;<\/span> Laboratorium eksternal/', $html);
+
+        // Data lama tanpa lab_uji tetap terbaca.
+        $this->assertSame(['eksternal'], (new Permohonan(['kaji_ulang' => ['kesimpulan' => 'eksternal']]))->kesimpulanKaji());
+    }
+
+    public function test_tanda_tangan_pemohon_penerima_dan_preparasi_wajib_lalu_tercetak(): void
+    {
+        $this->as('pengguna@lab.local')->get('/permohonan/baru')->assertOk()->assertSee('Tanda tangan pemohon');
+        $isi = ['jenis_layanan' => 'MANDIRI', 'nama_sampel' => 'Udang', 'jenis_komoditas' => 'Krustasea', 'jumlah_sampel' => 1, 'berat' => '500 g',
+            'alamat' => 'Jalan Rungkut', 'setuju' => ['metode' => 1, 'biaya' => 1, 'waktu' => 1], 'parameter' => $this->idParameter('H')];
+        $this->as('pengguna@lab.local')->post('/permohonan', $isi + ['paraf' => ''])->assertSessionHasErrors('paraf');
+        $this->as('pengguna@lab.local')->post('/permohonan', $isi + ['paraf' => 'data:image/png;base64,'.base64_encode('<svg onload=x>')])->assertSessionHasErrors('paraf');
+
+        $p = $this->ajukan(kode: ['H']);
+        $this->as('superadmin@lab.local')->post("/permohonan/{$p->id}/verifikasi", ['keputusan' => 'valid'])->assertSessionHas('success');
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSeeInOrder(['Tanda tangan Petugas Penerima Contoh Uji', 'id="penerima_nama"'], false);
+        $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", ['jenis_bayar' => 'MANDIRI', 'penerima_nama' => 'Yuyun', 'paraf' => ''])->assertSessionHasErrors('paraf');
+        $this->registrasi($p);
+        $this->bayarLunas($p);
+        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 's1'])->assertSessionHas('success');
+        $this->as('preparasi@lab.local')->post("/permohonan/{$p->id}/preparasi", ['petugas_preparasi' => 'Mokmin', 'paraf' => ''])->assertSessionHasErrors('paraf');
+        $this->preparasi($p);
+        $this->assertSame(['PEMOHON', 'PENERIMA', 'PREPARASI'], TandaTangan::query()->where('permohonan_id', $p->id)->orderBy('id')->pluck('jenis')->all());
+
+        $this->assertSame(2, substr_count($this->html('pdf.bukti-terima', ['p' => $p->fresh()]), $this->paraf()));
+        $this->assertSame(2, substr_count($this->html('pdf.fppcu', ['p' => $p->fresh(), 'nomor' => 'X', 'mengetahui' => '']), $this->paraf()));
+        foreach (['bukti-terima.pdf', 'fppcu.pdf', 'surat-tugas.pdf'] as $f) {
+            $this->as('admin@lab.local')->get("/permohonan/{$p->id}/{$f}")->assertOk();
+        }
+        $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
+    }
+
+    public function test_tanda_tangan_pejabat_otomatis_di_fppcu_dan_surat_tugas(): void
+    {
+        $this->as('admin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 's1', 'gambar' => $this->png()])->assertForbidden();
+        $this->as('superadmin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 's1'])->assertSessionHasErrors('gambar');
+        $this->as('superadmin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 's1', 'gambar' => $this->png()])->assertSessionHas('success');
+        $dyah = TtdPejabat::gambar('Dyah Setyawati, S.Pi, M.P');
+        $this->assertStringStartsWith('data:image/png;base64,', $dyah);
+        $this->as('superadmin@lab.local')->get('/admin/pengaturan')->assertOk()->assertSee('alt="Tanda tangan Dyah', false);
+
+        $p = $this->sampaiDiLab(['H']);
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}/surat-tugas.pdf")->assertOk();
+        $surat = $p->suratTugas()->with(['lab', 'penyelia'])->get();
+        $html = $this->html('pdf.surat-tugas', ['p' => $p, 'surat' => $surat, 'parameter' => $p->parameter, 'labs' => $surat->pluck('lab'),
+            'penandaTangan' => ['nama' => 'Dyah', 'nip' => '', 'ttd' => $dyah]]);
+        $this->assertStringContainsString($dyah, $html);
+        $this->assertStringContainsString($surat[0]->penyelia->nama, $html);
+        $this->assertStringNotContainsString('(Penyelia', $html);
+
+        $this->as('superadmin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 's1', 'hapus' => 1])->assertSessionHas('success');
+        $this->assertNull(TtdPejabat::gambar('Dyah Setyawati, S.Pi, M.P'));
+    }
+
+    public function test_hasil_ecoli_dan_salmonella_dipilih_negatif_atau_positif(): void
+    {
+        $p = $this->sampaiDiLab(['E1', 'S', 'E2']);
+        [$e, $s, $apm] = array_map(fn ($k) => $p->parameter()->where('kode', $k)->value('id'), ['E1', 'S', 'E2']);
+        $this->as('mikro@lab.local')->get("/permohonan/{$p->id}")->assertOk()
+            ->assertSee('type="radio" name="hasil['.$e.'][hasil]" value="Positif/25 g"', false)
+            ->assertSee('type="radio" name="hasil['.$s.'][hasil]" value="Negatif/25 g"', false)
+            ->assertDontSee('type="radio" name="hasil['.$apm.'][hasil]"', false);
+        $url = "/permohonan/{$p->id}/hasil";
+        $this->as('mikro@lab.local')->post($url, ['aksi' => 'simpan', 'hasil' => [$e => ['hasil' => 'ND']]])->assertSessionHas('error');
+        $this->as('mikro@lab.local')->post($url, ['aksi' => 'simpan', 'hasil' => [
+            $e => ['hasil' => 'Positif/25 g'], $s => ['hasil' => 'Negatif'], $apm => ['hasil' => '< 3 APM/g'],
+        ]])->assertSessionHas('success');
+        $this->assertSame(['Positif/25 g', 'Negatif/25 g', '< 3 APM/g'], array_map(fn ($id) => $p->parameter()->whereKey($id)->value('hasil'), [$e, $s, $apm]));
+    }
+
+    public function test_organoleptik_dinilai_enam_panelis_dan_lhp_memuat_kolom_terisi(): void
+    {
+        $p = $this->sampaiDiLab(['O']);
+        $o = $p->parameter()->value('id');
+        $url = "/permohonan/{$p->id}/hasil";
+        $isi = fn (array $lk, string $aksi = 'selesai') => $this->as('organo@lab.local')
+            ->post($url, ['aksi' => $aksi, 'hasil' => [$o => ['memenuhi' => '1', 'hasil' => 'diketik']], 'lk' => $lk]);
+        $isi([])->assertSessionHas('error');
+
+        $lk = $this->pilihPanelis($p);
+        $id = $this->panelis();
+        $this->as('organo@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Panelis 1')->assertSee('Rata-rata')->assertDontSee('hasil['.$o.'][hasil]', false);
+        // Nilai di luar 1 sampai 9 ditolak; kolom yang baru diisi sebagian panelis belum bisa diselesaikan.
+        $salah = $lk;
+        $salah[$o]['skor'][$id[0]]['bau'] = '10';
+        $isi($salah)->assertSessionHas('error');
+        $kurang = $lk;
+        unset($kurang[$o]['skor'][$id[0]]['bau']);
+        $isi($kurang)->assertSessionHas('error');
+
+        // Lima panelis 7, satu panelis 9: rata-rata 7,3. Kolom kosong tidak ikut.
+        $lk[$o]['skor'][$id[0]]['kenampakan'] = '9';
+        $isi($lk)->assertSessionHas('success');
+        $this->assertSame('Kenampakan 7,3; Bau 7; Tekstur 7', $p->parameter()->value('hasil'));
+        $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
+    }
+
+    public function test_hitungan_organoleptik(): void
+    {
+        $panelis = array_map(fn ($i) => ['id' => $i, 'nama' => "P{$i}"], range(1, 6));
+        $l = Organoleptik::rapikan(['jenis' => 'segar', 'skor' => array_fill_keys(range(1, 7), ['insang' => '8,5', 'rasa' => '9', 'bau' => ''])], $panelis);
+        $this->assertCount(6, $l['skor']); // panelis di luar pilihan dibuang
+        $this->assertSame(['Insang' => '8,5'], Organoleptik::rata($l)); // "rasa" bukan kolom produk segar
+        $this->assertNull(Organoleptik::teks(['jenis' => 'segar', 'skor' => []]));
+        $this->assertNull(Organoleptik::teks(null));
+        $this->assertSame('kaleng', Organoleptik::jenisBawaan('Lainnya', 'Kaleng'));
+    }
+
+    public function test_catatan_validasi_tercetak_di_lhp_dan_ikut_disidik(): void
+    {
+        $p = $this->sampaiDiLab(['H']);
+        $this->ujiLab($p, 'kimia@lab.local', hasil: 'ND');
+        $this->parafSemua($p, ['penyelia.kimia@lab.local']);
+        $this->as('superadmin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('catatan ini dicetak di LHP');
+        $this->as('superadmin@lab.local')->post("/permohonan/{$p->id}/periksa", ['cek' => ['identitas' => 1, 'parameter' => 1, 'hasil' => 1], 'catatan' => 'Sampel diterima dalam kondisi mencair'])->assertSessionHas('success');
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertSee('Catatan yang dicetak di LHP');
+        $this->parafAdmin($p);
+        $this->sahkan($p);
+        $lhu = $p->fresh()->lhu;
+        $wf = app(Workflow::class);
+        $this->assertTrue($wf->lhuUtuh($lhu));
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()->assertSee('Sampel diterima dalam kondisi mencair');
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}/lhp.pdf")->assertOk();
+
+        $p->persetujuan()->where('jenis', 'PERIKSA')->update(['catatan' => 'diubah']);
+        $this->assertFalse($wf->lhuUtuh($lhu->fresh()));
+        // LHP versi lama tidak menampilkan catatan internal.
+        $lhu->versi_sidik = 6;
+        $this->assertNull($lhu->catatanValidasi());
+    }
+
+    public function test_admin_lab_mengecek_dan_membetulkan_data_pengguna_jasa(): void
+    {
+        $p = $this->ajukan();
+        $u = $this->u('pengguna@lab.local');
+        $pr = $p->produk()->first();
+        $isi = ['pelanggan' => 'CV Bahari Jaya', 'alamat' => (string) $p->alamat, 'kontak_nama' => 'Rini Hapsari S.', 'pelanggan_telepon' => $u->telepon,
+            'produk' => [$pr->id => ['nama' => 'Udang Beku', 'komoditas' => 'Krustasea', 'jumlah' => 2, 'berat' => '1 kg']]];
+        foreach (['pengguna', 'kimia', 'bendahara', 'operator'] as $akun) {
+            $this->as("{$akun}@lab.local")->post("/permohonan/{$p->id}/cek-data", $isi)->assertForbidden();
+        }
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Cek data pengguna jasa')->assertSee('Belum dicek');
+        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/cek-data", ['alamat' => ''] + $isi)->assertSessionHasErrors('alamat');
+        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/cek-data", $isi)->assertSessionHasNoErrors()->assertSessionHas('success');
+        $q = $p->fresh();
+        $this->assertSame(['CV Bahari Jaya', 'Rini Hapsari S.', 'Udang Beku', 2], [$q->namaPelanggan(), $q->namaKontak(), $q->nama_sampel, $q->jumlah_sampel]);
+        $this->assertNotNull($q->data_dicek_at);
+        $this->assertFalse($q->diinputPetugas());
+        // Tanpa centang, akun pengguna jasa tidak berubah.
+        $this->assertSame(['CV Bahari Demo', 'Rini Hapsari'], [$u->fresh()->instansi, $u->fresh()->nama]);
+        $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('CV Bahari Jaya')->assertDontSee('Cek data pengguna jasa');
+
+        // Dengan centang, akun ikut dibetulkan.
+        $r = $this->ajukan();
+        $pr = $r->produk()->first();
+        $isi['produk'] = [$pr->id => ['nama' => $pr->nama, 'komoditas' => $pr->komoditas, 'jumlah' => 1, 'berat' => $pr->berat]];
+        $this->as('admin@lab.local')->post("/permohonan/{$r->id}/cek-data", $isi + ['ke_akun' => 1])->assertSessionHas('success');
+        $this->assertSame(['CV Bahari Jaya', 'Rini Hapsari S.'], [$u->fresh()->instansi, $u->fresh()->nama]);
+
+        // Produk milik permohonan lain tidak bisa diubah lewat sini.
+        $this->as('admin@lab.local')->post("/permohonan/{$r->id}/cek-data", ['produk' => [$p->produk()->value('id') => ['nama' => 'Bajakan', 'komoditas' => 'xx', 'jumlah' => 1, 'berat' => '1']]] + $isi);
+        $this->assertSame('Udang Beku', $p->produk()->value('nama'));
+    }
+
+    public function test_data_tidak_bisa_diubah_setelah_lhp_disahkan(): void
+    {
+        $p = $this->sampaiSelesai();
+        $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertDontSee('Cek data pengguna jasa');
+        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/cek-data", ['pelanggan' => 'X Y'])->assertForbidden();
+    }
+}

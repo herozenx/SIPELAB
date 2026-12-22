@@ -37,6 +37,44 @@ trait AlurUji
         return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
     }
 
+    /**
+     * Pengajuan, registrasi, dan preparasi wajib bertanda tangan (16 Des). Tes yang tidak menguji tanda tangan
+     * memakai gambar tiruan; kirim 'paraf' => '' untuk menguji tanpa tanda tangan.
+     */
+    public function post($uri, array $data = [], array $headers = [])
+    {
+        if (preg_match('#^/permohonan(/\d+/(registrasi|preparasi))?$#', (string) $uri)) {
+            $data += ['paraf' => $this->paraf()];
+        }
+
+        return parent::post($uri, $data, $headers);
+    }
+
+    /** 6 akun Panelis Standar Organoleptik. @return int[] */
+    protected function panelis(): array
+    {
+        foreach (range(1, 6) as $i) {
+            User::query()->firstOrCreate(['email' => "panelis{$i}@lab.local"], [
+                'nama' => "Panelis {$i}", 'password' => 'Lab12345!', 'role' => \App\Enums\Role::PetugasLab,
+                'lab_id' => $this->u('kimia@lab.local')->lab_id, 'panelis_organoleptik' => true, 'aktif' => true,
+            ]);
+        }
+
+        return User::query()->where('email', 'like', 'panelis%@lab.local')->orderBy('id')->pluck('id')->all();
+    }
+
+    /** Penyelia memilih 6 panelis; analis mengisi nilai $skor untuk kolom kenampakan, bau, dan tekstur (sampel beku). */
+    protected function pilihPanelis(Permohonan $p, string $skor = '7'): array
+    {
+        $id = $this->panelis();
+        $organo = $p->parameter()->where('bidang', 'Organoleptik')->pluck('id');
+        $this->as('penyelia.organo@lab.local')->post("/permohonan/{$p->id}/disposisi", ['panelis' => $organo->mapWithKeys(fn ($x) => [$x => $id])->all()])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        return $organo->mapWithKeys(fn ($x) => [$x => ['jenis' => 'beku',
+            'skor' => array_fill_keys($id, ['kenampakan' => $skor, 'bau' => $skor, 'tekstur' => $skor])]])->all();
+    }
+
     protected function idParameter(string ...$kode): array
     {
         return ParameterUji::query()->whereIn('kode', $kode)->pluck('id')->all();
@@ -118,9 +156,10 @@ trait AlurUji
     protected function ujiLab(Permohonan $p, string $email, bool $memenuhi = true, string $hasil = 'Negatif'): void
     {
         $u = $this->u($email);
-        $isi = $p->parameter()->where('lab_id', $u->lab_id)->pluck('id')
-            ->mapWithKeys(fn ($id) => [$id => ['hasil' => $hasil, 'memenuhi' => $memenuhi ? '1' : '0', 'keterangan' => '']])->all();
-        $this->as($email)->post("/permohonan/{$p->id}/hasil", ['aksi' => 'selesai', 'hasil' => $isi])
+        $lk = $u->lab->nama === 'Organoleptik' ? $this->pilihPanelis($p) : [];
+        $isi = $p->parameter()->where('lab_id', $u->lab_id)->get()
+            ->mapWithKeys(fn ($x) => [$x->id => ['hasil' => $x->pilihanHasil() ? 'Negatif' : $hasil, 'memenuhi' => $memenuhi ? '1' : '0', 'keterangan' => '']])->all();
+        $this->as($email)->post("/permohonan/{$p->id}/hasil", ['aksi' => 'selesai', 'hasil' => $isi, 'lk' => $lk])
             ->assertSessionHasNoErrors()->assertSessionHas('success');
     }
 

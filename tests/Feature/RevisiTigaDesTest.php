@@ -71,7 +71,7 @@ class RevisiTigaDesTest extends TestCase
 
     public function test_pengguna_jasa_mengajukan_pengujian_eksternal_bayar_di_belakang(): void
     {
-        $this->as('pengguna@lab.local')->get('/permohonan/baru')->assertOk()->assertSee('Pengujian Eksternal')->assertDontSee('Surveilen');
+        $this->as('pengguna@lab.local')->get('/permohonan/baru')->assertOk()->assertSee('Pengujian Eksternal')->assertSee('Surveilen')->assertDontSee('Uji Profisiensi');
         $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['jenis_layanan' => 'EKSTERNAL']))->assertSessionHasNoErrors();
         $p = Permohonan::query()->latest('id')->firstOrFail();
         $this->assertSame(JenisBayar::Eksternal, $p->jenis_bayar);

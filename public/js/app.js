@@ -858,9 +858,9 @@
     upd();
   });
 
-    // Bagian form yang muncul sesuai pilihan radio (mis. valid / tolak)
+    // Bagian form yang muncul sesuai pilihan radio atau centang (mis. valid / tolak)
     $$("form").forEach((form) => {
-        const radios = $$("input[type=radio][data-reveal]", form);
+        const radios = $$("input[data-reveal]", form);
         if (!radios.length) return;
         const sync = () => {
             // Urutan dokumen: blok luar dulu, jadi pilihan di dalam blok tersembunyi (disabled) tidak dihitung.
@@ -1566,7 +1566,7 @@
   // Paraf penyelia: digambar di kanvas (mouse/jari/pena), disimpan sebagai PNG ke input tersembunyi.
   $$('[data-paraf]').forEach((box) => {
     const kanvas = $('canvas', box);
-    const input = $('input[name="paraf"]', box);
+    const input = $('input[type="hidden"]', box);
     const ctx = kanvas.getContext('2d');
     let gambar = false;
     let ada = false;
@@ -1583,6 +1583,12 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#0b2a6b';
+    // Form kembali karena ada isian lain yang salah: tampilkan lagi coretan yang sudah dibuat.
+    if (input.value.startsWith('data:image/png;base64,')) {
+      const lama = new Image();
+      lama.onload = () => ctx.drawImage(lama, (kanvas.width - lama.width) / 2, (kanvas.height - lama.height) / 2);
+      lama.src = input.value;
+    }
     kanvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       kanvas.setPointerCapture(e.pointerId);
@@ -1633,6 +1639,36 @@
     kanvas.addEventListener('pointerup', selesai);
     kanvas.addEventListener('pointercancel', selesai);
     $('[data-paraf-hapus]', box)?.addEventListener('click', kosongkan);
+  });
+
+  // Pilih panelis: tampilkan jumlah terpilih, dan kunci sisanya bila sudah cukup.
+  $$('[data-panelis]').forEach((box) => {
+    const maks = Number(box.dataset.panelis);
+    const semua = $$('input[type=checkbox]', box);
+    const sync = () => {
+      const n = semua.filter((c) => c.checked).length;
+      $('[data-panelis-jumlah]', box).textContent = `${n} dari ${maks} dipilih`;
+      semua.forEach((c) => { c.disabled = !c.checked && n >= maks; });
+    };
+    semua.forEach((c) => c.addEventListener('change', sync));
+    sync();
+  });
+
+  // Nilai organoleptik: rata-rata tiap kolom dan hasil yang akan dicetak di LHP (server menghitung ulang saat disimpan).
+  $$('[data-organo]').forEach((box) => {
+    const hitung = () => {
+      const teks = [];
+      $$('[data-rata]', box).forEach((sel) => {
+        const nilai = $$('input[data-kolom]', box).filter((i) => i.dataset.kolom === sel.dataset.rata)
+          .map((i) => parseFloat(i.value.replace(',', '.'))).filter((v) => !Number.isNaN(v));
+        const rata = nilai.length ? String(Math.round((nilai.reduce((a, b) => a + b, 0) / nilai.length) * 10) / 10).replace('.', ',') : '';
+        sel.textContent = rata;
+        if (rata) teks.push(`${sel.dataset.rata} ${rata}`);
+      });
+      $('[data-organo-hasil]', box).textContent = teks.join('; ') || '–';
+    };
+    box.addEventListener('input', hitung);
+    hitung();
   });
 
   // Pangkat hasil uji (mis. 2,5 x 10³): tombol x² menyalakan mode pangkat; angka & tanda yang diketik menjadi superskrip.

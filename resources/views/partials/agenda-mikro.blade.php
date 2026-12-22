@@ -3,6 +3,7 @@
   $d      : definisi dari App\Support\AgendaMikro
   $blok   : daftar sampel (AgendaMikro::blok), boleh lebih dari satu parameter
   $nama   : awalan nama input (mis. "lk[12]") saat diisi; null = hanya tampil (cetak)
+  $pilihanHasil : pilihan Negatif/Positif bila hasilnya tidak diketik
   $hasilLhp : saat diisi & satu sampel, ['id' => ..., 'name' => ...] input Hasil LHP yang ditaruh di kolom Hasil
   $kosong : jumlah blok kosong tambahan (cetak formulir)
 --}}
@@ -12,15 +13,23 @@
   $nb = count($d['baris']);
   $nama = $nama ?? null;
   $hasilLhp = $hasilLhp ?? null;
+  $pilihanHasil = $pilihanHasil ?? [];
   $tgl = fn ($t) => $t ? $t->copy()->setTimezone(config('app.timezone'))->format('d/m/y') : '';
   $daftar = collect($blok)->concat(array_fill(0, $kosong ?? 0, null));
-  $sel = function ($b, string $kunci, bool $lebar = false) use ($nama, $hasilLhp) {
+  $sel = function ($b, string $kunci, bool $lebar = false) use ($nama, $hasilLhp, $pilihanHasil) {
       if ($b === null) {
           return '';
       }
       $nilai = (string) ($b['isi'][$kunci] ?? '');
       if ($nama === null) {
           return $kunci === 'hasil' ? \App\Support\Pangkat::html($nilai) : e($nilai);
+      }
+      if ($kunci === 'hasil' && $pilihanHasil) {
+          // E. coli & Salmonella: Negatif atau Positif per 25 gram (16 Des).
+          $n = $hasilLhp['name'] ?? $nama.'['.$b['no'].'][hasil]';
+
+          return view('partials.pilih-hasil', ['id' => $hasilLhp['id'] ?? null, 'name' => $n, 'pilihan' => $pilihanHasil,
+              'nilai' => (string) old(str_replace(['[', ']'], ['.', ''], $n), $nilai)])->render();
       }
       if ($kunci === 'hasil' && $hasilLhp) {
           return '<input id="'.e($hasilLhp['id']).'" name="'.e($hasilLhp['name']).'" value="'.e(old(str_replace(['[', ']'], ['.', ''], $hasilLhp['name']), $nilai)).'" maxlength="150" class="am-in am-hasil" aria-label="Hasil">'

@@ -115,7 +115,7 @@ class AlurLhpTest extends TestCase
         $lhu = $p->lhu;
         $this->assertSame('0001/LAB/BPPMHKP.SBY.II/KI.310/XI/2026', $lhu->nomor);
         $this->assertSame(StatusIzin::Lulus, $lhu->status_izin);
-        $this->assertSame(6, $lhu->versi_sidik);
+        $this->assertSame(7, $lhu->versi_sidik);
         $this->assertSame(1, $p->no_agenda);
         $this->assertSame(['PARAF', 'PARAF', 'PARAF', 'PARAF_ADM', 'PERIKSA', 'PREPARASI', 'SAH'], Persetujuan::query()->where('permohonan_id', $p->id)->pluck('jenis')->sort()->values()->all());
 
@@ -317,7 +317,7 @@ class AlurLhpTest extends TestCase
         $this->assertSame(Status::DiLab, $p->fresh()->status);
         $this->assertNull($p->parameter()->where('kode', 'E1')->value('hasil'));
         $k = Pengembalian::query()->where('permohonan_id', $p->id)->where('jenis', 'UJI_ULANG')->firstOrFail();
-        $this->assertSame('Negatif', $k->data_lama[0]['hasil']);
+        $this->assertSame('Negatif/25 g', $k->data_lama[0]['hasil']);
         // Kode uji ulang di lab mengikuti rekap Balai (kode asli + "-1"); LHP tetap kode asli.
         $kode = $p->fresh()->kode_sampel;
         $this->as('mikro@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee("{$kode}-1");

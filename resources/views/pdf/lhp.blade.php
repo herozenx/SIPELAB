@@ -97,6 +97,7 @@
         2. Laporan hasil uji ini terdiri dari 1 (satu) lembar asli (Stempel Asli)/ <i>This report of test consists of 1 (one) page original (Original Sign).</i><br>
         3. Laporan hasil uji ini tidak boleh digandakan, kecuali secara lengkap dan seijin tertulis Kepala Balai PPMHKP Surabaya II (Stempel Copy)/
         <i>This report of test shall not be reproduced (copied) except for the completed one and with the written permission of the Head of the Technical Implementation Unit (Copy Sign).</i>
+        @if ($catatanValidasi = $lhu->catatanValidasi())<br>4. {{ $catatanValidasi }}@endif
       </td>
     </tr>
   </table>
@@ -125,10 +126,10 @@
              Zoom 13 Des: paraf Admin Lab menempel pas di kiri nama, sebaris dengan nama dan tidak turun ke NIP. Kolom kanan kosong selebar kolom paraf supaya nama tetap di tengah;
              tanda tangan unggahan penanda tangan tidak dicetak lagi (14 Des): sudah ada tulisan Ditandatangani Secara Elektronik. --}}
         @php $parafAdmin = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF_ADMIN)->sortByDesc('id')->first()?->paraf_gambar; @endphp
-        @php $lebarSisi = $parafAdmin ? 16 : 0; @endphp
-        {{-- Baris nama: tabel sendiri, jadi paraf selalu menempel di kiri tepi nama berapa pun panjang nama/NIP. --}}
+        @php $lebarSisi = $parafAdmin ? 9 : 0; @endphp
+        {{-- Zoom 16 Des: tinggi paraf Admin Lab setinggi huruf besar nama. Baris nama: tabel sendiri, jadi paraf selalu menempel di kiri tepi nama berapa pun panjang nama/NIP. --}}
         <table style="margin:0 auto;border-collapse:collapse"><tr>
-          @if ($lebarSisi)<td style="width:{{ $lebarSisi }}mm;padding:0 0.5mm 0 0;vertical-align:bottom;text-align:right;white-space:nowrap"><img src="{{ $parafAdmin }}" style="height:9mm;max-width:15mm;vertical-align:bottom"></td>@endif
+          @if ($lebarSisi)<td style="width:{{ $lebarSisi }}mm;padding:0 0.5mm 0 0;vertical-align:bottom;text-align:right;white-space:nowrap"><img src="{{ $parafAdmin }}" style="height:2.6mm;max-width:8mm;vertical-align:bottom"></td>@endif
           <td style="padding:0;vertical-align:bottom;text-align:center;white-space:nowrap"><b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b></td>
           @if ($lebarSisi)<td style="width:{{ $lebarSisi }}mm;padding:0 0 0 0.5mm"></td>@endif
         </tr></table>

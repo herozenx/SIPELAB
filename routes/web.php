@@ -54,6 +54,7 @@ Route::middleware('auth')->group(function () {
 
     // Tindakan alur; hak akses per tindakan diatur PermohonanPolicy.
     Route::middleware('throttle:aksi')->whereNumber('permohonan')->prefix('/permohonan/{permohonan}')->name('permohonan.')->group(function () {
+        Route::post('/cek-data', [PermohonanController::class, 'cekData'])->name('cek-data');
         Route::post('/verifikasi', [PermohonanController::class, 'verifikasi'])->name('verifikasi');
         Route::post('/registrasi', [PermohonanController::class, 'registrasi'])->name('registrasi');
         Route::post('/billing', [PermohonanController::class, 'billing'])->name('billing');
@@ -106,6 +107,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/parameter/{parameter}', [ParameterController::class, 'save'])->whereNumber('parameter')->name('parameter.update');
         Route::get('/pengaturan', [SettingController::class, 'index'])->name('settings');
         Route::put('/pengaturan', [SettingController::class, 'save'])->name('settings.save');
+        Route::post('/pengaturan/tanda-tangan', [SettingController::class, 'simpanTtd'])->name('settings.ttd');
         Route::get('/log-aktivitas', [SettingController::class, 'audit'])->name('audit');
     });
 });

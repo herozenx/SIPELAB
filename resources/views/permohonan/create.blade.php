@@ -41,7 +41,7 @@
         <div class="space-y-5 p-5">
           <fieldset>
             <legend class="label">{{ $petugas ? 'Jenis Layanan' : 'Tujuan Permohonan' }}</legend>
-            <div class="grid gap-2.5 {{ $petugas ? 'sm:grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-3' }}">
+            <div class="grid gap-2.5 {{ $petugas ? 'sm:grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-2 xl:grid-cols-4' }}">
               @foreach ($petugas ? \App\Enums\JenisBayar::pilihanPetugas() : \App\Enums\JenisBayar::pilihanPengguna() as $jb)
                 <label class="choice min-h-[48px] transition-colors duration-150 hover:border-laut-300">
                   <input type="radio"
@@ -243,6 +243,7 @@
               @error('setuju')<p class="error">{{ $message }}</p>@enderror
               @error('setuju.*')<p class="error">{{ $message }}</p>@enderror
             </fieldset>
+            @include('partials.kotak-ttd', ['id' => 'ttd-pemohon', 'label' => 'Tanda tangan pemohon', 'hint' => 'Dicetak di Bukti Terima Sampel dan FPPCU.'])
           @endunless
 
           <div>

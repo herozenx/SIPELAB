@@ -14,6 +14,8 @@ use App\Models\PermohonanProduk;
 use App\Models\Persetujuan;
 use App\Models\Setting;
 use App\Models\SuratTugas;
+use App\Models\TandaTangan;
+use App\Models\TtdPejabat;
 use App\Services\Workflow;
 use App\Support\Audit;
 use App\Support\Pdf;
@@ -165,6 +167,7 @@ class PermohonanController extends Controller
             'produk.*.titik_uji.*' => [Rule::in(PermohonanProduk::TITIK_UJI)],
             'alamat_lain' => [Rule::requiredIf($ptLain !== ''), 'nullable', 'string', 'min:5', 'max:300'],
             'alamat' => [Rule::requiredIf($alamatAkun === null && $ptLain === ''), 'nullable', 'string', 'min:5', 'max:300'],
+            'paraf' => $this->aturanParaf('tanda tangan'),
             'setuju' => ['required', 'array'],
             'setuju.metode' => ['required_with:setuju', 'accepted'],
             'setuju.biaya' => ['required_with:setuju', 'accepted'],
@@ -172,8 +175,8 @@ class PermohonanController extends Controller
             'keterangan' => ['nullable', 'string', 'max:1000'],
             'dokumen' => ['nullable', 'array', 'max:3'],
             'dokumen.*' => ['file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
-        ], [
-            'jenis_layanan.required' => 'Pilih tujuan permohonan: Ekspor (Test Result), Uji Mandiri, Uji Banding, atau Pengujian Eksternal.',
+        ], $this->pesanParaf('tanda tangan') + [
+            'jenis_layanan.required' => 'Pilih tujuan permohonan.',
             'pt.in' => 'Pilih nama PT dari daftar.',
             'alamat_lain.required' => 'Isi alamat PT tersebut; alamat ini dicetak di LHP.',
             'pt_lain.prohibited' => 'Nama PT lain hanya bisa diketik untuk tujuan Pengujian Eksternal.',
@@ -218,7 +221,7 @@ class PermohonanController extends Controller
             $isi['pelanggan'] = $pt['nama'];
         }
 
-        $p = $this->wf->ajukan($u, $isi, $produk, $request->file('dokumen', []), $jenis);
+        $p = $this->wf->ajukan($u, $isi, $produk, $request->file('dokumen', []), $jenis, (string) $request->input('paraf'));
         Audit::log('AJUKAN_PERMOHONAN', 'permohonan', $p->id);
 
         return redirect()->route('permohonan.show', $p)->with('success', "Permohonan {$p->kodeTampil()} terkirim. Bawa sampel fisik ke loket penerimaan Balai untuk diverifikasi.");
@@ -301,7 +304,7 @@ class PermohonanController extends Controller
         $u = $request->user();
         $p = $permohonan->load([
             'lhu.validator', 'produk', 'parameter.lab', 'parameter.penginput', 'parameter.produk', 'parameter.analis', 'dokumen', 'riwayat.user', 'pemohon', 'penerima',
-            'tahap.lab', 'tahap.operator', 'suratTugas.lab', 'suratTugas.penyelia', 'persetujuan.user', 'persetujuan.lab',
+            'pengecekData', 'tahap.lab', 'tahap.operator', 'suratTugas.lab', 'suratTugas.penyelia', 'persetujuan.user', 'persetujuan.lab',
             'pengembalian.lab', 'pengembalian.pengirim',
         ]);
 
@@ -352,9 +355,40 @@ class PermohonanController extends Controller
             'analisLab' => $tahapSaya && $u->role === Role::Penyelia
                 ? \App\Models\User::pilihanAnalis($u->lab_id)->get(['id', 'nama'])
                 : collect(),
+            'panelisStandar' => $tahapSaya && $u->role === Role::Penyelia && $parameter->contains->organoleptik()
+                ? \App\Models\User::pilihanPanelis()->get(['id', 'nama'])
+                : collect(),
             'sudahMenangani' => $tahapSaya && $tahapSaya->operator->contains('id', $u->id),
             'perkiraanTagihan' => $p->tagihan ?? $this->wf->tagihan($p),
         ]);
+    }
+
+    /** Admin Lab: cek isian pengguna jasa dan betulkan salah ketik (Zoom 16 Des). */
+    public function cekData(Request $request, Permohonan $permohonan)
+    {
+        Gate::authorize('cekData', $permohonan);
+        $data = $request->validate([
+            'pelanggan' => ['required', 'string', 'min:2', 'max:150'],
+            'alamat' => ['required', 'string', 'min:5', 'max:300'],
+            'kontak_nama' => [Rule::requiredIf(! $permohonan->diinputPetugas()), 'nullable', 'string', 'min:2', 'max:100'],
+            'pelanggan_telepon' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]*$/'],
+            'keterangan' => ['nullable', 'string', 'max:1000'],
+            'produk' => ['nullable', 'array'],
+            'produk.*.nama' => ['required', 'string', 'min:2', 'max:120'],
+            'produk.*.komoditas' => ['required', 'string', 'min:2', 'max:80'],
+            'produk.*.jumlah' => ['required', 'integer', 'min:1', 'max:500'],
+            'produk.*.berat' => ['required', 'string', 'max:30'],
+            'ke_akun' => ['nullable', 'boolean'],
+        ], [
+            'pelanggan_telepon.regex' => 'Nomor telepon hanya boleh berisi angka, spasi, +, -, dan tanda kurung.',
+        ], [
+            'pelanggan' => 'nama pelanggan', 'kontak_nama' => 'personel yang dihubungi', 'pelanggan_telepon' => 'telepon', 'keterangan' => 'catatan tambahan',
+            'produk.*.nama' => 'nama sampel', 'produk.*.komoditas' => 'jenis komoditas', 'produk.*.jumlah' => 'jumlah sampel', 'produk.*.berat' => 'berat sampel',
+        ]);
+        $berubah = $this->wf->cekData($permohonan, $request->user(), $data, $data['produk'] ?? [], $request->boolean('ke_akun'));
+        Audit::log('CEK_DATA_PERMOHONAN', 'permohonan', $permohonan->id, ['berubah' => $berubah, 'ke_akun' => $request->boolean('ke_akun')]);
+
+        return back()->with('success', $berubah ? 'Data dicek dan diperbaiki: '.implode(', ', $berubah).'.' : 'Data dicek, tidak ada yang diubah.');
     }
 
     /** Administrator: verifikasi berkas & data permohonan (diterima / ditolak dengan alasan). */
@@ -366,9 +400,16 @@ class PermohonanController extends Controller
             $request->merge(['kesimpulan' => $request->input('keputusan') === 'tolak' ? 'tidak' : 'dapat',
                 'kaji' => $request->input('kaji', ['personel' => 1, 'bahan' => 1, 'alat' => 1])]);
         }
-        // Form: dapat dilayani -> lab internal/eksternal; disimpan sebagai kesimpulan 'dapat' atau 'eksternal'.
-        $request->validate(['lab_uji' => ['nullable', Rule::in(['internal', 'eksternal'])]], ['lab_uji.in' => 'Pilih lab internal atau lab eksternal.']);
-        if ($request->input('kesimpulan') === 'dapat' && $request->input('lab_uji') === 'eksternal') {
+        // Form: dapat dilayani -> lab internal dan/atau eksternal (16 Des: boleh keduanya); ada eksternal = kesimpulan 'eksternal'.
+        if ($request->has('lab_uji')) {
+            $request->merge(['lab_uji' => array_values(array_unique(array_filter((array) $request->input('lab_uji'), 'is_string')))]);
+        }
+        $request->validate([
+            'lab_uji' => [Rule::requiredIf($request->boolean('pilih_lab') && $request->input('kesimpulan') === 'dapat'), 'array'],
+            'lab_uji.*' => [Rule::in(['internal', 'eksternal'])],
+        ], ['lab_uji.required' => 'Centang lab internal, lab eksternal, atau keduanya.', 'lab_uji.*.in' => 'Pilih lab internal atau lab eksternal.']);
+        $labUji = (array) $request->input('lab_uji', []);
+        if ($request->input('kesimpulan') === 'dapat' && in_array('eksternal', $labUji, true)) {
             $request->merge(['kesimpulan' => 'eksternal']);
         }
         $data = $request->validate([
@@ -387,7 +428,7 @@ class PermohonanController extends Controller
         ]);
 
         if ($data['kesimpulan'] !== 'tidak') {
-            $this->wf->verifikasi($permohonan, $request->user(), $data['kesimpulan'], isset($data['catatan_eksternal']) ? trim($data['catatan_eksternal']) : null);
+            $this->wf->verifikasi($permohonan, $request->user(), $data['kesimpulan'], isset($data['catatan_eksternal']) ? trim($data['catatan_eksternal']) : null, $labUji);
             Audit::log('VERIFIKASI_DITERIMA', 'permohonan', $permohonan->id, ['kesimpulan' => $data['kesimpulan']]);
 
             return back()->with('success', 'Permohonan diterima. Sampel menunggu registrasi oleh Operator/Admin Laboratorium.');
@@ -411,12 +452,13 @@ class PermohonanController extends Controller
             'suhu' => ['nullable', 'string', 'max:10'],
             'berat' => ['nullable', 'string', 'max:20'],
             'penerima_nama' => ['required', 'string', 'max:150'],
-        ], [
+            'paraf' => $this->aturanParaf('tanda tangan petugas penerima'),
+        ], $this->pesanParaf('tanda tangan petugas penerima') + [
             'jenis_bayar.required' => 'Tetapkan tujuan permohonan (jenis layanan).',
             'penerima_nama.required' => 'Isi nama Petugas Penerima Contoh Uji.',
         ]);
         $jenis = JenisBayar::from($data['jenis_bayar']);
-        $kode = $this->wf->registrasi($permohonan, $request->user(), $jenis, collect($data)->only(['bentuk', 'kemasan', 'suhu', 'berat', 'penerima_nama'])->all());
+        $kode = $this->wf->registrasi($permohonan, $request->user(), $jenis, collect($data)->only(['bentuk', 'kemasan', 'suhu', 'berat', 'penerima_nama'])->all(), $data['paraf']);
         Audit::log('REGISTRASI_SAMPEL', 'permohonan', $permohonan->id, ['kode_sampel' => $kode, 'jenis_bayar' => $jenis->value]);
 
         return back()->with('success', "Sampel diregistrasi dengan kode {$kode}. "
@@ -512,15 +554,16 @@ class PermohonanController extends Controller
         Gate::authorize('preparasi', $permohonan);
         $data = $request->validate([
             'petugas_preparasi' => ['required', 'string', 'max:150'],
+            'paraf' => $this->aturanParaf('tanda tangan petugas preparasi'),
             'organ' => ['nullable', 'array'],
             'organ.*.otot' => ['nullable', 'boolean'],
             'organ.*.utuh' => ['nullable', 'boolean'],
             'organ.*.lain' => ['nullable', 'string', 'max:60'],
-        ], [
+        ], $this->pesanParaf('tanda tangan petugas preparasi') + [
             'petugas_preparasi.required' => 'Isi nama Petugas Preparasi.',
             'organ.*.lain.max' => 'Target organ paling banyak 60 karakter.',
         ]);
-        $this->wf->selesaiPreparasi($permohonan, $request->user(), $data['petugas_preparasi'], $data['organ'] ?? []);
+        $this->wf->selesaiPreparasi($permohonan, $request->user(), $data['petugas_preparasi'], $data['organ'] ?? [], $data['paraf']);
         Audit::log('SELESAI_PREPARASI', 'permohonan', $permohonan->id);
 
         return back()->with('success', 'Preparasi selesai. Sampel diteruskan ke penyelia tiap lab.');
@@ -548,7 +591,7 @@ class PermohonanController extends Controller
         return Pdf::respons('pdf.surat-tugas', [
             'p' => $permohonan->load('produk'), 'surat' => $surat, 'parameter' => $permohonan->parameter()->get(),
             'labs' => \App\Models\Lab::query()->aktif()->get()->merge($surat->pluck('lab'))->unique('id')->sortBy('urutan')->values(),
-            'penandaTangan' => $penandaTangan,
+            'penandaTangan' => $penandaTangan + ['ttd' => TtdPejabat::gambar($penandaTangan['nama'])],
         ], 'Surat Tugas '.str_replace('/', '-', (string) $permohonan->kode_sampel).'.pdf', $request->boolean('unduh'));
     }
 
@@ -603,12 +646,15 @@ class PermohonanController extends Controller
         if ($request->user()->role !== Role::Penyelia || Gate::denies('inputHasil', $permohonan)) {
             return back()->with('error', 'Hanya penyelia lab yang sedang menguji sampel ini yang dapat membuat disposisi.');
         }
-        $data = $request->validate(['analis' => ['required', 'array'], 'analis.*' => ['nullable', 'integer']],
-            ['analis.required' => 'Pilih analis untuk minimal satu parameter.']);
-        $n = $this->wf->disposisi($permohonan, $request->user(), $data['analis']);
-        Audit::log('DISPOSISI_ANALIS', 'permohonan', $permohonan->id, ['analis' => $data['analis']]);
+        $data = $request->validate([
+            'analis' => ['required_without:panelis', 'array'], 'analis.*' => ['nullable', 'integer'],
+            'panelis' => ['nullable', 'array'], 'panelis.*' => ['array', 'max:50'], 'panelis.*.*' => ['integer'],
+        ], ['analis.required_without' => $permohonan->parameter()->where('lab_id', $request->user()->lab_id)->get()->contains->organoleptik()
+            ? 'Pilih '.\App\Support\Organoleptik::JUMLAH_PANELIS.' panelis organoleptik.' : 'Pilih analis untuk minimal satu parameter.']);
+        $n = $this->wf->disposisi($permohonan, $request->user(), $data['analis'] ?? [], $data['panelis'] ?? []);
+        Audit::log('DISPOSISI_ANALIS', 'permohonan', $permohonan->id, ['analis' => $data['analis'] ?? [], 'panelis' => $data['panelis'] ?? []]);
 
-        return back()->with('success', $n > 0 ? 'Disposisi analis disimpan.' : 'Tidak ada perubahan disposisi.');
+        return back()->with('success', $n > 0 ? 'Disposisi disimpan.' : 'Tidak ada perubahan disposisi.');
     }
 
     /**
@@ -642,7 +688,11 @@ class PermohonanController extends Controller
 
         return Pdf::respons('pdf.disposisi', [
             'tanggal' => $tanggal, 'rows' => $rows, 'labs' => $labs, 'kodeParam' => $kodeParam,
-            'petugasPreparasi' => $petugasPreparasi, 'mengetahui' => $mengetahui, 'penyelia' => $penyelia,
+            'petugasPreparasi' => $petugasPreparasi,
+            // Petugas yang sama untuk semua sampel hari itu: tanda tangan terakhirnya; lebih dari satu petugas: ditandatangani manual.
+            'ttdPreparasi' => $rows->pluck('petugas_preparasi')->filter()->unique()->count() === 1
+                ? TandaTangan::query()->where('jenis', TandaTangan::PREPARASI)->whereIn('permohonan_id', $rows->pluck('id'))->latest('id')->value('gambar') : null,
+            'mengetahui' => $mengetahui, 'penyelia' => $penyelia,
         ], 'Lembar Disposisi '.$tanggal->format('Y-m-d').'.pdf', $request->boolean('unduh'), 'landscape');
     }
 
@@ -730,15 +780,26 @@ class PermohonanController extends Controller
     /** Paraf digambar di layar (rapat 19 Nov) lalu dicetak di LHP: hanya PNG kecil dari kanvas. */
     private function validasiParaf(Request $request, string $apa = 'paraf'): void
     {
-        $request->validate(
-            ['paraf' => ['required', 'string', 'max:200000', 'starts_with:data:image/png;base64,', function ($attr, $v, $fail) use ($apa) {
-                $png = base64_decode(substr((string) $v, 22), true);
-                if ($png === false || ! str_starts_with($png, "\x89PNG\r\n\x1a\n")) {
-                    $fail("Gambar {$apa} tidak valid. Gambar ulang {$apa} Anda.");
-                }
-            }]],
-            ['paraf.required' => "Gambar {$apa} Anda di kotak {$apa} terlebih dahulu.", 'paraf.starts_with' => "Gambar {$apa} tidak valid. Gambar ulang {$apa} Anda.", 'paraf.max' => "Gambar {$apa} terlalu besar. Hapus lalu gambar ulang."],
-        );
+        $request->validate(['paraf' => $this->aturanParaf($apa)], $this->pesanParaf($apa));
+    }
+
+    private function aturanParaf(string $apa): array
+    {
+        return ['required', 'string', 'max:200000', 'starts_with:data:image/png;base64,', function ($attr, $v, $fail) use ($apa) {
+            $png = base64_decode(substr((string) $v, 22), true);
+            if ($png === false || ! str_starts_with($png, "\x89PNG\r\n\x1a\n")) {
+                $fail("Gambar {$apa} tidak valid. Gambar ulang {$apa}.");
+            }
+        }];
+    }
+
+    private function pesanParaf(string $apa): array
+    {
+        return [
+            'paraf.required' => "Gambar {$apa} di kotak yang tersedia terlebih dahulu.",
+            'paraf.starts_with' => "Gambar {$apa} tidak valid. Gambar ulang {$apa}.",
+            'paraf.max' => "Gambar {$apa} terlalu besar. Hapus lalu gambar ulang.",
+        ];
     }
 
     public function sahkan(Request $request, Permohonan $permohonan)
@@ -864,7 +925,7 @@ class PermohonanController extends Controller
     public function buktiTerima(Request $request, Permohonan $permohonan)
     {
         $this->authorizeOr404('buktiTerima', $permohonan);
-        $p = $permohonan->load(['produk', 'parameter.produk', 'pemohon', 'penerima']);
+        $p = $permohonan->load(['produk', 'parameter.produk', 'pemohon', 'penerima', 'tandaTangan']);
 
         return Pdf::respons('pdf.bukti-terima', ['p' => $p], 'Bukti Terima '.str_replace('/', '-', (string) $p->kode_sampel).'.pdf', $request->boolean('unduh'));
     }
@@ -876,10 +937,11 @@ class PermohonanController extends Controller
     public function fppcu(Request $request, Permohonan $permohonan)
     {
         $this->authorizeOr404('fppcu', $permohonan);
-        $p = $permohonan->load(['produk', 'parameter', 'pemohon', 'penerima']);
+        $p = $permohonan->load(['produk', 'parameter', 'pemohon', 'penerima', 'tandaTangan']);
 
         return Pdf::respons('pdf.fppcu', [
-            'p' => $p, 'mengetahui' => SuratTugas::pilihanPenanda()['s1']['nama'] ?? '',
+            'p' => $p, 'mengetahui' => $mengetahui = SuratTugas::pilihanPenanda()['s1']['nama'] ?? '',
+            'ttdMengetahui' => TtdPejabat::gambar($mengetahui),
             'nomor' => $this->wf->formatNomor(Setting::get('format_nomor_surat_tugas'), 0, $p->diterima_at ?? now(), ['{kode_sampel}' => (string) $p->kode_sampel]),
         ], 'FPPCU '.str_replace('/', '-', (string) $p->kode_sampel).'.pdf', $request->boolean('unduh'), 'portrait', 'folio'); // kertas folio seperti formulir Balai
     }

@@ -92,6 +92,16 @@ class Lhu extends Model
     }
 
     /** Pejabat yang mengesahkan (Penanggung Jawab Lab). */
+    /** Catatan validasi yang ikut dicetak di LHP (Zoom 16 Des). LHP yang terbit sebelumnya tidak berubah. */
+    public function catatanValidasi(): ?string
+    {
+        if ((int) $this->versi_sidik < 7) {
+            return null;
+        }
+
+        return Persetujuan::query()->where('permohonan_id', $this->permohonan_id)->where('jenis', Persetujuan::PERIKSA)->latest('id')->value('catatan');
+    }
+
     public function validator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'validated_by');

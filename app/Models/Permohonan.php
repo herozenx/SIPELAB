@@ -34,6 +34,7 @@ class Permohonan extends Model
             'dibayar_at' => 'datetime',
             'pemohon_setuju_at' => 'datetime',
             'kaji_ulang' => 'array',
+            'data_dicek_at' => 'datetime',
         ];
     }
 
@@ -52,6 +53,48 @@ class Permohonan extends Model
     public function namaPelanggan(): string
     {
         return (string) ($this->pelanggan ?: ($this->pemohon?->instansi ?: $this->pemohon?->nama));
+    }
+
+    /** Nama personel yang dihubungi: hasil koreksi Admin Lab, atau nama akun pemohon. Kosong bila dimasukkan petugas. */
+    public function namaKontak(): string
+    {
+        return (string) ($this->kontak_nama ?: ($this->diinputPetugas() ? '' : $this->pemohon?->nama));
+    }
+
+    public function teleponKontak(): string
+    {
+        return (string) ($this->pelanggan_telepon ?: ($this->diinputPetugas() ? '' : $this->pemohon?->telepon));
+    }
+
+    public function pengecekData(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'data_dicek_oleh');
+    }
+
+    public function tandaTangan(): HasMany
+    {
+        return $this->hasMany(TandaTangan::class);
+    }
+
+    /** Tanda tangan yang digambar di layar; null untuk permohonan sebelum fitur ini. */
+    public function ttd(string $jenis): ?string
+    {
+        return $this->tandaTangan->firstWhere('jenis', $jenis)?->gambar;
+    }
+
+    /**
+     * Kesimpulan kaji ulang yang dicentang di FPPCU. Lab internal dan eksternal boleh dua-duanya (Zoom 16 Des).
+     *
+     * @return string[] kunci Workflow::KESIMPULAN
+     */
+    public function kesimpulanKaji(): array
+    {
+        $kaji = $this->kaji_ulang ?? [];
+        if (empty($kaji['lab_uji'])) {
+            return array_filter([$kaji['kesimpulan'] ?? null]);
+        }
+
+        return array_map(fn ($l) => $l === 'eksternal' ? 'eksternal' : 'dapat', $kaji['lab_uji']);
     }
 
     /** true = permohonan dimasukkan petugas Balai atas nama pelanggan (bukan diajukan pengguna jasa). */
@@ -161,7 +204,7 @@ class Permohonan extends Model
         return ($this->jenis_bayar ?? JenisBayar::Mandiri)->bayarDiAwal();
     }
 
-    /** Layanan petugas (Surveilen, Monitoring, Uji Profisiensi, Pengujian Eksternal) dibayar di belakang. */
+    /** Selain Ekspor dan Uji Mandiri: dibayar di belakang, atau gratis. */
     public function eksternal(): bool
     {
         return ! $this->mandiri();

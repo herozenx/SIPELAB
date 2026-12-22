@@ -16,7 +16,7 @@ class PermohonanParameter extends Model
     {
         return [
             'jumlah' => 'integer', 'tarif' => 'integer', 'lama_uji_hari' => 'integer', 'akreditasi' => 'boolean',
-            'memenuhi' => 'boolean', 'diinput_at' => 'datetime', 'lembar_kerja' => 'array',
+            'memenuhi' => 'boolean', 'diinput_at' => 'datetime', 'lembar_kerja' => 'array', 'panelis' => 'array',
         ];
     }
 
@@ -52,6 +52,23 @@ class PermohonanParameter extends Model
     public function pakaiPangkat(): bool
     {
         return in_array($this->kode, self::KODE_PANGKAT, true) || (bool) preg_match('/lempeng total|staphylococcus aureus/i', (string) $this->nama);
+    }
+
+    /** Zoom 16 Des: hasil E. coli (ISO 16649-3) dan Salmonella dipilih, tidak diketik. */
+    public const PILIHAN_NEGATIF = ['Negatif/25 g', 'Positif/25 g'];
+
+    public const KODE_NEGATIF = ['E1', 'S'];
+
+    /** @return string[] pilihan hasil, atau kosong bila hasilnya diketik */
+    public function pilihanHasil(): array
+    {
+        return in_array($this->kode, self::KODE_NEGATIF, true) ? self::PILIHAN_NEGATIF : [];
+    }
+
+    /** Hasil dinilai 6 panelis, bukan satu analis. */
+    public function organoleptik(): bool
+    {
+        return $this->bidang === Lab::ORGANOLEPTIK;
     }
 
     public function sudahDiisi(): bool

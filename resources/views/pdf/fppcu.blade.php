@@ -1,8 +1,8 @@
 @php
   // Mengikuti formulir FPPCU Balai (FL/OK/SUB II/8.5.2.a): file "FPPCU 2026 Cetak A4 or F4.pdf".
   $pemohon = $p->pemohon;
-  $kontak = $p->diinputPetugas() ? '' : (string) $pemohon?->nama;
-  $telepon = $p->pelanggan_telepon ?: ($p->diinputPetugas() ? '' : (string) $pemohon?->telepon);
+  $kontak = $p->namaKontak();
+  $telepon = $p->teleponKontak();
   $tgl = fn ($d) => $d ? $d->copy()->setTimezone(config('app.timezone'))->locale('id')->translatedFormat('j F Y') : '';
   $bentuk = array_search($p->bentuk, ['Beku', 'Segar', 'Kering', 'Cair', 'Lainnya'], true);
   $kemasan = array_search($p->kemasan, ['Plastik', 'Karton (MC)', 'Kaleng', 'Botol', 'Lainnya'], true);
@@ -17,6 +17,7 @@
   $kosong = max(0, 10 - $baris->count());
   $kotak = fn ($ya) => $ya ? '&#9745;' : '&#9744;';
   $kaji = $p->kaji_ulang ?? [];
+  $kesimpulan = $p->kesimpulanKaji();
   $setuju = (bool) $p->pemohon_setuju_at;
   $personel = collect([$kontak, $telepon])->filter()->join(' / ');
 @endphp
@@ -187,18 +188,18 @@
       </td>
       <td class="kotak">
         <b>Kesimpulan</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>:</b><br>
-        <span class="cek">{!! $kotak(($kaji['kesimpulan'] ?? '') === 'dapat') !!}</span> Permintaan dapat dilayani<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;Order can be serviced</span><br>
-        <span class="cek">{!! $kotak(($kaji['kesimpulan'] ?? '') === 'tidak') !!}</span> Permintaan tidak dapat dilayani<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;Order can't be serviced</span><br>
-        <span class="cek">{!! $kotak(($kaji['kesimpulan'] ?? '') === 'eksternal') !!}</span> Laboratorium eksternal (terlampir)<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;External laboratory</span>
+        <span class="cek">{!! $kotak(in_array('dapat', $kesimpulan, true)) !!}</span> Permintaan dapat dilayani<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;Order can be serviced</span><br>
+        <span class="cek">{!! $kotak(in_array('tidak', $kesimpulan, true)) !!}</span> Permintaan tidak dapat dilayani<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;Order can't be serviced</span><br>
+        <span class="cek">{!! $kotak(in_array('eksternal', $kesimpulan, true)) !!}</span> Laboratorium eksternal (terlampir)<br><span class="en">&nbsp;&nbsp;&nbsp;&nbsp;External laboratory</span>
       </td>
     </tr>
   </table>
 
   <table style="width:100%;margin-top:6px;border-collapse:collapse">
     <tr>
-      <td class="c" style="width:33%;vertical-align:top">Mengetahui,<div style="height:13mm"></div>( {{ $mengetahui ?: str_repeat('.', 30) }} )</td>
-      <td class="c" style="width:34%;vertical-align:top">Petugas Penerima Contoh Uji <span class="bul">&bull;</span>)<div style="height:13mm"></div>( {{ $p->namaPenerima() ?: str_repeat('.', 30) }} )</td>
-      <td class="c" style="vertical-align:top">Pemohon <span class="bul">&bull;</span>)<div style="height:13mm"></div>( {{ $kontak ?: str_repeat('.', 30) }} )</td>
+      <td class="c" style="width:33%;vertical-align:top">Mengetahui,{!! \App\Support\GambarTtd::html($ttdMengetahui ?? null, 13) !!}( {{ $mengetahui ?: str_repeat('.', 30) }} )</td>
+      <td class="c" style="width:34%;vertical-align:top">Petugas Penerima Contoh Uji <span class="bul">&bull;</span>){!! \App\Support\GambarTtd::html($p->ttd(\App\Models\TandaTangan::PENERIMA), 13) !!}( {{ $p->namaPenerima() ?: str_repeat('.', 30) }} )</td>
+      <td class="c" style="vertical-align:top">Pemohon <span class="bul">&bull;</span>){!! \App\Support\GambarTtd::html($p->ttd(\App\Models\TandaTangan::PEMOHON), 13) !!}( {{ $kontak ?: str_repeat('.', 30) }} )</td>
     </tr>
   </table>
 

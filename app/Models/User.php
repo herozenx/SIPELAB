@@ -157,12 +157,13 @@ class User extends Authenticatable
      */
     public static function pilihanAnalis(?int $labId): \Illuminate\Database\Eloquent\Builder
     {
-        $organoleptik = $labId !== null && Lab::query()->whereKey($labId)->where('nama', Lab::ORGANOLEPTIK)->exists();
+        return static::query()->where('aktif', true)->where('role', Role::PetugasLab->value)->where('lab_id', $labId)->orderBy('nama');
+    }
 
-        return static::query()->where('aktif', true)->where(fn ($q) => $q
-            ->where(fn ($a) => $a->where('role', Role::PetugasLab->value)->where('lab_id', $labId))
-            ->when($organoleptik, fn ($o) => $o->orWhere('panelis_organoleptik', true)))
-            ->orderBy('nama');
+    /** Panelis Standar Organoleptik (SK KEP.80) yang bisa dipilih penyelia Organoleptik. */
+    public static function pilihanPanelis(): \Illuminate\Database\Eloquent\Builder
+    {
+        return static::query()->where('aktif', true)->where('panelis_organoleptik', true)->orderBy('nama');
     }
 
     public function isLab(): bool

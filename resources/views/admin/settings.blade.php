@@ -59,4 +59,29 @@
   </div>
   <div class="border-t border-kabut-200 px-5 py-4"><button class="btn-primary">Simpan pengaturan</button></div>
 </form>
+
+<section class="panel mt-6 max-w-2xl" id="tanda-tangan">
+  <div class="panel-head"><h2>Tanda tangan surat</h2></div>
+  <div class="panel-body space-y-5">
+    <p class="text-sm text-kabut-600">Dicetak otomatis di atas nama penanda tangan pada Surat Tugas dan bagian Mengetahui di FPPCU. Pakai gambar PNG berlatar transparan atau putih, dipotong pas di tanda tangannya.</p>
+    @foreach ($penandaSurat as $kode => $pt)
+      <div class="rounded-lg border border-kabut-200 p-4">
+        <p class="font-semibold">{{ $pt['nama'] }}</p>
+        @if ($ttd->has($pt['nama']))
+          <img src="{{ $ttd[$pt['nama']] }}" alt="Tanda tangan {{ $pt['nama'] }}" class="my-3 h-20 max-w-full rounded border border-kabut-200 bg-white object-contain p-1">
+        @else
+          <p class="mt-1 text-sm text-kabut-500">Belum ada gambar; ruang tanda tangan dicetak kosong.</p>
+        @endif
+        <form method="post" action="{{ route('admin.settings.ttd') }}" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-2" data-guard>
+          @csrf
+          <input type="hidden" name="penanda" value="{{ $kode }}">
+          <input type="file" name="gambar" accept="image/png,image/jpeg" aria-label="Gambar tanda tangan {{ $pt['nama'] }}" class="text-sm">
+          <button class="btn-primary btn-sm">Simpan gambar</button>
+          @if ($ttd->has($pt['nama']))<button class="btn-ghost btn-sm" name="hapus" value="1" data-confirm="Hapus tanda tangan {{ $pt['nama'] }}?">Hapus</button>@endif
+        </form>
+      </div>
+    @endforeach
+    @error('gambar')<p class="error">{{ $message }}</p>@enderror
+  </div>
+</section>
 @endsection
