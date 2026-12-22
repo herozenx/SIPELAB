@@ -174,6 +174,10 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->assertSame(['Insang' => '8,5'], Organoleptik::rata($l)); // "rasa" bukan kolom produk segar
         $this->assertNull(Organoleptik::teks(['jenis' => 'segar', 'skor' => []]));
         $this->assertNull(Organoleptik::teks(null));
+        // Kolom tambahan dari form LHPS Balai (22 Des).
+        $isi = fn (string $jenis, array $nilai) => Organoleptik::teks(Organoleptik::rapikan(['jenis' => $jenis, 'skor' => array_fill_keys(range(1, 6), $nilai)], $panelis));
+        $this->assertSame('Tekstur 7; Daging 8; Rasa 7', $isi('beku', ['tekstur' => '7', 'daging' => '8', 'rasa' => '7']));
+        $this->assertSame('Konsistensi 8', $isi('kaleng', ['konsistensi' => '8', 'daging' => '7']));
         $this->assertSame('kaleng', Organoleptik::jenisBawaan('Lainnya', 'Kaleng'));
     }
 

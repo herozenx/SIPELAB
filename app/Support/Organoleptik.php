@@ -11,13 +11,13 @@ class Organoleptik
 {
     public const JUMLAH_PANELIS = 6;
 
-    /** Kolom per jenis produk, dari foto buku agenda organoleptik Balai. */
+    /** Kolom per jenis produk, dari foto buku agenda organoleptik Balai; Daging, Rasa (beku) dan Konsistensi (kaleng) dari form LHPS Balai (22 Des). */
     public const JENIS = [
-        'beku' => ['Beku', ['es' => 'Lapisan es', 'dehidrasi' => 'Dehidrasi', 'diskolorasi' => 'Diskolorasi', 'kenampakan' => 'Kenampakan', 'bau' => 'Bau', 'tekstur' => 'Tekstur']],
+        'beku' => ['Beku', ['es' => 'Lapisan es', 'dehidrasi' => 'Dehidrasi', 'diskolorasi' => 'Diskolorasi', 'kenampakan' => 'Kenampakan', 'bau' => 'Bau', 'tekstur' => 'Tekstur', 'daging' => 'Daging', 'rasa' => 'Rasa']],
         'surimi' => ['Surimi beku', ['es' => 'Lapisan es', 'dehidrasi' => 'Dehidrasi', 'diskolorasi' => 'Diskolorasi', 'kenampakan' => 'Kenampakan', 'lipat' => 'Uji lipat', 'gigit' => 'Uji gigit']],
         'segar' => ['Segar', ['kenampakan' => 'Kenampakan', 'insang' => 'Insang', 'lendir' => 'Lendir', 'daging' => 'Daging', 'bau' => 'Bau', 'tekstur' => 'Tekstur']],
         'kering' => ['Produk kering', ['kenampakan' => 'Kenampakan', 'bau' => 'Bau', 'rasa' => 'Rasa', 'tekstur' => 'Tekstur', 'jamur' => 'Jamur']],
-        'kaleng' => ['Produk kaleng', ['kenampakan' => 'Kenampakan', 'bau' => 'Bau', 'rasa' => 'Rasa', 'tekstur' => 'Tekstur']],
+        'kaleng' => ['Produk kaleng', ['kenampakan' => 'Kenampakan', 'bau' => 'Bau', 'rasa' => 'Rasa', 'tekstur' => 'Tekstur', 'konsistensi' => 'Konsistensi']],
     ];
 
     /** Jenis yang terpilih saat lembar masih kosong, dari bentuk dan kemasan yang dicatat waktu registrasi. */
