@@ -11,12 +11,12 @@ namespace App\Support;
  */
 class ParameterBawaan
 {
-    /** Nama lengkap metabolit nitrofuran untuk FPPCU (catatan Balai 16 Des: parameter tidak disingkat). LHP dan daftar parameter tetap memakai singkatannya. */
+    /** Nama metabolit nitrofuran menurut antibiotik asalnya untuk FPPCU, tanpa angka nama kimia (catatan Balai 16 Des: parameter tidak disingkat). LHP dan daftar parameter tetap memakai singkatannya. */
     public const NAMA_LENGKAP = [
-        'AOZ' => '3-amino-2-oxazolidinone (AOZ)',
-        'AMOZ' => '3-amino-5-morpholinomethyl-2-oxazolidinone (AMOZ)',
-        'AHD' => '1-aminohydantoin (AHD)',
-        'SEM' => 'Semicarbazide (SEM)',
+        'AOZ' => 'Metabolit Furazolidone (AOZ)',
+        'AMOZ' => 'Metabolit Furaltadone (AMOZ)',
+        'AHD' => 'Metabolit Nitrofurantoin (AHD)',
+        'SEM' => 'Metabolit Nitrofurazone (SEM)',
     ];
 
     /** Tarif PNBP per contoh (Rp), PMK 1 Tahun 2025. */

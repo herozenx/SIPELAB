@@ -73,7 +73,7 @@ class RevisiEnamBelasDesTest extends TestCase
         // Metabolit nitrofuran ditulis nama lengkapnya di FPPCU.
         $n = $this->ajukan(kode: ['AHD', 'SEM']);
         $html = $this->html('pdf.fppcu', ['p' => $n->fresh(), 'nomor' => 'X', 'mengetahui' => '']);
-        $this->assertStringContainsString('1-aminohydantoin (AHD)<br>Semicarbazide (SEM)', $html);
+        $this->assertStringContainsString('Metabolit Nitrofurantoin (AHD)<br>Metabolit Nitrofurazone (SEM)', $html);
 
         // Data lama tanpa lab_uji tetap terbaca.
         $this->assertSame(['eksternal'], (new Permohonan(['kaji_ulang' => ['kesimpulan' => 'eksternal']]))->kesimpulanKaji());
