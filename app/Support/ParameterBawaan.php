@@ -11,6 +11,14 @@ namespace App\Support;
  */
 class ParameterBawaan
 {
+    /** Nama lengkap metabolit nitrofuran untuk FPPCU (catatan Balai 16 Des: parameter tidak disingkat). LHP dan daftar parameter tetap memakai singkatannya. */
+    public const NAMA_LENGKAP = [
+        'AOZ' => '3-amino-2-oxazolidinone (AOZ)',
+        'AMOZ' => '3-amino-5-morpholinomethyl-2-oxazolidinone (AMOZ)',
+        'AHD' => '1-aminohydantoin (AHD)',
+        'SEM' => 'Semicarbazide (SEM)',
+    ];
+
     /** Tarif PNBP per contoh (Rp), PMK 1 Tahun 2025. */
     public const TARIF = [
         'O' => 200000, 'A' => 100000, 'E1' => 245000, 'E2' => 245000, 'EK' => 300000, 'S' => 350000,

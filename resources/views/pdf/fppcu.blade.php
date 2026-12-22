@@ -9,7 +9,7 @@
   $baris = $produk->values()->map(fn ($x, $i) => [
       'kode' => chr(97 + $i),
       'nama' => $x->nama,
-      'param' => ($x->id ? $p->parameter->where('produk_id', $x->id) : $p->parameter)->pluck('nama')->filter()->unique()->map(fn ($n) => (string) ilmiah($n))->values(),
+      'param' => ($x->id ? $p->parameter->where('produk_id', $x->id) : $p->parameter)->pluck('nama')->filter()->unique()->map(fn ($n) => (string) ilmiah(\App\Support\ParameterBawaan::NAMA_LENGKAP[$n] ?? $n))->values(),
       'titik' => $x instanceof \App\Models\PermohonanProduk ? $x->titikUji() : [],
       'berat' => $x->berat ?: $p->berat,
   ]);

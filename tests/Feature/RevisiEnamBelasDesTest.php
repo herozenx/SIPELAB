@@ -70,6 +70,11 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->assertMatchesRegularExpression('/&#9744;<\/span> Permintaan tidak dapat dilayani/', $html);
         $this->assertMatchesRegularExpression('/&#9745;<\/span> Laboratorium eksternal/', $html);
 
+        // Metabolit nitrofuran ditulis nama lengkapnya di FPPCU.
+        $n = $this->ajukan(kode: ['AHD', 'SEM']);
+        $html = $this->html('pdf.fppcu', ['p' => $n->fresh(), 'nomor' => 'X', 'mengetahui' => '']);
+        $this->assertStringContainsString('1-aminohydantoin (AHD)<br>Semicarbazide (SEM)', $html);
+
         // Data lama tanpa lab_uji tetap terbaca.
         $this->assertSame(['eksternal'], (new Permohonan(['kaji_ulang' => ['kesimpulan' => 'eksternal']]))->kesimpulanKaji());
     }
