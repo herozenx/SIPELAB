@@ -460,7 +460,7 @@
         @endif
         @if ($u->role === $R::Penyelia)
           {{-- Disposisi: penyelia menugaskan analis untuk tiap parameter (Lembar Disposisi FL/OK/SUB II/8.5.2.a). --}}
-          <form method="post" action="{{ route('permohonan.disposisi', $p) }}" class="border-b border-kabut-200 px-5 py-4 {{ $balik ? 'mt-5' : '' }}" data-guard>
+          <form enctype="multipart/form-data" method="post" action="{{ route('permohonan.disposisi', $p) }}" class="border-b border-kabut-200 px-5 py-4 {{ $balik ? 'mt-5' : '' }}" data-guard>
             @csrf
             <div class="flex flex-wrap items-center justify-between gap-2">
               @php $organo = $parameter->contains->organoleptik(); @endphp

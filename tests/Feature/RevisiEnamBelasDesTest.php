@@ -159,7 +159,8 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->as($penyelia->email)->post($url, $isi + ['paraf' => 'data:text/html;base64,AAAA'])->assertSessionHasErrors('paraf');
         // Boleh dikosongkan.
         $this->as($penyelia->email)->post($url, $isi + ['paraf' => ''])->assertSessionHasNoErrors();
-        $this->assertNull($p->fresh()->ttd(TandaTangan::penyelia($penyelia)));
+        $this->assertNull(TtdPejabat::penyelia($penyelia));
+        $this->as($penyelia->email)->post($url, $isi + ['gambar' => \Illuminate\Http\UploadedFile::fake()->create('ttd.pdf', 5, 'application/pdf')])->assertSessionHasErrors('gambar');
 
         $lembar = [];
         \Illuminate\Support\Facades\View::composer('pdf.disposisi', function ($v) use (&$lembar) {
@@ -173,6 +174,17 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
         $this->assertSame($this->paraf(), $lembar['ttdPenyelia'][$penyelia->nama]);
         $this->as($penyelia->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('Ganti tanda tangan');
+        // Sampel lain dengan penyelia yang sama: tanda tangannya langsung ikut, tanpa menggambar lagi.
+        $lain = $this->sampaiDiLab(['H']);
+        $this->as($penyelia->email)->get("/permohonan/{$lain->id}")->assertOk()->assertSee('Otomatis dicetak di Lembar Disposisi')->assertSee($this->paraf(), false);
+        $p->forceFill(['masuk_lab_at' => now()->subDays(3)])->save();
+        $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
+        $this->assertSame([$lain->id], $lembar['rows']->pluck('id')->all());
+        $this->assertSame($this->paraf(), $lembar['ttdPenyelia'][$penyelia->nama]);
+        // Unggah berkas di form yang sama menggantikan yang lama.
+        TtdPejabat::query()->where('nama', $penyelia->nama)->update(['gambar' => 'data:image/png;base64,LAMA']);
+        $this->as($penyelia->email)->post("/permohonan/{$lain->id}/disposisi", ['analis' => [$lain->parameter()->value('id') => ''], 'gambar' => $this->png()])->assertSessionHasNoErrors();
+        $this->assertSame($this->paraf(), TtdPejabat::penyelia($penyelia));
 
         $this->as('superadmin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 's1', 'paraf' => 'data:text/html;base64,AAAA'])->assertSessionHasErrors('paraf');
         $this->as('superadmin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 's1', 'paraf' => $this->paraf()])->assertSessionHasNoErrors();
