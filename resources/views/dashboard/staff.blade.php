@@ -385,7 +385,7 @@
                 <span class="num text-xs font-bold {{ $f['jumlah'] > 0 ? 'text-tinta' : 'text-kabut-600' }}">{{ $f['jumlah'] }}</span>
                 <div class="flex h-24 w-full max-w-[36px] items-end rounded-lg bg-kabut-100 p-1">
                   <div class="w-full rounded-md transition-all duration-200 motion-reduce:transition-none {{ $f['jumlah'] > 0 ? $f['bar'] : 'bg-kabut-300' }}"
-                       style="height: {{ $tinggiPct }}%"></div>
+                       data-tinggi="{{ $tinggiPct }}"></div>
                 </div>
                 <span class="max-w-full text-[10px] font-medium leading-tight tracking-tight text-kabut-600 group-hover:text-laut-700 xl:text-xs">{{ $f['pendek'] }}</span>
               </a>

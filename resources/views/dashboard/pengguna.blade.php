@@ -263,7 +263,7 @@
             <div class="flex flex-col items-center gap-2 text-center">
               <span class="num text-xs font-bold {{ $b['jumlah'] > 0 ? 'text-tinta' : 'text-kabut-600' }}">{{ $b['jumlah'] }}</span>
               <div class="flex h-24 w-full max-w-[40px] items-end rounded-lg bg-kabut-100 p-1">
-                <div class="w-full rounded-md {{ $b['jumlah'] > 0 ? $b['warna'] : 'bg-kabut-300' }}" style="height: {{ $tinggiPct }}%"></div>
+                <div class="w-full rounded-md {{ $b['jumlah'] > 0 ? $b['warna'] : 'bg-kabut-300' }}" data-tinggi="{{ $tinggiPct }}"></div>
               </div>
               <span class="text-xs font-medium text-kabut-600">{{ $b['label'] }}</span>
             </div>

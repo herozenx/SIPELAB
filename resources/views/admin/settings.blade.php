@@ -75,7 +75,7 @@
         <form method="post" action="{{ route('admin.settings.ttd') }}" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-2" data-guard>
           @csrf
           <input type="hidden" name="penanda" value="{{ $kode }}">
-          <input type="file" name="gambar" accept="image/png,image/jpeg" aria-label="Gambar tanda tangan {{ $pt['nama'] }}" class="text-sm">
+          <input type="file" name="gambar" accept="image/png,image/jpeg" aria-label="Gambar tanda tangan {{ $pt['nama'] }}" class="w-full min-w-0 text-sm sm:w-auto">
           <button class="btn-primary btn-sm">Simpan gambar</button>
           @if ($ttd->has($pt['nama']))<button class="btn-ghost btn-sm" name="hapus" value="1" data-confirm="Hapus tanda tangan {{ $pt['nama'] }}?">Hapus</button>@endif
         </form>

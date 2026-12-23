@@ -1697,6 +1697,9 @@
     input.addEventListener('blur', (e) => { if (e.relatedTarget !== btn) atur(false); });
   });
 
+  // Tinggi batang grafik beranda (persen). Lewat JavaScript karena CSP melarang atribut style di HTML.
+  $$('[data-tinggi]').forEach((el) => { el.style.height = `${el.dataset.tinggi}%`; });
+
   // Daftar pilihan yang bisa digulir: dipakai semua select.input dan input yang punya datalist (pilih atau ketik).
   // Tinggi daftar dibatasi di CSS (.pilihan-daftar). Tanpa JavaScript, dropdown bawaan browser tetap dipakai.
   const daftar = document.createElement('ul');

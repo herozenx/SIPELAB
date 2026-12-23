@@ -33,7 +33,8 @@
 
   @foreach ($halaman as $hal)
   @php $perBidang = $hal['parameter']->groupBy('bidang'); @endphp
-  <article class="mx-auto mb-6 min-h-[297mm] max-w-[210mm] bg-white px-[16mm] py-[12mm] text-[12px] leading-snug text-tinta shadow-xl print:mb-0 print:min-h-0 print:shadow-none print:break-after-page">
+  <div class="overflow-x-auto print:overflow-visible">
+  <article class="mx-auto mb-6 min-h-[297mm] w-[210mm] print:w-auto print:max-w-[210mm] bg-white px-[16mm] py-[12mm] text-[12px] leading-snug text-tinta shadow-xl print:mb-0 print:min-h-0 print:shadow-none print:break-after-page">
     {{-- Sama dengan resources/views/pdf/_kop.blade.php, tapi memakai class karena CSP web melarang style inline. --}}
     <header class="mb-[6pt] font-[Arial,Helvetica,sans-serif] text-black">
       <div class="flex items-center">
@@ -162,6 +163,7 @@
       <p class="num mt-1">{{ $S::get('kode_formulir_lhp') }}</p>
     </footer>
   </article>
+  </div>
   @endforeach
 </body>
 </html>
