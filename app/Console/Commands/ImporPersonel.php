@@ -44,7 +44,7 @@ class ImporPersonel extends Command
 
         ['Radionuklida', 'penyelia', 'Wiryadi, A.Md', '19730107 200312 1 002'],
         ['Radionuklida', 'petugas_lab', 'Nur Hidayah, S.St.Pi., M.Pi.', '19850323 200901 2 002'],
-        ['Radionuklida', 'petugas_lab', 'Iik Muslihul Hanif, S.Pi.', '19950113 202521 1 040'],
+        ['Radionuklida', 'petugas_lab', 'Iik Muslihul Hanif, S.Pi, M.Si', '19950113 202521 1 040'],
     ];
 
     /**
