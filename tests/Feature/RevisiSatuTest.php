@@ -247,6 +247,16 @@ class RevisiSatuTest extends TestCase
 
     // ---------------------------------------------------------------- Panduan
 
+    public function test_unduh_panduan_berupa_berkas_pdf_bergambar(): void
+    {
+        $this->get('/panduan')->assertOk()->assertSee(route('panduan.pdf'), false);
+        $r = $this->get('/panduan.pdf')->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('attachment', (string) $r->headers->get('content-disposition'));
+        $this->assertStringStartsWith('%PDF', (string) $r->getContent());
+        // Lima gambar layar ikut di dalam PDF.
+        $this->assertGreaterThanOrEqual(5, substr_count((string) $r->getContent(), '/DCTDecode'));
+    }
+
     public function test_panduan_bisa_dibuka_tamu_dan_pengguna(): void
     {
         $this->get('/panduan')->assertOk()

@@ -5,72 +5,11 @@
   $masuk = auth()->check();
   $wa = wa_link('Halo Balai, saya ingin bertanya tentang layanan uji SILANTRO.');
   $labNama = $labs->pluck('nama')->join(' → ');
-  /*
-   * Setiap bab: id, judul, ikon, pengantar, langkah (boleh <b>), catatan [jenis, teks], khusus (blok tambahan).
-   * Teks ditulis tim Balai; ubah di sini untuk memperbarui panduan.
-   */
-  $bab = [
-    ['mengenal', 'Mengenal SILANTRO', 'beranda',
-      'Gunakan satu akun untuk mengajukan uji, membayar, memantau status, dan menerima LHP.',
-      [
-        'Pilih <b>Daftar</b> atau <b>Masuk</b> di halaman depan.',
-        'Setelah masuk, gunakan <b>Beranda</b> untuk melihat tindakan yang perlu dilakukan.',
-        'Gunakan <b>Permohonan saya</b> untuk membuka status dan dokumen.',
-      ],
-      [['info', 'Di HP, semua menu tersedia setelah menekan <b>Menu</b>.']], null],
-    ['akun', 'Akun dan Jenis Layanan', 'akun',
-      'Buat akun lalu pilih jenis layanan yang diinginkan',
-      [
-        'Isi nama penanggung jawab, nama usaha/instansi, alamat, email, telepon, dan kata sandi. Akun ini menjadi <b>admin perusahaan</b> yang bisa menambah akun operator. Operator dari PT lain? Isi <b>Nama PT operator</b>; PT itu bisa dipilih saat mengajukan.',
-        'Saat mengajukan, pilih tujuan permohonan: <b>Ekspor (Test Result)</b>, <b>Uji Mandiri</b>, <b>Uji Banding</b>, <b>Surveilen</b>, <b>Monitoring</b>, <b>Uji Ulang</b>, atau <b>Pengujian Eksternal</b>. Ekspor dan Uji Mandiri dibayar sebelum pengujian; Surveilen, Uji Ulang, dan Pengujian Eksternal dibayar setelah LHP terbit; Uji Banding dan Monitoring tanpa biaya.',
-        'Uji Profisiensi ditetapkan petugas Balai, tanpa biaya. Petugas dapat menyesuaikan tujuan permohonan saat registrasi.',
-      ],
-      [['info', 'Nama usaha/instansi dicetak sebagai pemohon pada dokumen resmi.']], null],
-    ['ajukan', 'Ajukan dan serahkan sampel', 'tambah',
-      'Isi permohonan, lalu bawa sampel fisik ke loket Balai.',
-      [
-        'Klik <b>Ajukan uji</b>, pilih tujuan permohonan, lalu isi tiap produk: komoditas, nama sampel, jumlah, dan berat. Menguji beberapa produk sekaligus? Klik <b>Tambah produk</b>.',
-        'Pilih parameter uji dan jumlah pengujiannya, centang persetujuan metode, biaya, dan waktu, bubuhkan tanda tangan di kotak yang tersedia, lalu lampirkan dokumen pendukung bila ada.',
-        'Setelah dikirim, Anda mendapat kode sampel (mis. SP.E/251126.01). Bawa sampel ke loket dan sebutkan kode itu.',
-        'Petugas memverifikasi, meregistrasi sampel, dan menerbitkan kode sampel atau billing bila diperlukan.',
-      ],
-      [['info', 'Dokumen pendukung boleh berupa PDF, JPG, atau PNG, maksimal 5 MB per berkas.']], null],
-    ['bayar', 'Bayar dan unggah bukti', 'berkas',
-      'Bayar melalui SIMPONI sesuai jenis layanan, lalu unggah bukti penyetoran.',
-      [
-        'Buka permohonan yang berstatus <b>Menunggu Pembayaran</b>.',
-        'Catat kode billing dan jumlah setor, lalu bayar melalui bank, ATM, mobile banking, atau kantor pos.',
-        'Unggah bukti setor dan kirimkan sebagai bukti pembayaran. Nomor NTPN tidak perlu diketik.',
-        'Tunggu petugas Bendahara mengonfirmasi penerimaan dana.',
-      ],
-      [['info', 'Jika bukti ditolak, alasan ditampilkan pada permohonan dan bukti dapat diunggah ulang.']], null],
-    ['pantau', 'Pantau status dan terima LHP', 'jam',
-      'Status terbaru ditampilkan di halaman permohonan.',
-      [
-        'Periksa status: verifikasi, pembayaran, pengujian, penyusunan LHP, atau LHP selesai.',
-        'Gunakan <b>Perkiraan Selesai</b> sebagai target waktu dalam hari kerja.',
-        'Setelah LHP selesai, status permohonan berubah menjadi selesai. LHP dicetak dan diserahkan oleh petugas di kantor Balai.',
-        'Untuk memeriksa keaslian, pindai QR Code atau masukkan 12 karakter kode verifikasi.',
-      ],
-      [['info', 'Hari kerja adalah Senin sampai Jumat, di luar hari libur.']], 'norma'],
-    ['bantuan', 'Bantuan dan pertanyaan', 'chat',
-      'Gunakan pertanyaan yang paling sesuai, atau hubungi petugas.',
-      [],
-      [], 'faq'],
-  ];
+  // Isi panduan ada di App\Support\Panduan, dipakai juga oleh PDF-nya (resources/views/pdf/panduan.blade.php).
+  $bab = \App\Support\Panduan::bab();
   $n = count($bab);
-  $faq = [
-    ['Berapa lama sampai LHP selesai?', "Target pemeriksaan ditampilkan di permohonan. Lama uji mengikuti parameter terpanjang yang Anda pilih, dihitung sejak tanggal pengujian (lihat tabel norma waktu)."],
-    ['Mengapa hasil uji belum tampil?', 'Hasil uji ditampilkan setelah pengujian dan penyusunan LHP disahkan.'],
-    ['Jenis berkas yang bisa diunggah?', 'PDF, JPG, atau PNG, maksimal 5 MB untuk setiap berkas.'],
-    ['Lupa kata sandi?', 'Hubungi petugas Balai untuk mereset kata sandi, lalu gantikan kata sandi saat masuk kembali.'],
-  ];
-  $istilah = [
-    ['SIMPONI', 'Sistem Informasi PNBP Online milik Kementerian Keuangan untuk menyetor tagihan layanan.'],
-    ['Kode billing', '15 digit kode tagihan SIMPONI yang dipakai saat membayar.'],
-    ['Kode sampel', 'Kode registrasi dari buku sampel, mis. SP.M/221126.01 (jenis layanan / tanggal diterima . nomor urut harian; akhiran A, B, C untuk tiap produk bila lebih dari satu).'],
-    ['LHP', 'Laporan Hasil Pengujian, dokumen resmi hasil pengujian sampel.'],
-  ];
+  $faq = \App\Support\Panduan::faq();
+  $istilah = \App\Support\Panduan::istilah();
   $catatanGaya = ['info' => ['bg-laut-50 text-laut-700', 'info', 'Info'], 'penting' => ['bg-surya-50 text-surya-700', 'info', 'Penting']];
 @endphp
 
@@ -84,7 +23,7 @@
     </div>
     <div class="no-print flex flex-wrap gap-2">
       <a href="{{ $masuk ? route('dashboard') : route('home') }}" class="btn-ghost"><x-ikon n="kembali" class="h-4 w-4" />{{ $masuk ? 'Beranda' : 'Kembali Ke Beranda' }}</a>
-      <button type="button" class="btn-primary" data-print><x-ikon n="unggah" class="h-4 w-4 rotate-180" />Unduh PDF</button>
+      <a href="{{ route('panduan.pdf') }}" class="btn-primary" download><x-ikon n="unggah" class="h-4 w-4 rotate-180" />Unduh PDF</a>
     </div>
   </div>
 
@@ -205,6 +144,6 @@
     </div>
   </div>
 
-  <p class="mt-2 text-center text-xs text-kabut-500">SILANTRO · {{ \App\Models\Setting::get('nama_instansi') }} · Panduan Edisi November 2026</p>
+  <p class="mt-2 text-center text-xs text-kabut-500">SILANTRO · {{ \App\Models\Setting::get('nama_instansi') }} · Panduan Edisi {{ \App\Support\Panduan::EDISI }}</p>
 </div>
 @endsection

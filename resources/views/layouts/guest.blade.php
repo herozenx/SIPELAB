@@ -12,7 +12,7 @@
 <body class="bg-white">
   <a href="#isi" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:min-h-[44px] focus:rounded-lg focus:bg-laut-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Lewati ke konten utama</a>
 
-  <header class="sticky top-0 z-40 border-b border-kabut-200 bg-white/95 shadow-[0_1px_8px_rgba(19,35,43,0.06)] backdrop-blur-sm">
+  <header class="no-print sticky top-0 z-40 border-b border-kabut-200 bg-white/95 shadow-[0_1px_8px_rgba(19,35,43,0.06)] backdrop-blur-sm">
     <div class="mx-auto grid h-[72px] max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
       <a href="{{ route('home') }}" class="flex min-h-[44px] shrink-0 items-center gap-3 text-tinta no-underline hover:no-underline" aria-label="SILANTRO, beranda">
         <img src="{{ asset('img/logo-kkp.png') }}" alt="Logo KKP" width="40" height="36" class="h-9 w-auto object-contain">
@@ -67,7 +67,7 @@
     @yield('content')
   </main>
 
-  <footer class="bg-laut-800 text-laut-100">
+  <footer class="no-print bg-laut-800 text-laut-100">
     <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
       <div class="grid gap-10 md:grid-cols-[1fr_220px] md:gap-16">
         <div>

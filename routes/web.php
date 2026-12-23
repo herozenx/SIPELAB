@@ -17,6 +17,7 @@ Route::get('/', [PublicController::class, 'home'])->name('home');
 Route::get('/verifikasi/{kode?}', [PublicController::class, 'verifikasi'])
     ->middleware('throttle:verifikasi')->where('kode', '[A-Za-z0-9]{1,20}')->name('verifikasi');
 Route::get('/panduan', [PublicController::class, 'panduan'])->name('panduan');
+Route::get('/panduan.pdf', [PublicController::class, 'panduanPdf'])->middleware('throttle:20,1')->name('panduan.pdf');
 
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');

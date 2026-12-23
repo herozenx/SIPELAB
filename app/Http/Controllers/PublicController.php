@@ -21,11 +21,21 @@ class PublicController extends Controller
     /** Panduan pemakaian untuk pengguna jasa (publik; tampil di dalam menu bila sudah masuk). */
     public function panduan()
     {
-        return view('public.panduan', [
-            'labs' => Lab::query()->aktif()->get(),
+        return view('public.panduan', ['labs' => Lab::query()->aktif()->get()] + $this->dataPanduan());
+    }
+
+    /** Panduan sebagai berkas PDF bergambar (bukan cetakan halaman web). */
+    public function panduanPdf()
+    {
+        return \App\Support\Pdf::respons('pdf.panduan', $this->dataPanduan(), 'Panduan SILANTRO.pdf', true);
+    }
+
+    private function dataPanduan(): array
+    {
+        return [
             'biayaAdmin' => (int) Setting::get('biaya_admin'),
             'lamaUji' => \App\Models\ParameterUji::query()->aktif()->with('lab:id,norma_hari')->get(['id', 'nama', 'metode', 'lab_id', 'lama_uji_hari']),
-        ]);
+        ];
     }
 
     /** Cek keaslian LHP (publik): nama pelanggan seperti di LHP, tanpa kontak pribadi pemohon. */
