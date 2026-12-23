@@ -232,7 +232,7 @@ Pengguna ajukan ──▶ [Menunggu verifikasi]
 | Halaman Superadmin | `resources/views/admin/users.blade.php`, `labs.blade.php`, `settings.blade.php`, `audit.blade.php` |
 | **Tim operator** (kelola operator per lab) | `resources/views/admin/tim.blade.php` |
 | **Chat** (pengguna & kotak masuk petugas) | `resources/views/chat/index.blade.php` |
-| **Panduan pengguna jasa** (gaya buku panduan: 10 bagian, ← →, Unduh PDF) | `app/Support/Panduan.php` (isi dan edisi, dipakai halaman web dan PDF), gambar layar PDF di `public/img/panduan/` |
+| **Panduan pengguna jasa** (gaya buku panduan: 10 bagian, ← →, Unduh PDF) | `app/Support/Panduan.php` (isi dan edisi, dipakai halaman web dan PDF), gambar layar di `public/img/panduan/` |
 | **Pusat bantuan** di halaman depan | `resources/views/public/home.blade.php` (bagian `id="bantuan"`) |
 | Tombol chat melayang & lencana pesan | `resources/views/layouts/app.blade.php` |
 | Label status di badge (mis. "LHU jadi, menunggu pelunasan") | `resources/views/components/status.blade.php` |

@@ -9,7 +9,7 @@ final class Panduan
 
     /**
      * Setiap bab: id, judul, ikon, pengantar, langkah (boleh <b>), catatan [jenis, teks], khusus (blok tambahan).
-     * Gambar layar tiap bab di PDF: public/img/panduan/{id}.jpg (boleh tidak ada).
+     * Gambar layar tiap bab, di halaman web dan PDF: public/img/panduan/{id}.jpg (boleh tidak ada).
      */
     public static function bab(): array
     {

@@ -60,6 +60,9 @@
           </header>
 
           <div class="space-y-6 px-5 py-6 sm:px-7">
+            @if (is_file(public_path("img/panduan/{$id}.jpg")))
+              <img src="{{ asset("img/panduan/{$id}.jpg") }}" alt="Tampilan {{ $judul }}" class="block h-auto w-full rounded-xl ring-1 ring-kabut-200">
+            @endif
             @if ($langkah)
               <ol class="space-y-3">
                 @foreach ($langkah as $j => $l)

@@ -249,7 +249,7 @@ class RevisiSatuTest extends TestCase
 
     public function test_unduh_panduan_berupa_berkas_pdf_bergambar(): void
     {
-        $this->get('/panduan')->assertOk()->assertSee(route('panduan.pdf'), false);
+        $this->get('/panduan')->assertOk()->assertSee(route('panduan.pdf'), false)->assertSee('img/panduan/ajukan.jpg', false);
         $r = $this->get('/panduan.pdf')->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertStringContainsString('attachment', (string) $r->headers->get('content-disposition'));
         $this->assertStringStartsWith('%PDF', (string) $r->getContent());
