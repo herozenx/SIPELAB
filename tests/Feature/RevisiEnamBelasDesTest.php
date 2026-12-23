@@ -145,6 +145,36 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->assertNull(TtdPejabat::gambar('Dyah Setyawati, S.Pi, M.P'));
     }
 
+    public function test_penyelia_tanda_tangan_dengan_mouse_di_disposisi_dan_pengaturan(): void
+    {
+        $p = $this->sampaiDiLab(['H']);
+        $penyelia = $p->suratTugas()->first()->penyelia;
+        $url = "/permohonan/{$p->id}/disposisi";
+        $isi = ['analis' => [$p->parameter()->value('id') => '']];
+        $this->as($penyelia->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('id="ttd-penyelia"', false);
+        $this->as($penyelia->email)->post($url, $isi + ['paraf' => 'data:text/html;base64,AAAA'])->assertSessionHasErrors('paraf');
+        // Boleh dikosongkan.
+        $this->as($penyelia->email)->post($url, $isi + ['paraf' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($p->fresh()->ttd(TandaTangan::penyelia($penyelia)));
+
+        $lembar = [];
+        \Illuminate\Support\Facades\View::composer('pdf.disposisi', function ($v) use (&$lembar) {
+            $lembar = $v->getData();
+        });
+        // Gambar dari Pengaturan dipakai bila penyelia belum tanda tangan sendiri.
+        TtdPejabat::query()->create(['nama' => $penyelia->nama, 'gambar' => 'data:image/png;base64,LAMA']);
+        $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
+        $this->assertSame('data:image/png;base64,LAMA', $lembar['ttdPenyelia'][$penyelia->nama]);
+        $this->as($penyelia->email)->post($url, $isi + ['paraf' => $this->paraf()])->assertSessionHasNoErrors()->assertSessionHas('success', 'Disposisi disimpan.');
+        $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
+        $this->assertSame($this->paraf(), $lembar['ttdPenyelia'][$penyelia->nama]);
+        $this->as($penyelia->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('Ganti tanda tangan');
+
+        $this->as('superadmin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 's1', 'paraf' => 'data:text/html;base64,AAAA'])->assertSessionHasErrors('paraf');
+        $this->as('superadmin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 's1', 'paraf' => $this->paraf()])->assertSessionHasNoErrors();
+        $this->assertSame($this->paraf(), TtdPejabat::gambar('Dyah Setyawati, S.Pi, M.P'));
+    }
+
     public function test_hasil_ecoli_dan_salmonella_dipilih_negatif_atau_positif(): void
     {
         $p = $this->sampaiDiLab(['E1', 'S', 'E2']);

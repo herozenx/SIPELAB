@@ -650,12 +650,15 @@ class PermohonanController extends Controller
         $data = $request->validate([
             'analis' => ['required_without:panelis', 'array'], 'analis.*' => ['nullable', 'integer'],
             'panelis' => ['nullable', 'array'], 'panelis.*' => ['array', 'max:50'], 'panelis.*.*' => ['integer'],
-        ], ['analis.required_without' => $permohonan->parameter()->where('lab_id', $request->user()->lab_id)->get()->contains->organoleptik()
+            'paraf' => array_replace($this->aturanParaf('tanda tangan'), [0 => 'nullable']),
+        ], $this->pesanParaf('tanda tangan') + ['analis.required_without' => $permohonan->parameter()->where('lab_id', $request->user()->lab_id)->get()->contains->organoleptik()
             ? 'Pilih '.\App\Support\Organoleptik::JUMLAH_PANELIS.' panelis organoleptik.' : 'Pilih analis untuk minimal satu parameter.']);
         $n = $this->wf->disposisi($permohonan, $request->user(), $data['analis'] ?? [], $data['panelis'] ?? []);
-        Audit::log('DISPOSISI_ANALIS', 'permohonan', $permohonan->id, ['analis' => $data['analis'] ?? [], 'panelis' => $data['panelis'] ?? []]);
+        $ttd = (string) ($data['paraf'] ?? '');
+        TandaTangan::simpan($permohonan, TandaTangan::penyelia($request->user()), $ttd);
+        Audit::log('DISPOSISI_ANALIS', 'permohonan', $permohonan->id, ['analis' => $data['analis'] ?? [], 'panelis' => $data['panelis'] ?? [], 'tanda_tangan' => $ttd !== '']);
 
-        return back()->with('success', $n > 0 ? 'Disposisi disimpan.' : 'Tidak ada perubahan disposisi.');
+        return back()->with('success', $n > 0 || $ttd !== '' ? 'Disposisi disimpan.' : 'Tidak ada perubahan disposisi.');
     }
 
     /**
@@ -684,6 +687,13 @@ class PermohonanController extends Controller
         // Penyelia tiap lab = penyelia yang dipilih di Surat Tugas sampel-sampel itu.
         $penyelia = $labs->mapWithKeys(fn ($lab) => [$lab->id => $rows->flatMap(fn ($p) => $p->suratTugas->where('lab_id', $lab->id))
             ->map(fn ($s) => $s->penyelia?->nama)->filter()->unique()->join(', ')]);
+        // Tanda tangan penyelia: yang digambar sendiri di sampel hari itu, bila belum ada memakai gambar dari Pengaturan.
+        // Hanya lab yang ada sampelnya, seperti contoh Balai; lebih dari satu penyelia di satu lab ditandatangani manual.
+        $akunPenyelia = $rows->flatMap(fn ($p) => $p->suratTugas)->map(fn ($s) => $s->penyelia)->filter()->unique('id');
+        $digambar = TandaTangan::query()->whereIn('permohonan_id', $rows->pluck('id'))
+            ->whereIn('jenis', $akunPenyelia->map(fn ($x) => TandaTangan::penyelia($x))->values())->orderBy('id')->pluck('gambar', 'jenis');
+        $ttdPenyelia = TtdPejabat::query()->whereIn('nama', $akunPenyelia->pluck('nama'))->pluck('gambar', 'nama')
+            ->merge($akunPenyelia->mapWithKeys(fn ($x) => [$x->nama => $digambar[TandaTangan::penyelia($x)] ?? null])->filter());
         $mengetahui = SuratTugas::pilihanPenanda()['s1']['nama'] ?? '';
         Audit::log('CETAK_DISPOSISI', 'permohonan', null, ['tanggal' => $tanggal->format('Y-m-d')]);
 
@@ -694,8 +704,7 @@ class PermohonanController extends Controller
             'ttdPreparasi' => $rows->pluck('petugas_preparasi')->filter()->unique()->count() === 1
                 ? TandaTangan::query()->where('jenis', TandaTangan::PREPARASI)->whereIn('permohonan_id', $rows->pluck('id'))->latest('id')->value('gambar') : null,
             'mengetahui' => $mengetahui, 'ttdMengetahui' => TtdPejabat::gambar($mengetahui), 'penyelia' => $penyelia,
-            // Hanya lab yang ada sampelnya hari itu, seperti contoh Balai; lebih dari satu penyelia: ditandatangani manual.
-            'ttdPenyelia' => TtdPejabat::query()->whereIn('nama', $penyelia->filter()->values())->pluck('gambar', 'nama'),
+            'ttdPenyelia' => $ttdPenyelia,
         ], 'Lembar Disposisi '.$tanggal->format('Y-m-d').'.pdf', $request->boolean('unduh'), 'landscape');
     }
 

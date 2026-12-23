@@ -17,6 +17,12 @@ class TandaTangan extends Model
 
     protected $guarded = ['id'];
 
+    /** Tanda tangan penyelia di Lembar Disposisi, per akun: satu sampel bisa diuji beberapa lab. */
+    public static function penyelia(User $u): string
+    {
+        return 'PENYELIA-'.$u->id;
+    }
+
     public static function simpan(Permohonan $p, string $jenis, ?string $gambar): void
     {
         if ($gambar !== null && $gambar !== '') {

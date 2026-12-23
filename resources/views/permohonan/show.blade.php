@@ -482,6 +482,7 @@
               @endforeach
               @if ($panelisStandar->count() < \App\Support\Organoleptik::JUMLAH_PANELIS)<p class="mt-2 text-sm text-karang-600">Akun Panelis Standar belum cukup. Tandai panelis di menu Tim lab.</p>@endif
               @error('analis')<p class="error">{{ $message }}</p>@enderror
+              @include('partials.ttd-penyelia')
               <button class="btn-ghost btn-sm mt-3"><x-ikon n="cek" class="h-4 w-4" />Simpan panelis</button>
             @else
             <p class="hint !mt-1">Tugaskan analis untuk tiap parameter. Analis yang ditugaskan mengisi hasilnya; isiannya menjadi paraf analis di agenda pengujian.</p>
@@ -500,6 +501,7 @@
                 @endforeach
               </ul>
               @error('analis')<p class="error">{{ $message }}</p>@enderror
+              @include('partials.ttd-penyelia')
               <button class="btn-ghost btn-sm mt-3"><x-ikon n="cek" class="h-4 w-4" />Simpan disposisi</button>
             @endif
             @endif

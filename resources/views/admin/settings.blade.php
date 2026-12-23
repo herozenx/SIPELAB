@@ -63,7 +63,7 @@
 <section class="panel mt-6 max-w-2xl" id="tanda-tangan">
   <div class="panel-head"><h2>Tanda tangan surat</h2></div>
   <div class="panel-body space-y-5">
-    <p class="text-sm text-kabut-600">Dicetak otomatis di atas nama penanda tangan pada Surat Tugas serta bagian Mengetahui di FPPCU dan Lembar Disposisi. Tanda tangan penyelia dicetak di Lembar Disposisi. Pakai gambar PNG berlatar transparan atau putih, dipotong pas di tanda tangannya.</p>
+    <p class="text-sm text-kabut-600">Dicetak otomatis di atas nama penanda tangan pada Surat Tugas serta bagian Mengetahui di FPPCU dan Lembar Disposisi. Tanda tangan penyelia dicetak di Lembar Disposisi. Pakai gambar PNG berlatar transparan atau putih, dipotong pas di tanda tangannya, atau gambar langsung di kotaknya dengan mouse atau jari.</p>
     @foreach ($penandaSurat as $kode => $pt)
       <div class="rounded-lg border border-kabut-200 p-4">
         <p class="font-semibold">{{ $pt['nama'] }}</p>
@@ -76,12 +76,14 @@
           @csrf
           <input type="hidden" name="penanda" value="{{ $kode }}">
           <input type="file" name="gambar" accept="image/png,image/jpeg" aria-label="Gambar tanda tangan {{ $pt['nama'] }}" class="w-full min-w-0 text-sm sm:w-auto">
-          <button class="btn-primary btn-sm">Simpan gambar</button>
+          <div class="w-full">@include('partials.kotak-ttd', ['id' => 'ttd-'.$kode, 'label' => 'Atau gambar di sini', 'hint' => 'Pakai mouse atau jari.', 'wajib' => false, 'ulang' => false])</div>
+          <button class="btn-primary btn-sm">Simpan tanda tangan</button>
           @if ($ttd->has($pt['nama']))<button class="btn-ghost btn-sm" name="hapus" value="1" data-confirm="Hapus tanda tangan {{ $pt['nama'] }}?">Hapus</button>@endif
         </form>
       </div>
     @endforeach
     @error('gambar')<p class="error">{{ $message }}</p>@enderror
+    @error('paraf')<p class="error">{{ $message }}</p>@enderror
   </div>
 </section>
 @endsection

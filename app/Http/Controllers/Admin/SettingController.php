@@ -38,9 +38,10 @@ class SettingController extends Controller
         $pilihan = $this->pemilikTtd();
         $data = $request->validate([
             'penanda' => ['required', Rule::in(array_keys($pilihan))],
-            'gambar' => [Rule::requiredIf(! $request->boolean('hapus')), 'nullable', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:1024'],
+            'gambar' => [Rule::requiredIf(! $request->boolean('hapus') && ! $request->filled('paraf')), 'nullable', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:1024'],
+            'paraf' => ['nullable', 'string', 'max:200000', 'regex:#^data:image/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$#'],
         ], [
-            'gambar.required' => 'Pilih gambar tanda tangan.', 'gambar.image' => 'Berkas harus berupa gambar PNG atau JPG.',
+            'gambar.required' => 'Pilih gambar tanda tangan, atau gambar langsung di kotaknya.', 'paraf.*' => 'Gambar tanda tangan tidak valid. Gambar ulang.', 'gambar.image' => 'Berkas harus berupa gambar PNG atau JPG.',
             'gambar.mimes' => 'Berkas harus berupa gambar PNG atau JPG.', 'gambar.max' => 'Ukuran gambar maksimal 1 MB.',
         ]);
         $nama = $pilihan[$data['penanda']]['nama'];
@@ -48,7 +49,7 @@ class SettingController extends Controller
             TtdPejabat::query()->where('nama', $nama)->delete();
         } else {
             $f = $request->file('gambar');
-            TtdPejabat::query()->updateOrCreate(['nama' => $nama], ['gambar' => 'data:'.$f->getMimeType().';base64,'.base64_encode((string) $f->get())]);
+            TtdPejabat::query()->updateOrCreate(['nama' => $nama], ['gambar' => $f ? 'data:'.$f->getMimeType().';base64,'.base64_encode((string) $f->get()) : $data['paraf']]);
         }
         Audit::log($request->boolean('hapus') ? 'TTD_PEJABAT_HAPUS' : 'TTD_PEJABAT_UBAH', 'settings', null, ['nama' => $nama]);
 
