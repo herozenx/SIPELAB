@@ -647,24 +647,32 @@ class PermohonanController extends Controller
         if ($request->user()->role !== Role::Penyelia || Gate::denies('inputHasil', $permohonan)) {
             return back()->with('error', 'Hanya penyelia lab yang sedang menguji sampel ini yang dapat membuat disposisi.');
         }
+        $labId = (int) $request->user()->lab_id;
+        $penyelia = TtdPejabat::pilihanPenyelia($permohonan, $labId)->keyBy('id');
         $data = $request->validate([
+            'penanda' => ['nullable', 'integer', Rule::in($penyelia->keys())],
             'analis' => ['required_without:panelis', 'array'], 'analis.*' => ['nullable', 'integer'],
             'panelis' => ['nullable', 'array'], 'panelis.*' => ['array', 'max:50'], 'panelis.*.*' => ['integer'],
             'paraf' => array_replace($this->aturanParaf('tanda tangan'), [0 => 'nullable']),
             'gambar' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:1024'],
-        ], $this->pesanParaf('tanda tangan') + ['gambar.*' => 'Unggah gambar PNG atau JPG, maksimal 1 MB.', 'analis.required_without' => $permohonan->parameter()->where('lab_id', $request->user()->lab_id)->get()->contains->organoleptik()
+        ], $this->pesanParaf('tanda tangan') + ['penanda.*' => 'Pilih penyelia yang tanda tangan dari daftar.', 'gambar.*' => 'Unggah gambar PNG atau JPG, maksimal 1 MB.', 'analis.required_without' => $permohonan->parameter()->where('lab_id', $request->user()->lab_id)->get()->contains->organoleptik()
             ? 'Pilih '.\App\Support\Organoleptik::JUMLAH_PANELIS.' panelis organoleptik.' : 'Pilih analis untuk minimal satu parameter.']);
         $n = $this->wf->disposisi($permohonan, $request->user(), $data['analis'] ?? [], $data['panelis'] ?? []);
         // Digambar atau diunggah sekali, tersimpan untuk penyelia ini dan ikut otomatis di sampel lain.
         $f = $request->file('gambar');
-        $pemilik = TtdPejabat::pemilik($permohonan, $request->user());
+        $lama = TtdPejabat::penandaDisposisi([$permohonan->id], $labId);
+        $pemilik = $penyelia->get((int) ($data['penanda'] ?? 0)) ?? $lama ?? $permohonan->suratTugas->where('lab_id', $labId)->last()?->penyelia ?? $request->user();
+        $ganti = ! empty($data['penanda']) && $pemilik->id !== $lama?->id;
+        if (! empty($data['penanda'])) {
+            TtdPejabat::pilihPenanda($permohonan, $labId, $pemilik);
+        }
         $ttd = $f ? 'data:'.$f->getMimeType().';base64,'.base64_encode((string) $f->get()) : (string) ($data['paraf'] ?? '');
         if ($ttd !== '') {
             TtdPejabat::query()->updateOrCreate(['nama' => $pemilik->nama], ['gambar' => $ttd]);
         }
-        Audit::log('DISPOSISI_ANALIS', 'permohonan', $permohonan->id, ['analis' => $data['analis'] ?? [], 'panelis' => $data['panelis'] ?? [], 'tanda_tangan' => $ttd !== '' ? $pemilik->nama : null]);
+        Audit::log('DISPOSISI_ANALIS', 'permohonan', $permohonan->id, ['analis' => $data['analis'] ?? [], 'panelis' => $data['panelis'] ?? [], 'penanda' => $pemilik->nama, 'tanda_tangan_baru' => $ttd !== '']);
 
-        return back()->with('success', $n > 0 || $ttd !== '' ? 'Disposisi disimpan.' : 'Tidak ada perubahan disposisi.');
+        return back()->with('success', $n > 0 || $ttd !== '' || $ganti ? 'Disposisi disimpan.' : 'Tidak ada perubahan disposisi.');
     }
 
     /**
@@ -693,9 +701,11 @@ class PermohonanController extends Controller
         // Penyelia tiap lab = penyelia yang dipilih di Surat Tugas sampel-sampel itu.
         $penyelia = $labs->mapWithKeys(fn ($lab) => [$lab->id => $rows->flatMap(fn ($p) => $p->suratTugas->where('lab_id', $lab->id))
             ->map(fn ($s) => $s->penyelia?->nama)->filter()->unique()->join(', ')]);
-        // Tanda tangan penyelia ikut otomatis dari penyelia yang dipilih di Surat Tugas.
+        // Penyelia yang dipilih di form disposisi menggantikan nama dari Surat Tugas; tanda tangannya ikut otomatis.
+        $dipilih = $labs->mapWithKeys(fn ($lab) => [$lab->id => TtdPejabat::penandaDisposisi($rows->pluck('id'), $lab->id)])->filter();
+        $penyelia = $penyelia->map(fn ($nama, $labId) => $dipilih->get($labId)?->nama ?? $nama);
         // Hanya lab yang ada sampelnya, seperti contoh Balai; lebih dari satu penyelia di satu lab ditandatangani manual.
-        $ttdPenyelia = $rows->flatMap(fn ($p) => $p->suratTugas)->map(fn ($s) => $s->penyelia)->filter()->unique('id')
+        $ttdPenyelia = $rows->flatMap(fn ($p) => $p->suratTugas)->map(fn ($s) => $s->penyelia)->concat($dipilih->values())->filter()->unique('id')
             ->mapWithKeys(fn ($x) => [$x->nama => TtdPejabat::penyelia($x)])->filter();
         $mengetahui = SuratTugas::pilihanPenanda()['s1']['nama'] ?? '';
         Audit::log('CETAK_DISPOSISI', 'permohonan', null, ['tanggal' => $tanggal->format('Y-m-d')]);

@@ -173,7 +173,7 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->as($penyelia->email)->post($url, $isi + ['paraf' => $this->paraf()])->assertSessionHasNoErrors()->assertSessionHas('success', 'Disposisi disimpan.');
         $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
         $this->assertSame($this->paraf(), $lembar['ttdPenyelia'][$penyelia->nama]);
-        $this->as($penyelia->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('Ganti tanda tangan');
+        $this->as($penyelia->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('Otomatis dicetak di Lembar Disposisi');
         // Sampel lain dengan penyelia yang sama: tanda tangannya langsung ikut, tanpa menggambar lagi.
         $lain = $this->sampaiDiLab(['H']);
         $this->as($penyelia->email)->get("/permohonan/{$lain->id}")->assertOk()->assertSee('Otomatis dicetak di Lembar Disposisi')->assertSee($this->paraf(), false);
@@ -191,33 +191,43 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->assertSame($this->paraf(), TtdPejabat::gambar('Dyah Setyawati, S.Pi, M.P'));
     }
 
-    public function test_tanda_tangan_dari_akun_bersama_tercetak_atas_nama_penyelia_di_surat_tugas(): void
+    public function test_penyelia_yang_tanda_tangan_bebas_dipilih_tidak_terikat_akun(): void
     {
         $p = $this->sampaiDiLab(['H']);
-        $bersama = $p->suratTugas()->first()->penyelia;
-        $bersama->forceFill(['nip' => null])->save();
-        $buat = fn (string $nama, string $email, string $nip) => User::query()->create(['nama' => $nama, 'email' => $email, 'password' => 'Lab12345!',
-            'role' => 'penyelia', 'lab_id' => $bersama->lab_id, 'nip' => $nip, 'aktif' => true]);
-        $bernama = $buat('Laminem, S.Pi, M.P', 'laminem@lab.local', '19700101 200001 2 001');
-        $lain = $buat('Penyelia Lain, S.Pi', 'lain@lab.local', '19700102 200001 2 002');
-        $p->suratTugas()->update(['penyelia_id' => $bernama->id]);
+        $akun = $p->suratTugas()->first()->penyelia;
+        $akun->forceFill(['nip' => null])->save();
+        $buat = fn (string $nama, string $email, string $nip, int $lab) => User::query()->create(['nama' => $nama, 'email' => $email, 'password' => 'Lab12345!',
+            'role' => 'penyelia', 'lab_id' => $lab, 'nip' => $nip, 'aktif' => true]);
+        $laminem = $buat('Laminem, S.Pi, M.P', 'laminem@lab.local', '19700101 200001 2 001', $akun->lab_id);
+        $zaki = $buat('Penyelia Lab Lain, S.Pi', 'lain@lab.local', '19700102 200001 2 002', \App\Models\Lab::query()->where('id', '!=', $akun->lab_id)->value('id'));
+        $p->suratTugas()->update(['penyelia_id' => $laminem->id]);
         $lembar = [];
         \Illuminate\Support\Facades\View::composer('pdf.disposisi', function ($v) use (&$lembar) {
             $lembar = $v->getData();
         });
-        $isi = ['analis' => [$p->parameter()->value('id') => ''], 'paraf' => $this->paraf()];
+        $url = "/permohonan/{$p->id}/disposisi";
+        $isi = ['analis' => [$p->parameter()->value('id') => '']];
 
-        // Akun pribadi penyelia lain tidak bisa mengisi tanda tangan orang lain.
-        $this->as($lain->email)->post("/permohonan/{$p->id}/disposisi", $isi)->assertSessionHasNoErrors();
-        $this->assertNull(TtdPejabat::gambar($bernama->nama));
-        $this->assertNotNull(TtdPejabat::gambar($lain->nama));
-
-        $this->as($bersama->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('Tanda tangan Laminem, S.Pi, M.P');
-        $this->as($bersama->email)->post("/permohonan/{$p->id}/disposisi", $isi)->assertSessionHasNoErrors();
+        // Bawaan: penyelia di Surat Tugas, walau yang login akun lab.
+        $this->as($akun->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('Penyelia yang tanda tangan')
+            ->assertSee('<option value="'.$laminem->id.'" selected>', false)->assertSee($zaki->nama);
+        $this->as($akun->email)->post($url, $isi + ['penanda' => $laminem->id, 'paraf' => $this->paraf()])->assertSessionHasNoErrors();
         $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
-        $this->assertSame($this->paraf(), $lembar['ttdPenyelia'][$bernama->nama]);
+        $this->assertSame($laminem->nama, $lembar['penyelia'][$akun->lab_id]);
         $this->assertStringContainsString($this->paraf(), $this->html('pdf.disposisi', $lembar));
-        $this->as($bernama->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('Ganti tanda tangan');
+
+        // Pilih orang lain, juga dari lab lain: nama dan tanda tangannya ikut; Surat Tugas tidak berubah.
+        TtdPejabat::query()->create(['nama' => $zaki->nama, 'gambar' => 'data:image/png;base64,ZAKI']);
+        $this->as($akun->email)->post($url, $isi + ['penanda' => $zaki->id])->assertSessionHasNoErrors()->assertSessionHas('success', 'Disposisi disimpan.');
+        $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
+        $this->assertSame($zaki->nama, $lembar['penyelia'][$akun->lab_id]);
+        $this->assertSame('data:image/png;base64,ZAKI', $lembar['ttdPenyelia'][$zaki->nama]);
+        $this->assertSame($laminem->id, $p->suratTugas()->value('penyelia_id'));
+        $this->assertSame($this->paraf(), TtdPejabat::gambar($laminem->nama));
+        $this->as($akun->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('<option value="'.$zaki->id.'" selected>', false);
+
+        // Hanya penyelia di daftar.
+        $this->as($akun->email)->post($url, $isi + ['penanda' => $this->u('pengguna@lab.local')->id])->assertSessionHasErrors('penanda');
     }
 
     public function test_pengguna_jasa_memperbarui_alamat_dan_telepon(): void
