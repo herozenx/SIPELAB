@@ -657,11 +657,12 @@ class PermohonanController extends Controller
         $n = $this->wf->disposisi($permohonan, $request->user(), $data['analis'] ?? [], $data['panelis'] ?? []);
         // Digambar atau diunggah sekali, tersimpan untuk penyelia ini dan ikut otomatis di sampel lain.
         $f = $request->file('gambar');
+        $pemilik = TtdPejabat::pemilik($permohonan, $request->user());
         $ttd = $f ? 'data:'.$f->getMimeType().';base64,'.base64_encode((string) $f->get()) : (string) ($data['paraf'] ?? '');
         if ($ttd !== '') {
-            TtdPejabat::query()->updateOrCreate(['nama' => $request->user()->nama], ['gambar' => $ttd]);
+            TtdPejabat::query()->updateOrCreate(['nama' => $pemilik->nama], ['gambar' => $ttd]);
         }
-        Audit::log('DISPOSISI_ANALIS', 'permohonan', $permohonan->id, ['analis' => $data['analis'] ?? [], 'panelis' => $data['panelis'] ?? [], 'tanda_tangan' => $ttd !== '']);
+        Audit::log('DISPOSISI_ANALIS', 'permohonan', $permohonan->id, ['analis' => $data['analis'] ?? [], 'panelis' => $data['panelis'] ?? [], 'tanda_tangan' => $ttd !== '' ? $pemilik->nama : null]);
 
         return back()->with('success', $n > 0 || $ttd !== '' ? 'Disposisi disimpan.' : 'Tidak ada perubahan disposisi.');
     }

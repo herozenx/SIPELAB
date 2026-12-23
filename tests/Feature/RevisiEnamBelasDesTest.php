@@ -191,6 +191,35 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->assertSame($this->paraf(), TtdPejabat::gambar('Dyah Setyawati, S.Pi, M.P'));
     }
 
+    public function test_tanda_tangan_dari_akun_bersama_tercetak_atas_nama_penyelia_di_surat_tugas(): void
+    {
+        $p = $this->sampaiDiLab(['H']);
+        $bersama = $p->suratTugas()->first()->penyelia;
+        $bersama->forceFill(['nip' => null])->save();
+        $buat = fn (string $nama, string $email, string $nip) => User::query()->create(['nama' => $nama, 'email' => $email, 'password' => 'Lab12345!',
+            'role' => 'penyelia', 'lab_id' => $bersama->lab_id, 'nip' => $nip, 'aktif' => true]);
+        $bernama = $buat('Laminem, S.Pi, M.P', 'laminem@lab.local', '19700101 200001 2 001');
+        $lain = $buat('Penyelia Lain, S.Pi', 'lain@lab.local', '19700102 200001 2 002');
+        $p->suratTugas()->update(['penyelia_id' => $bernama->id]);
+        $lembar = [];
+        \Illuminate\Support\Facades\View::composer('pdf.disposisi', function ($v) use (&$lembar) {
+            $lembar = $v->getData();
+        });
+        $isi = ['analis' => [$p->parameter()->value('id') => ''], 'paraf' => $this->paraf()];
+
+        // Akun pribadi penyelia lain tidak bisa mengisi tanda tangan orang lain.
+        $this->as($lain->email)->post("/permohonan/{$p->id}/disposisi", $isi)->assertSessionHasNoErrors();
+        $this->assertNull(TtdPejabat::gambar($bernama->nama));
+        $this->assertNotNull(TtdPejabat::gambar($lain->nama));
+
+        $this->as($bersama->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('Tanda tangan Laminem, S.Pi, M.P');
+        $this->as($bersama->email)->post("/permohonan/{$p->id}/disposisi", $isi)->assertSessionHasNoErrors();
+        $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
+        $this->assertSame($this->paraf(), $lembar['ttdPenyelia'][$bernama->nama]);
+        $this->assertStringContainsString($this->paraf(), $this->html('pdf.disposisi', $lembar));
+        $this->as($bernama->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('Ganti tanda tangan');
+    }
+
     public function test_pengguna_jasa_memperbarui_alamat_dan_telepon(): void
     {
         $lama = $this->ajukan('pengguna@lab.local', ['H']);
