@@ -29,6 +29,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');
     Route::get('/akun', [AuthController::class, 'akun'])->name('akun');
+    Route::put('/akun/profil', [AuthController::class, 'perbaruiProfil'])->middleware(['role:pengguna_jasa', 'throttle:aksi'])->name('akun.profil');
     Route::put('/akun/password', [AuthController::class, 'gantiPassword'])->middleware('throttle:aksi')->name('akun.password');
     Route::post('/akun/operator', [AuthController::class, 'tambahOperator'])->middleware(['role:pengguna_jasa', 'throttle:aksi'])->name('akun.operator');
     Route::post('/akun/operator/{operator}', [AuthController::class, 'aturOperator'])->whereNumber('operator')->middleware(['role:pengguna_jasa', 'throttle:aksi'])->name('akun.operator.atur');

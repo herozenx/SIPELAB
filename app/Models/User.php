@@ -63,6 +63,12 @@ class User extends Authenticatable
         return $this->role === Role::PenggunaJasa && $this->induk_id === null;
     }
 
+    /** Alamat PT diubah admin perusahaan; operator hanya bila PT-nya berbeda dari admin. */
+    public function bolehUbahAlamat(): bool
+    {
+        return $this->adminPerusahaan() || ($this->role === Role::PenggunaJasa && $this->instansi !== $this->induk?->instansi);
+    }
+
     /** Id admin perusahaan tempat akun ini bernaung (dirinya sendiri bila admin). */
     public function perusahaanId(): int
     {

@@ -52,7 +52,7 @@
       </tr>
       <tr>
         @foreach ($labDipakai as $lab)<th>{{ $lab->nama === \App\Models\Lab::ORGANOLEPTIK ? 'Panelis Organoleptik' : $lab->nama }}</th>@endforeach
-        @forelse ($kodeParam as $k)<th class="c">{{ $k }}</th>@empty<th>–</th>@endforelse
+        @forelse ($kodeParam as $k)<th class="c">{{ ilmiah($k) }}</th>@empty<th>–</th>@endforelse
       </tr>
     </thead>
     <tbody>

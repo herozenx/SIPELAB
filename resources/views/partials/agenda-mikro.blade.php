@@ -11,6 +11,7 @@
 @php
   $A = \App\Support\AgendaMikro::class;
   [$atas, $bawah] = $A::judulKolom($d);
+  $rk = $bawah ? 2 : 1; // tanpa baris judul kedua, rowspan 2 membuat garis kanan hilang di PDF
   $nb = count($d['baris']);
   $nama = $nama ?? null;
   $hasilLhp = $hasilLhp ?? null;
@@ -50,14 +51,14 @@
 <table class="am">
   <thead>
     <tr>
-      <th rowspan="2">{{ $d['awal'][0] }}</th>
-      <th rowspan="2" class="am-kode">{{ $d['awal'][1] }}</th>
-      @foreach ($atas as [$teks, $cs, $rs])<th colspan="{{ $cs }}" rowspan="{{ $rs }}">{!! $teks !!}</th>@endforeach
-      <th rowspan="2">{!! $d['akhir'] !!}</th>
-      <th rowspan="2">Analis</th>
-      <th rowspan="2">Penyelia</th>
+      <th rowspan="{{ $rk }}">{{ $d['awal'][0] }}</th>
+      <th rowspan="{{ $rk }}" class="am-kode">{{ $d['awal'][1] }}</th>
+      @foreach ($atas as [$teks, $cs, $rs])<th colspan="{{ $cs }}" rowspan="{{ min($rs, $rk) }}">{!! $teks !!}</th>@endforeach
+      <th rowspan="{{ $rk }}">{!! $d['akhir'] !!}</th>
+      <th rowspan="{{ $rk }}">Analis</th>
+      <th rowspan="{{ $rk }}">Penyelia</th>
     </tr>
-    <tr>@foreach ($bawah as [$teks])<th>{!! $teks !!}</th>@endforeach</tr>
+    @if ($bawah)<tr>@foreach ($bawah as [$teks])<th>{!! $teks !!}</th>@endforeach</tr>@endif
     @if (! empty($d['acuan']))
       <tr class="am-acuan">
         <td colspan="2">{!! $d['acuan']['label'] !!}</td>

@@ -378,7 +378,7 @@
     @endif
 
     {{-- Pengguna jasa: sedang diproses --}}
-    @if ($pengguna && (in_array($p->status, [$S::SiapUji, $S::DiLab], true) || $p->status->tahapLhp()))
+    @if ($pengguna && (in_array($p->status, [$S::SiapUji, $S::Preparasi, $S::DiLab], true) || $p->status->tahapLhp()))
       <section class="panel"><div class="panel-body flex items-start gap-4">
         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-laut-50 text-laut-600"><x-ikon n="jam" class="h-5 w-5" /></span>
         <div>
@@ -392,7 +392,7 @@
     @endif
 
     {{-- 5b. Preparasi (Penyelia Preparasi, Zoom 3 Des) --}}
-    @if ($p->status === $S::Preparasi)
+    @if ($p->status === $S::Preparasi && ! $pengguna)
       <section class="panel {{ Gate::allows('preparasi', $p) ? 'ring-2 ring-laut-500' : '' }}">
         <div class="panel-head"><h2>Preparasi sampel</h2></div>
         <div class="panel-body space-y-3">
@@ -635,7 +635,7 @@
                   <label class="label" for="paraf-kanvas">Gambar paraf Anda</label>
                   <canvas id="paraf-kanvas" width="480" height="160" class="block w-full max-w-sm touch-none rounded-lg border-2 border-dashed border-kabut-300 bg-white" aria-label="Kotak paraf: gambar paraf dengan mouse atau jari"></canvas>
                   <input type="hidden" name="paraf" value="">
-                  <div class="mt-2 flex items-center gap-3"><button type="button" class="btn-ghost btn-sm" data-paraf-hapus>Hapus</button><span class="hint !mt-0">Paraf ini dicetak di LHP sebelah kiri.</span></div>
+                  <div class="mt-2 flex items-center gap-3"><button type="button" class="btn-ghost btn-sm" data-paraf-hapus>Hapus</button></div>
                   @error('paraf')<p class="error">{{ $message }}</p>@enderror
                 </div>
                 <button class="btn-primary" data-confirm="Paraf hasil Lab {{ $u->lab->nama }} untuk {{ $p->kodeTampil() }}?"><x-ikon n="pena" class="h-4 w-4" />Paraf hasil Lab {{ $u->lab->nama }}</button>

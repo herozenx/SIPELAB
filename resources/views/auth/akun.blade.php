@@ -17,6 +17,25 @@
       @if ($user->telepon)<div><dt class="text-kabut-500">Telepon</dt><dd class="num mt-0.5 font-semibold">{{ $user->telepon }}</dd></div>@endif
       <div><dt class="text-kabut-500">Terakhir masuk</dt><dd class="mt-0.5">{{ tanggal($user->last_login_at) }}@if($user->last_login_ip) dari IP <span class="num">{{ $user->last_login_ip }}</span>@endif</dd></div>
     </dl>
+    @if ($user->role === \App\Enums\Role::PenggunaJasa)
+      <form method="post" action="{{ route('akun.profil') }}" class="panel-body space-y-4 border-t border-kabut-200" novalidate data-guard>
+        @csrf @method('put')
+        <h3 class="text-sm font-bold">Perbarui data</h3>
+        @if ($user->bolehUbahAlamat())
+          <div>
+            <label for="profil-alamat" class="label">Alamat</label>
+            <input id="profil-alamat" name="alamat" value="{{ old('alamat', $user->alamat) }}" maxlength="300" class="input" required @error('alamat') aria-invalid="true" @enderror>
+            @error('alamat')<p class="error">{{ $message }}</p>@enderror
+          </div>
+        @endif
+        <div>
+          <label for="profil-telepon" class="label">Telepon</label>
+          <input id="profil-telepon" name="telepon" type="tel" inputmode="tel" value="{{ old('telepon', $user->telepon) }}" maxlength="20" class="input num" required @error('telepon') aria-invalid="true" @enderror>
+          @error('telepon')<p class="error">{{ $message }}</p>@enderror
+        </div>
+        <button class="btn-primary">Simpan data</button>
+      </form>
+    @endif
   </section>
 
   <section class="panel">

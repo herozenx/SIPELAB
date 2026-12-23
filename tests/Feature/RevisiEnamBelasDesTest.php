@@ -6,6 +6,7 @@ use App\Enums\JenisBayar;
 use App\Models\Permohonan;
 use App\Models\TandaTangan;
 use App\Models\TtdPejabat;
+use App\Models\User;
 use App\Services\Workflow;
 use App\Support\Organoleptik;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -133,6 +134,9 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->assertSame($dyah, $lembar['ttdMengetahui']);
         $this->assertStringContainsString($dyah, $this->html('pdf.disposisi', $lembar));
 
+        // Nama ilmiah di Lembar Disposisi miring (Zoom 16 Des).
+        $this->assertStringContainsString('<i>Escherichia coli</i>', $this->html('pdf.disposisi', ['kodeParam' => collect(['Escherichia coli'])] + $lembar));
+
         // Penyelia yang menerima surat tugas ikut bertanda tangan.
         $penyelia = $surat[0]->penyelia;
         $penyelia->forceFill(['nip' => '19820303 200912 1 001'])->save();
@@ -173,6 +177,37 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->as('superadmin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 's1', 'paraf' => 'data:text/html;base64,AAAA'])->assertSessionHasErrors('paraf');
         $this->as('superadmin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 's1', 'paraf' => $this->paraf()])->assertSessionHasNoErrors();
         $this->assertSame($this->paraf(), TtdPejabat::gambar('Dyah Setyawati, S.Pi, M.P'));
+    }
+
+    public function test_pengguna_jasa_memperbarui_alamat_dan_telepon(): void
+    {
+        $lama = $this->ajukan('pengguna@lab.local', ['H']);
+        $alamatLama = $lama->alamat;
+        $admin = $this->u('pengguna@lab.local');
+        $buat = fn (string $email, string $pt) => User::query()->create(['nama' => 'Operator', 'email' => $email, 'password' => 'Lab12345!', 'role' => 'pengguna_jasa',
+            'induk_id' => $admin->id, 'instansi' => $pt, 'alamat' => 'Jl. Operator 1', 'telepon' => '+6281200000000', 'aktif' => true]);
+        $satuPt = $buat('op1@lab.local', $admin->instansi);
+        $ptLain = $buat('op2@lab.local', 'PT Lain');
+
+        $this->as('pengguna@lab.local')->get('/akun')->assertOk()->assertSee('Perbarui data');
+        $this->as('pengguna@lab.local')->put('/akun/profil', ['alamat' => '', 'telepon' => '12'])->assertSessionHasErrors(['alamat', 'telepon']);
+        $this->as('pengguna@lab.local')->put('/akun/profil', ['alamat' => 'Jl. Baru No. 9, Sukolilo, Surabaya', 'telepon' => '0812-3456-7890', 'instansi' => 'PT Palsu', 'role' => 'superadmin'])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+        $admin->refresh();
+        $this->assertSame(['Jl. Baru No. 9, Sukolilo, Surabaya', '+6281234567890'], [$admin->alamat, $admin->telepon]);
+        $this->assertNotSame('PT Palsu', $admin->instansi);
+        $this->assertSame('pengguna_jasa', $admin->role->value);
+        $this->assertSame('Jl. Baru No. 9, Sukolilo, Surabaya', $satuPt->fresh()->alamat);
+        $this->assertSame('Jl. Operator 1', $ptLain->fresh()->alamat);
+        $this->assertSame($alamatLama, $lama->fresh()->alamat);
+
+        // Operator satu PT hanya mengubah teleponnya; operator PT lain juga alamat PT-nya.
+        $this->as('op1@lab.local')->put('/akun/profil', ['alamat' => 'Jl. Tidak Boleh', 'telepon' => '081211112222'])->assertSessionHasNoErrors();
+        $this->assertSame(['Jl. Baru No. 9, Sukolilo, Surabaya', '+6281211112222'], [$satuPt->fresh()->alamat, $satuPt->fresh()->telepon]);
+        $this->as('op2@lab.local')->put('/akun/profil', ['alamat' => 'Jl. PT Lain 2', 'telepon' => '081211113333'])->assertSessionHasNoErrors();
+        $this->assertSame('Jl. PT Lain 2', $ptLain->fresh()->alamat);
+        $this->as('admin@lab.local')->put('/akun/profil', ['telepon' => '081211113333'])->assertForbidden();
+        $this->as('admin@lab.local')->get('/akun')->assertOk()->assertDontSee('Perbarui data');
     }
 
     public function test_hasil_ecoli_dan_salmonella_dipilih_negatif_atau_positif(): void

@@ -67,6 +67,14 @@ class LayananGratisTest extends TestCase
         };
         $bersih('/permohonan/baru');
         $bersih('/panduan');
+        // Tahap preparasi: catatan internal Balai tidak tampil.
+        $p = $this->ajukan('pengguna@lab.local');
+        $this->verifikasi($p);
+        $this->bayarLunas($p);
+        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 's1'])->assertSessionHas('success');
+        $this->assertSame(Status::Preparasi, $p->fresh()->status);
+        $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('sedang diuji di laboratorium Balai')
+            ->assertDontSee('Surat tugas sudah terbit')->assertDontSee('penyelia');
         foreach (['MONITORING', 'SURVEILEN'] as $jenis) {
             $p = $this->sampaiSah($jenis);
             $bersih("/permohonan/{$p->id}");

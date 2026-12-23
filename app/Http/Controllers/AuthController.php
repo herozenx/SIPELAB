@@ -144,6 +144,33 @@ class AuthController extends Controller
         ]);
     }
 
+    /**
+     * Pengguna jasa memperbarui datanya sendiri (Zoom 16 Des): telepon, dan alamat PT-nya. Operator yang satu PT dengan
+     * admin perusahaan memakai alamat admin. Permohonan yang sudah diajukan menyimpan alamatnya sendiri, jadi tidak berubah.
+     */
+    public function perbaruiProfil(Request $request)
+    {
+        $user = $request->user();
+        $tel = preg_replace('/[^0-9]/', '', (string) $request->input('telepon'));
+        $tel = str_starts_with($tel, '0') ? substr($tel, 1) : $tel;
+        $request->merge(['telepon' => $tel === '' ? '' : (str_starts_with($tel, '62') ? '+'.$tel : '+62'.$tel)]);
+        $data = $request->validate([
+            'telepon' => ['required', 'regex:/^\+62[0-9]{7,15}$/'],
+        ] + ($user->bolehUbahAlamat() ? ['alamat' => ['required', 'string', 'min:5', 'max:300']] : []), [
+            'telepon.required' => 'Isi nomor telepon.', 'telepon.regex' => 'Nomor telepon tidak valid.',
+            'alamat.required' => 'Isi alamat usaha/instansi; alamat ini dicetak di LHP.',
+        ]);
+        DB::transaction(function () use ($user, $data) {
+            if (isset($data['alamat']) && $user->adminPerusahaan()) {
+                $user->operatorPerusahaan()->where('instansi', $user->instansi)->update(['alamat' => trim($data['alamat'])]);
+            }
+            $user->update(array_map('trim', $data));
+        });
+        Audit::log('UBAH_PROFIL', 'user', $user->id, ['kolom' => array_keys($data)]);
+
+        return back()->with('success', 'Data Anda diperbarui.');
+    }
+
     /** Admin perusahaan menambah akun operator (personel yang dihubungi). */
     public function tambahOperator(Request $request)
     {
