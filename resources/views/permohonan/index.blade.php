@@ -97,7 +97,7 @@
             <ul data-dropdown-menu
                 role="listbox"
                 aria-label="Filter tahapan permohonan"
-                class="d-menu invisible absolute left-0 right-0 top-full z-30 mt-1.5 rounded-xl border border-kabut-200 bg-base-100 p-1.5 opacity-0 shadow-[0_12px_28px_rgba(19,35,43,0.14)] transition-all duration-150">
+                class="d-menu invisible absolute left-0 right-0 top-full z-30 mt-1.5 rounded-xl border border-kabut-200 bg-base-100 p-1.5 opacity-0 shadow-[0_12px_28px_rgba(19,35,43,0.14)] transition-all duration-150 max-h-72 flex-nowrap overflow-y-auto overscroll-contain">
               @foreach ($daftarFase as $kode => $label)
                 @php $dipilih = $faseAktif === $kode; @endphp
                 <li>
@@ -131,7 +131,7 @@
             <ul data-dropdown-menu
                 role="listbox"
                 aria-label="Urutan permohonan"
-                class="d-menu invisible absolute left-0 right-0 top-full z-30 mt-1.5 rounded-xl border border-kabut-200 bg-base-100 p-1.5 opacity-0 shadow-[0_12px_28px_rgba(19,35,43,0.14)] transition-all duration-150">
+                class="d-menu invisible absolute left-0 right-0 top-full z-30 mt-1.5 rounded-xl border border-kabut-200 bg-base-100 p-1.5 opacity-0 shadow-[0_12px_28px_rgba(19,35,43,0.14)] transition-all duration-150 max-h-72 flex-nowrap overflow-y-auto overscroll-contain">
               @foreach ($daftarUrut as $kode => $label)
                 @php $dipilih = $urutAktif === $kode; @endphp
                 <li>
@@ -226,7 +226,7 @@
           <ul data-dropdown-menu
               role="listbox"
               aria-label="Jumlah data per halaman"
-              class="d-menu invisible absolute left-0 right-0 top-full z-30 mt-1.5 rounded-xl border border-kabut-200 bg-base-100 p-1.5 opacity-0 shadow-[0_12px_28px_rgba(19,35,43,0.14)] transition-all duration-150">
+              class="d-menu invisible absolute left-0 right-0 top-full z-30 mt-1.5 rounded-xl border border-kabut-200 bg-base-100 p-1.5 opacity-0 shadow-[0_12px_28px_rgba(19,35,43,0.14)] transition-all duration-150 max-h-72 flex-nowrap overflow-y-auto overscroll-contain">
             @foreach ($daftarPerHalaman as $opsi)
               @php $dipilih = $perHalamanAktif === $opsi; @endphp
               <li>

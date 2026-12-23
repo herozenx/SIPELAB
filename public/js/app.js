@@ -1696,4 +1696,148 @@
     // Keluar dari kolom mengakhiri mode pangkat.
     input.addEventListener('blur', (e) => { if (e.relatedTarget !== btn) atur(false); });
   });
+
+  // Daftar pilihan yang bisa digulir: dipakai semua select.input dan input yang punya datalist (pilih atau ketik).
+  // Tinggi daftar dibatasi di CSS (.pilihan-daftar). Tanpa JavaScript, dropdown bawaan browser tetap dipakai.
+  const daftar = document.createElement('ul');
+  daftar.className = 'pilihan-daftar';
+  daftar.id = 'pilihan-daftar';
+  daftar.setAttribute('role', 'listbox');
+  daftar.hidden = true;
+  document.body.append(daftar);
+  let pemilik = null;
+  let sorot = -1;
+
+  const ambilKolom = (t) => {
+    const el = t instanceof Element ? t.closest('input[list], input[data-pilihan], select.input') : null;
+    if (!el || el.disabled || el.readOnly || el.multiple) return null;
+    if (el.hasAttribute('list')) {
+      el.dataset.pilihan = el.getAttribute('list');
+      el.removeAttribute('list');
+      el.setAttribute('autocomplete', 'off');
+    }
+    return el;
+  };
+  const opsiKolom = (el) => el.tagName === 'SELECT'
+    ? Array.from(el.options).filter((o) => !o.disabled && !o.hidden).map((o) => ({ nilai: o.value, teks: o.textContent.trim() }))
+    : Array.from(document.getElementById(el.dataset.pilihan)?.options ?? []).map((o) => ({ nilai: o.value, teks: o.value }));
+  const tutupDaftar = () => {
+    if (!pemilik) return;
+    pemilik.setAttribute('aria-expanded', 'false');
+    pemilik.removeAttribute('aria-activedescendant');
+    pemilik = null;
+    daftar.hidden = true;
+  };
+  const letakkan = () => {
+    if (!pemilik) return;
+    const r = pemilik.getBoundingClientRect();
+    if (!pemilik.isConnected || r.bottom < 0 || r.top > window.innerHeight) return tutupDaftar();
+    daftar.style.minWidth = `${r.width}px`;
+    daftar.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - daftar.offsetWidth - 8))}px`;
+    const keAtas = window.innerHeight - r.bottom < daftar.offsetHeight + 12 && r.top > daftar.offsetHeight + 12;
+    daftar.style.top = `${keAtas ? r.top - daftar.offsetHeight - 6 : r.bottom + 6}px`;
+  };
+  const sorotKe = (i) => {
+    const li = Array.from(daftar.children);
+    sorot = li.length ? (i + li.length) % li.length : -1;
+    li.forEach((x, n) => x.classList.toggle('is-sorot', n === sorot));
+    const aktif = li[sorot];
+    if (!aktif) return pemilik?.removeAttribute('aria-activedescendant');
+    pemilik?.setAttribute('aria-activedescendant', aktif.id);
+    if (aktif.offsetTop < daftar.scrollTop) daftar.scrollTop = aktif.offsetTop - 4;
+    else if (aktif.offsetTop + aktif.offsetHeight > daftar.scrollTop + daftar.clientHeight) daftar.scrollTop = aktif.offsetTop + aktif.offsetHeight - daftar.clientHeight + 4;
+  };
+  const bukaDaftar = (el, saring = false) => {
+    const cari = saring ? el.value.trim().toLowerCase() : '';
+    const opsi = opsiKolom(el).filter((o) => o.teks.toLowerCase().includes(cari));
+    if (pemilik !== el) tutupDaftar();
+    if (!opsi.length) return tutupDaftar();
+    daftar.replaceChildren(...opsi.map((o, n) => {
+      const li = document.createElement('li');
+      li.id = `pilihan-${n}`;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', String(o.nilai === el.value));
+      li.dataset.nilai = o.nilai;
+      li.textContent = o.teks;
+      return li;
+    }));
+    pemilik = el;
+    daftar.hidden = false;
+    daftar.scrollTop = 0;
+    el.setAttribute('role', 'combobox');
+    el.setAttribute('aria-controls', daftar.id);
+    el.setAttribute('aria-expanded', 'true');
+    letakkan();
+    const terpilih = opsi.findIndex((o) => o.nilai === el.value);
+    if (terpilih >= 0) sorotKe(terpilih);
+    else {
+      sorot = -1;
+      daftar.scrollTop = 0;
+      el.removeAttribute('aria-activedescendant');
+      Array.from(daftar.children).forEach((x) => x.classList.remove('is-sorot'));
+    }
+  };
+  const pilihNilai = (li) => {
+    const el = pemilik;
+    if (!el || !li) return;
+    const berubah = el.value !== li.dataset.nilai;
+    el.value = li.dataset.nilai;
+    tutupDaftar();
+    if (!berubah) return;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    tutupDaftar();
+  };
+
+  // Atribut list dilepas sebelum kolom dipakai supaya daftar bawaan browser tidak ikut muncul.
+  document.addEventListener('focusin', (e) => ambilKolom(e.target));
+  document.addEventListener('pointerdown', (e) => {
+    if (pemilik && e.target !== pemilik && !daftar.contains(e.target)) tutupDaftar();
+    ambilKolom(e.target);
+  });
+  document.addEventListener('mousedown', (e) => {
+    if (daftar.contains(e.target)) return e.preventDefault();
+    const el = ambilKolom(e.target);
+    // Di layar sentuh, select memakai pemilih bawaan HP yang memang sudah bisa digulir.
+    if (e.button !== 0 || el?.tagName !== 'SELECT' || window.matchMedia('(pointer: coarse)').matches) return;
+    e.preventDefault();
+    el.focus();
+    if (pemilik === el) tutupDaftar();
+    else bukaDaftar(el);
+  });
+  document.addEventListener('click', (e) => {
+    const li = e.target instanceof Element ? e.target.closest('.pilihan-daftar > li') : null;
+    if (li) return pilihNilai(li);
+    const el = ambilKolom(e.target);
+    if (el?.tagName === 'INPUT' && pemilik !== el) bukaDaftar(el);
+  });
+  document.addEventListener('input', (e) => {
+    const el = ambilKolom(e.target);
+    if (!el || !e.isTrusted) return;
+    if (el.tagName === 'INPUT') bukaDaftar(el, true);
+    else if (pemilik === el) bukaDaftar(el);
+  });
+  document.addEventListener('focusout', (e) => { if (e.target === pemilik) tutupDaftar(); });
+  document.addEventListener('keydown', (e) => {
+    const el = ambilKolom(e.target);
+    if (!el) return;
+    const terbuka = pemilik === el;
+    const pilih = el.tagName === 'SELECT';
+    if (!terbuka) {
+      if (['ArrowDown', 'ArrowUp'].includes(e.key) || (pilih && ['Enter', ' ', 'F4'].includes(e.key))) {
+        e.preventDefault();
+        bukaDaftar(el);
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown') { e.preventDefault(); sorotKe(sorot + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sorotKe(sorot < 0 ? -1 : sorot - 1); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tutupDaftar(); }
+    else if (e.key === 'Enter' || (pilih && e.key === ' ')) {
+      if (sorot >= 0) { e.preventDefault(); pilihNilai(daftar.children[sorot]); }
+      else tutupDaftar();
+    }
+  }, true);
+  window.addEventListener('scroll', (e) => { if (e.target !== daftar) letakkan(); }, true);
+  window.addEventListener('resize', letakkan);
 })();
