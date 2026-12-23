@@ -321,7 +321,8 @@ class PermohonanController extends Controller
                 ->reject(fn ($r) => $r->status === Status::DiLab || $r->status->tahapLhp()
                     || preg_match('/^(Surat tugas|Pengujian Lab|Sampel ditangani|Dikembalikan)/u', (string) $r->keterangan))
                 ->map(function ($r) {
-                    $r->keterangan = preg_replace('/\.?\s*Dibayar di belakang; siap dibuatkan surat tugas\./u', '. Sampel segera diproses di laboratorium.', (string) $r->keterangan);
+                    $r->keterangan = preg_replace('/\.?\s*(?:Dibayar di belakang|Tanpa pembayaran); siap dibuatkan surat tugas\./u', '. Sampel segera diproses di laboratorium.', (string) $r->keterangan);
+                    $r->keterangan = str_replace(' (dibayar di belakang)', '', (string) $r->keterangan);
                     $r->keterangan = preg_replace('/\.?\s*Sampel siap dibuatkan surat tugas pengujian/u', '. Sampel segera diproses di laboratorium', (string) $r->keterangan);
 
                     return $r;

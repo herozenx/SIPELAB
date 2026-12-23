@@ -56,6 +56,24 @@ class LayananGratisTest extends TestCase
         }
     }
 
+    /** Zoom 16 Des: penjelasan layanan dan cara bayar hanya untuk petugas, tidak tampil di halaman pengguna jasa. */
+    public function test_pengguna_jasa_tidak_melihat_penjelasan_layanan(): void
+    {
+        $bersih = function (string $url): void {
+            $h = strtolower(strip_tags((string) $this->as('pengguna@lab.local')->get($url)->assertOk()->getContent()));
+            foreach (['di belakang', 'bayar di awal', 'gratis, tanpa', 'tanpa pembayaran', 'kemauan sendiri', 'keperluan ekspor', 'laboratorium lain', 'setelah lhp disahkan', 'setelah lhp terbit'] as $x) {
+                $this->assertStringNotContainsString($x, $h, "{$url}: {$x}");
+            }
+        };
+        $bersih('/permohonan/baru');
+        $bersih('/panduan');
+        foreach (['MONITORING', 'SURVEILEN'] as $jenis) {
+            $p = $this->sampaiSah($jenis);
+            $bersih("/permohonan/{$p->id}");
+        }
+        $this->as('operator@lab.local')->get('/permohonan/baru')->assertOk()->assertSee('Dibayar di belakang, setelah LHP disahkan');
+    }
+
     public function test_surveilen_tetap_dibayar_di_belakang(): void
     {
         $p = $this->sampaiSah('SURVEILEN');

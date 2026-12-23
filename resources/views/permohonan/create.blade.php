@@ -50,7 +50,8 @@
                          @checked(old('jenis_layanan', $petugas ? 'SURVEILEN' : 'MANDIRI') === $jb->value)>
                   <span>
                     <span class="block text-sm font-semibold text-tinta">{{ $jb->label() }}</span>
-                    <span class="mt-0.5 block text-xs text-kabut-600">{{ $jb->penjelasan() }}</span>
+                    {{-- Penjelasan layanan hanya untuk petugas; pengguna jasa cukup melihat namanya (Zoom 16 Des). --}}
+                    @if ($petugas)<span class="mt-0.5 block text-xs text-kabut-600">{{ $jb->penjelasan() }}</span>@endif
                   </span>
                 </label>
               @endforeach

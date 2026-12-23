@@ -26,8 +26,8 @@ final class Panduan
               'Buat akun lalu pilih jenis layanan yang diinginkan',
               [
                 'Isi nama penanggung jawab, nama usaha/instansi, alamat, email, telepon, dan kata sandi. Akun ini menjadi <b>admin perusahaan</b> yang bisa menambah akun operator. Operator dari PT lain? Isi <b>Nama PT operator</b>; PT itu bisa dipilih saat mengajukan.',
-                'Saat mengajukan, pilih tujuan permohonan: <b>Ekspor (Test Result)</b>, <b>Uji Mandiri</b>, <b>Uji Banding</b>, <b>Surveilen</b>, <b>Monitoring</b>, <b>Uji Ulang</b>, atau <b>Pengujian Eksternal</b>. Ekspor dan Uji Mandiri dibayar sebelum pengujian; Surveilen, Uji Ulang, dan Pengujian Eksternal dibayar setelah LHP terbit; Uji Banding dan Monitoring tanpa biaya.',
-                'Uji Profisiensi ditetapkan petugas Balai, tanpa biaya. Petugas dapat menyesuaikan tujuan permohonan saat registrasi.',
+                'Saat mengajukan, pilih tujuan permohonan: <b>Ekspor (Test Result)</b>, <b>Uji Mandiri</b>, <b>Uji Banding</b>, <b>Surveilen</b>, <b>Monitoring</b>, <b>Uji Ulang</b>, atau <b>Pengujian Eksternal</b>.',
+                'Uji Profisiensi ditetapkan petugas Balai. Petugas dapat menyesuaikan tujuan permohonan saat registrasi.',
               ],
               [['info', 'Nama usaha/instansi dicetak sebagai pemohon pada dokumen resmi.']], null],
             ['ajukan', 'Ajukan dan serahkan sampel', 'tambah',

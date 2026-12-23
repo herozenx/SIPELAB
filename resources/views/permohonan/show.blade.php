@@ -383,7 +383,7 @@
         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-laut-50 text-laut-600"><x-ikon n="jam" class="h-5 w-5" /></span>
         <div>
           <h2>{{ $p->status->tahapLhp() ? 'Penyusunan LHP' : 'Sampel sedang diproses/pengujian' }}</h2>
-          <p class="mt-1 text-sm text-kabut-600">{{ $p->status->tahapLhp() ? 'Pengujian selesai. LHP sedang diperiksa dan disahkan oleh pejabat berwenang.' : 'Sampel Anda (kode '.$p->kode_sampel.') sedang diuji di laboratorium Balai.' }} Halaman ini diperbarui otomatis.{{ $mandiri || $gratis ? '' : ' Tagihan diterbitkan setelah LHP disahkan.' }}</p>
+          <p class="mt-1 text-sm text-kabut-600">{{ $p->status->tahapLhp() ? 'Pengujian selesai. LHP sedang diperiksa dan disahkan oleh pejabat berwenang.' : 'Sampel Anda (kode '.$p->kode_sampel.') sedang diuji di laboratorium Balai.' }} Halaman ini diperbarui otomatis.</p>
           @if ($p->target_selesai_at)
             <p class="mt-3 text-sm">Perkiraan selesai: <span class="font-semibold">{{ tanggal($p->target_selesai_at, false) }}</span> <span class="text-kabut-500">({{ $p->tahap->max('norma_hari') }} hari kerja sejak pengujian dimulai)</span></p>
           @endif
@@ -972,7 +972,7 @@
             <div><dt class="text-xs text-kabut-500">Tagihan</dt><dd class="num mt-0.5 font-bold">{{ rupiah(0) }}</dd></div>
           @else
           <div><dt class="text-xs text-kabut-500">{{ $p->kode_billing ? 'Tagihan' : 'Perkiraan tagihan' }}</dt><dd class="num mt-0.5 font-bold">{{ rupiah($p->kode_billing ? $p->tagihan : $perkiraanTagihan) }}</dd></div>
-          <div><dt class="text-xs text-kabut-500">Kode billing SIMPONI</dt><dd class="num mt-0.5 font-semibold">{{ $p->kode_billing ?: ($mandiri ? 'Terbit setelah sampel diregistrasi' : 'Terbit setelah LHP disahkan') }}</dd></div>
+          <div><dt class="text-xs text-kabut-500">Kode billing SIMPONI</dt><dd class="num mt-0.5 font-semibold">{{ $p->kode_billing ?: ($pengguna ? 'Belum terbit' : ($mandiri ? 'Terbit setelah sampel diregistrasi' : 'Terbit setelah LHP disahkan')) }}</dd></div>
           @endif
           @unless ($pengguna)<p class="text-xs text-kabut-500">{{ $p->jenis_bayar->keterangan() }}.</p>@endunless
         </dl>
