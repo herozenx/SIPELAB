@@ -75,7 +75,7 @@
       <td>Petugas Preparasi,</td>
       @foreach ($labDipakai as $lab)<td>Penyelia {{ $lab->nama }},</td>@endforeach
     </tr>
-    <tr><td style="height:16mm"></td><td>{!! \App\Support\GambarTtd::html($ttdPreparasi ?? null, 16) !!}</td>@if ($labDipakai->isNotEmpty())<td colspan="{{ $labDipakai->count() }}"></td>@endif</tr>
+    <tr><td style="height:16mm">{!! \App\Support\GambarTtd::html($ttdMengetahui ?? null, 16) !!}</td><td>{!! \App\Support\GambarTtd::html($ttdPreparasi ?? null, 16) !!}</td>@foreach ($labDipakai as $lab)<td>{!! \App\Support\GambarTtd::html($ttdPenyelia[$penyelia[$lab->id] ?? ''] ?? null, 16) !!}</td>@endforeach</tr>
     <tr>
       <td>( {{ ($mengetahui ?? '') ?: '................................' }} )</td>
       <td>( {{ ($petugasPreparasi ?? '') ?: '................................' }} )</td>

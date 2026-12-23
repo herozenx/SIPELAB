@@ -693,7 +693,9 @@ class PermohonanController extends Controller
             // Petugas yang sama untuk semua sampel hari itu: tanda tangan terakhirnya; lebih dari satu petugas: ditandatangani manual.
             'ttdPreparasi' => $rows->pluck('petugas_preparasi')->filter()->unique()->count() === 1
                 ? TandaTangan::query()->where('jenis', TandaTangan::PREPARASI)->whereIn('permohonan_id', $rows->pluck('id'))->latest('id')->value('gambar') : null,
-            'mengetahui' => $mengetahui, 'penyelia' => $penyelia,
+            'mengetahui' => $mengetahui, 'ttdMengetahui' => TtdPejabat::gambar($mengetahui), 'penyelia' => $penyelia,
+            // Hanya lab yang ada sampelnya hari itu, seperti contoh Balai; lebih dari satu penyelia: ditandatangani manual.
+            'ttdPenyelia' => TtdPejabat::query()->whereIn('nama', $penyelia->filter()->values())->pluck('gambar', 'nama'),
         ], 'Lembar Disposisi '.$tanggal->format('Y-m-d').'.pdf', $request->boolean('unduh'), 'landscape');
     }
 

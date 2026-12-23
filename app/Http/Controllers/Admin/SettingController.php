@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Setting;
 use App\Models\SuratTugas;
 use App\Models\TtdPejabat;
+use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,14 +19,23 @@ class SettingController extends Controller
     {
         return view('admin.settings', [
             's' => collect(Setting::DEFAULTS)->keys()->mapWithKeys(fn ($k) => [$k => Setting::get($k)]),
-            'penandaSurat' => SuratTugas::pilihanPenanda(), 'ttd' => TtdPejabat::query()->pluck('gambar', 'nama'),
+            'penandaSurat' => $this->pemilikTtd(), 'ttd' => TtdPejabat::query()->pluck('gambar', 'nama'),
         ]);
     }
 
-    /** Tanda tangan penanda tangan surat, dicetak otomatis di FPPCU dan Surat Tugas (Zoom 16 Des). */
+    /** Penanda tangan surat dan penyelia aktif: kunci => [nama, ...]. Gambar disimpan menurut nama. */
+    private function pemilikTtd(): array
+    {
+        $penyelia = User::query()->where('role', Role::Penyelia->value)->where('aktif', true)->whereNotNull('nip')->orderBy('nama')->get()
+            ->mapWithKeys(fn ($u) => ['u'.$u->id => ['nama' => $u->nama, 'nip' => (string) $u->nip]])->all();
+
+        return SuratTugas::pilihanPenanda() + $penyelia;
+    }
+
+    /** Tanda tangan penanda tangan surat dan penyelia, dicetak otomatis di FPPCU, Surat Tugas, dan Lembar Disposisi (Zoom 16 Des). */
     public function simpanTtd(Request $request)
     {
-        $pilihan = SuratTugas::pilihanPenanda();
+        $pilihan = $this->pemilikTtd();
         $data = $request->validate([
             'penanda' => ['required', Rule::in(array_keys($pilihan))],
             'gambar' => [Rule::requiredIf(! $request->boolean('hapus')), 'nullable', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:1024'],

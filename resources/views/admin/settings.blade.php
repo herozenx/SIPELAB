@@ -63,7 +63,7 @@
 <section class="panel mt-6 max-w-2xl" id="tanda-tangan">
   <div class="panel-head"><h2>Tanda tangan surat</h2></div>
   <div class="panel-body space-y-5">
-    <p class="text-sm text-kabut-600">Dicetak otomatis di atas nama penanda tangan pada Surat Tugas dan bagian Mengetahui di FPPCU. Pakai gambar PNG berlatar transparan atau putih, dipotong pas di tanda tangannya.</p>
+    <p class="text-sm text-kabut-600">Dicetak otomatis di atas nama penanda tangan pada Surat Tugas serta bagian Mengetahui di FPPCU dan Lembar Disposisi. Tanda tangan penyelia dicetak di Lembar Disposisi. Pakai gambar PNG berlatar transparan atau putih, dipotong pas di tanda tangannya.</p>
     @foreach ($penandaSurat as $kode => $pt)
       <div class="rounded-lg border border-kabut-200 p-4">
         <p class="font-semibold">{{ $pt['nama'] }}</p>

@@ -124,6 +124,23 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->assertStringContainsString($surat[0]->penyelia->nama, $html);
         $this->assertStringNotContainsString('(Penyelia', $html);
 
+        // Lembar Disposisi: tanda tangan Bu Dyah di bagian Mengetahui.
+        $lembar = '';
+        \Illuminate\Support\Facades\View::composer('pdf.disposisi', function ($v) use (&$lembar) {
+            $lembar = $v->getData();
+        });
+        $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
+        $this->assertSame($dyah, $lembar['ttdMengetahui']);
+        $this->assertStringContainsString($dyah, $this->html('pdf.disposisi', $lembar));
+
+        // Penyelia yang menerima surat tugas ikut bertanda tangan.
+        $penyelia = $surat[0]->penyelia;
+        $penyelia->forceFill(['nip' => '19820303 200912 1 001'])->save();
+        $this->as('superadmin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 'u'.$penyelia->id, 'gambar' => $this->png()])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
+        $this->assertTrue($lembar['ttdPenyelia']->has($penyelia->nama));
+        $this->assertSame(2, substr_count($this->html('pdf.disposisi', ['ttdPreparasi' => null] + $lembar), '<img src="data:image/png') - substr_count($this->html('pdf.disposisi', ['ttdPreparasi' => null, 'ttdMengetahui' => null, 'ttdPenyelia' => collect()] + $lembar), '<img src="data:image/png'));
+
         $this->as('superadmin@lab.local')->post('/admin/pengaturan/tanda-tangan', ['penanda' => 's1', 'hapus' => 1])->assertSessionHas('success');
         $this->assertNull(TtdPejabat::gambar('Dyah Setyawati, S.Pi, M.P'));
     }
