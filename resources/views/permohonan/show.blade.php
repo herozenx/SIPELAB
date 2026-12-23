@@ -184,15 +184,16 @@
             @error('jenis_bayar')<p class="error">{{ $message }}</p>@enderror
             <p class="hint">Pilihan pengguna jasa sudah terpilih. Ganti bila tidak sesuai. Kode di bawah tiap pilihan adalah kode sampel yang akan dicatat.</p>
             <div class="grid gap-4 sm:grid-cols-4">
-              <div><label for="bentuk" class="label">Bentuk</label><select id="bentuk" name="bentuk" class="input"><option value="">–</option>@foreach (['Beku', 'Segar', 'Kering', 'Cair', 'Lainnya'] as $o)<option @selected(old('bentuk') === $o)>{{ $o }}</option>@endforeach</select></div>
-              <div><label for="kemasan" class="label">Kemasan</label><select id="kemasan" name="kemasan" class="input"><option value="">–</option>@foreach (['Plastik', 'Karton (MC)', 'Kaleng', 'Botol', 'Lainnya'] as $o)<option @selected(old('kemasan') === $o)>{{ $o }}</option>@endforeach</select></div>
+              <div><label for="bentuk" class="label">Bentuk</label><input id="bentuk" name="bentuk" value="{{ old('bentuk') }}" class="input" maxlength="20" list="pilihan-bentuk" autocomplete="off" placeholder="Pilih atau ketik"><datalist id="pilihan-bentuk">@foreach (['Beku', 'Segar', 'Kering', 'Cair'] as $o)<option value="{{ $o }}"></option>@endforeach</datalist>@error('bentuk')<p class="error">{{ $message }}</p>@enderror</div>
+              <div><label for="kemasan" class="label">Kemasan</label><input id="kemasan" name="kemasan" value="{{ old('kemasan') }}" class="input" maxlength="20" list="pilihan-kemasan" autocomplete="off" placeholder="Pilih atau ketik"><datalist id="pilihan-kemasan">@foreach (['Plastik', 'Karton (MC)', 'Kaleng', 'Botol'] as $o)<option value="{{ $o }}"></option>@endforeach</datalist>@error('kemasan')<p class="error">{{ $message }}</p>@enderror</div>
               <div><label for="suhu" class="label">Suhu (°C)</label><input id="suhu" name="suhu" value="{{ old('suhu') }}" class="input num" maxlength="10" placeholder="-18"></div>
               <div><label for="berat" class="label">Berat/volume</label><input id="berat" name="berat" value="{{ old('berat') }}" class="input num" maxlength="20" placeholder="500 g"></div>
             </div>
             @include('partials.kotak-ttd', ['id' => 'ttd-penerima', 'label' => 'Tanda tangan Petugas Penerima Contoh Uji', 'hint' => 'Dicetak di FPPCU dan Bukti Terima Sampel.'])
             <div class="max-w-md">
               <label for="penerima_nama" class="label">Petugas Penerima Contoh Uji <span class="text-karang-600" aria-hidden="true">*</span></label>
-              <select id="penerima_nama" name="penerima_nama" class="input" required><option value="">– Pilih petugas –</option>@foreach (\App\Models\Permohonan::PETUGAS_PENERIMA as $nm)<option value="{{ $nm }}" @selected(old('penerima_nama') === $nm)>{{ $nm }}</option>@endforeach</select>
+              <input id="penerima_nama" name="penerima_nama" value="{{ old('penerima_nama') }}" class="input" maxlength="150" list="pilihan-penerima" autocomplete="off" required placeholder="Pilih atau ketik nama petugas">
+              <datalist id="pilihan-penerima">@foreach (\App\Models\Permohonan::PETUGAS_PENERIMA as $nm)<option value="{{ $nm }}"></option>@endforeach</datalist>
               <p class="hint">Dicetak di FPPCU dan Bukti Terima Sampel.</p>
               @error('penerima_nama')<p class="error">{{ $message }}</p>@enderror
             </div>

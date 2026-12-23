@@ -188,6 +188,7 @@
     <datalist id="daftar-komoditas">
       <option value="Ikan segar">
       <option value="Ikan beku">
+      <option value="Ikan kering">
       <option value="Krustasea">
       <option value="Moluska">
       <option value="Kekerangan">

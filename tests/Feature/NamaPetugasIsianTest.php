@@ -35,17 +35,27 @@ class NamaPetugasIsianTest extends TestCase
         return view($view, $data)->render();
     }
 
+    public function test_petugas_penerima_bentuk_dan_kemasan_boleh_diketik_di_luar_daftar(): void
+    {
+        $p = $this->ajukan();
+        $this->as('superadmin@lab.local')->post("/permohonan/{$p->id}/verifikasi", ['kesimpulan' => 'dapat', 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1]]);
+        $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", ['jenis_bayar' => 'MANDIRI', 'penerima_nama' => 'Petugas Pengganti, S.Pi', 'bentuk' => 'Bubuk', 'kemasan' => 'Styrofoam'])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+        $p->refresh();
+        $this->assertSame(['Petugas Pengganti, S.Pi', 'Bubuk', 'Styrofoam'], [$p->penerima_nama, $p->bentuk, $p->kemasan]);
+        $this->as('operator@lab.local')->get("/permohonan/{$p->id}/fppcu.pdf")->assertOk();
+    }
+
     public function test_petugas_penerima_diisi_saat_registrasi_dan_dicetak(): void
     {
         $p = $this->ajukan();
         $this->as('superadmin@lab.local')->post("/permohonan/{$p->id}/verifikasi", ['kesimpulan' => 'dapat', 'kaji' => ['personel' => 1, 'bahan' => 1, 'alat' => 1]]);
-        $this->as('operator@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Petugas Penerima Contoh Uji')->assertSee('<select id="penerima_nama"', false)
+        $this->as('operator@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Petugas Penerima Contoh Uji')->assertSee('list="pilihan-penerima"', false)->assertSee('list="pilihan-bentuk"', false)->assertSee('list="pilihan-kemasan"', false)
             ->assertSeeInOrder(['Bimantyo Brojo Negoro, S.Pi', 'Umi Faristin, A.Md.Pi', 'Wildan Herlambang, S.M']);
 
         // Wajib diisi.
         $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", ['jenis_bayar' => 'MANDIRI'])->assertSessionHasErrors('penerima_nama');
-        // Hanya petugas penerima sesuai SK.
-        $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", ['jenis_bayar' => 'MANDIRI', 'penerima_nama' => 'Orang Lain'])->assertSessionHasErrors('penerima_nama');
+
 
         $this->as('operator@lab.local')->post("/permohonan/{$p->id}/registrasi", ['jenis_bayar' => 'MANDIRI', 'penerima_nama' => '  Umi Faristin, A.Md.Pi  '])
             ->assertSessionHasNoErrors()->assertSessionHas('success');

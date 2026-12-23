@@ -451,12 +451,11 @@ class PermohonanController extends Controller
             'kemasan' => ['nullable', 'string', 'max:20'],
             'suhu' => ['nullable', 'string', 'max:10'],
             'berat' => ['nullable', 'string', 'max:20'],
-            'penerima_nama' => ['required', Rule::in(Permohonan::PETUGAS_PENERIMA)],
+            'penerima_nama' => ['required', 'string', 'min:2', 'max:150'],
             'paraf' => $this->aturanParaf('tanda tangan petugas penerima'),
         ], $this->pesanParaf('tanda tangan petugas penerima') + [
             'jenis_bayar.required' => 'Tetapkan tujuan permohonan (jenis layanan).',
-            'penerima_nama.required' => 'Pilih nama Petugas Penerima Contoh Uji.',
-            'penerima_nama.in' => 'Pilih Petugas Penerima Contoh Uji dari daftar.',
+            'penerima_nama.required' => 'Isi nama Petugas Penerima Contoh Uji.',
         ]);
         $jenis = JenisBayar::from($data['jenis_bayar']);
         $kode = $this->wf->registrasi($permohonan, $request->user(), $jenis, collect($data)->only(['bentuk', 'kemasan', 'suhu', 'berat', 'penerima_nama'])->all(), $data['paraf']);

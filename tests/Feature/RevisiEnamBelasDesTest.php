@@ -184,6 +184,8 @@ class RevisiEnamBelasDesTest extends TestCase
         $this->assertSame('Tekstur 7; Daging 8; Rasa 7', $isi('beku', ['tekstur' => '7', 'daging' => '8', 'rasa' => '7']));
         $this->assertSame('Konsistensi 8', $isi('kaleng', ['konsistensi' => '8', 'daging' => '7']));
         $this->assertSame('kaleng', Organoleptik::jenisBawaan('Lainnya', 'Kaleng'));
+        $this->assertSame('kaleng', Organoleptik::jenisBawaan(null, 'kaleng'));
+        $this->assertSame('kering', Organoleptik::jenisBawaan(' kering ', null));
     }
 
     public function test_catatan_validasi_tercetak_di_lhp_dan_ikut_disidik(): void

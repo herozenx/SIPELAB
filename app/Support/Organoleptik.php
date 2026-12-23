@@ -23,6 +23,10 @@ class Organoleptik
     /** Jenis yang terpilih saat lembar masih kosong, dari bentuk dan kemasan yang dicatat waktu registrasi. */
     public static function jenisBawaan(?string $bentuk, ?string $kemasan): string
     {
+        // Bentuk dan kemasan boleh diketik, jadi huruf besar kecil tidak dibedakan.
+        $bentuk = ucfirst(mb_strtolower(trim((string) $bentuk)));
+        $kemasan = ucfirst(mb_strtolower(trim((string) $kemasan)));
+
         return match (true) {
             $kemasan === 'Kaleng' => 'kaleng',
             $bentuk === 'Segar' => 'segar',
