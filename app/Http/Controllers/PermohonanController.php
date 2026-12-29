@@ -623,12 +623,7 @@ class PermohonanController extends Controller
         }
         $data = $request->validate([
             'aksi' => ['required', Rule::in(['simpan', 'selesai'])],
-            'hasil' => ['nullable', 'array'],
-            'hasil.*.hasil' => ['nullable', 'string', 'max:150'],
-            'hasil.*.memenuhi' => ['nullable', Rule::in(['0', '1'])],
-            'hasil.*.keterangan' => ['nullable', 'string', 'max:300'],
-            'lk' => ['nullable', 'array'],
-        ]);
+        ] + $this->aturanHasil());
 
         $selesai = $data['aksi'] === 'selesai';
         // Tanpa lampiran: dihapus karena data rahasia (Zoom 3 Des).
@@ -643,6 +638,33 @@ class PermohonanController extends Controller
         return redirect()->route('dashboard')->with('success', $semua
             ? "Pengujian {$kode} selesai di semua lab. Menunggu paraf penyelia."
             : "Pengujian lab Anda untuk {$kode} selesai. Menunggu lab lain.");
+    }
+
+    public function simpanHasil(Request $request, Permohonan $permohonan)
+    {
+        $this->authorizeOr404('view', $permohonan);
+        Gate::authorize('inputHasil', $permohonan);
+        $data = $request->validate($this->aturanHasil());
+        $this->wf->simpanHasil($permohonan, $request->user(), $data['hasil'] ?? [], [], false, $data['lk'] ?? []);
+        Audit::log('HASIL_SIMPAN', 'permohonan', $permohonan->id);
+
+        return response()->json(['ok' => true, 'v' => $this->sidikVersi($permohonan->fresh())]);
+    }
+
+    private function aturanHasil(): array
+    {
+        return [
+            'hasil' => ['nullable', 'array'],
+            'hasil.*.hasil' => ['nullable', 'string', 'max:150'],
+            'hasil.*.memenuhi' => ['nullable', Rule::in(['0', '1'])],
+            'hasil.*.keterangan' => ['nullable', 'string', 'max:300'],
+            'lk' => ['nullable', 'array'],
+        ];
+    }
+
+    private function sidikVersi(Permohonan $p): string
+    {
+        return hash('xxh128', $p->status->value.'|'.$p->updated_at);
     }
 
     /** Analis menyatakan ikut menangani sampel di lab-nya. */
@@ -999,7 +1021,7 @@ class PermohonanController extends Controller
             if (! $p || Gate::denies('view', $p)) {
                 return response()->json(['message' => 'Tidak ditemukan'], 404);
             }
-            $v = $p->status->value.'|'.$p->updated_at;
+            return response()->json(['v' => $this->sidikVersi($p)])->header('Cache-Control', 'no-store');
         } else {
             $q = Permohonan::query();
             if ($u->role === Role::PenggunaJasa) {

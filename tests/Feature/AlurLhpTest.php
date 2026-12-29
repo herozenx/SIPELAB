@@ -476,6 +476,24 @@ class AlurLhpTest extends TestCase
         $this->as('eksternal@lab.local')->get("/permohonan/{$p->id}/dokumen/{$dok->id}")->assertNotFound();
     }
 
+    public function test_hasil_uji_tersimpan_otomatis_hanya_parameter_yang_diubah(): void
+    {
+        $p = $this->ajukan('eksternal@lab.local', ['E1', 'S']);
+        $this->verifikasi($p, 'EKSTERNAL');
+        $this->suratTugas($p);
+        [$e, $s] = [$p->parameter()->where('kode', 'E1')->value('id'), $p->parameter()->where('kode', 'S')->value('id')];
+        $url = "/permohonan/{$p->id}/hasil/simpan";
+        $this->as('kimia@lab.local')->postJson($url, ['hasil' => [$e => ['hasil' => 'x']]])->assertNotFound();
+        $this->as('mikro@lab.local')->postJson($url, ['hasil' => [$s => ['hasil' => '', 'memenuhi' => '1', 'keterangan' => 'catatan']]])->assertOk();
+        $v = $this->as('mikro@lab.local')->postJson($url, ['hasil' => [$e => ['hasil' => 'Negatif', 'memenuhi' => '1', 'keterangan' => '']], 'lk' => [$e => [1 => []]]])->assertOk()->json('v');
+        $this->assertSame($v, $this->as('mikro@lab.local')->getJson("/api/versi?p={$p->id}")->assertOk()->json('v'));
+        $this->assertSame('catatan', $p->parameter()->whereKey($s)->value('keterangan'));
+        $this->assertStringStartsWith('Negatif', $p->parameter()->whereKey($e)->value('hasil'));
+        $this->assertSame(Status::DiLab, $p->fresh()->status);
+        $this->assertNotNull($p->fresh()->kode_sampel);
+        $this->as('mikro@lab.local')->postJson($url, ['hasil' => [$e => ['hasil' => 'ngawur']]])->assertStatus(409);
+    }
+
     public function test_dashboard_tiap_peran_menampilkan_antreannya(): void
     {
         $p = $this->ajukan();

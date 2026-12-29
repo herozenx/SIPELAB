@@ -1387,6 +1387,9 @@
         const bar = $("[data-refresh-bar]");
         let base = null;
         let timer = null;
+        body.addEventListener("versi-data", (e) => {
+            base = e.detail;
+        });
         const check = async () => {
             if (document.hidden) return;
             try {
@@ -1652,6 +1655,9 @@
     let berjalan = false;
     let ulang = false;
     let dikirim = false;
+    let gagal = false;
+    const diubah = new Set();
+    const idParam = (nama) => /^(?:hasil|lk)\[(\d+)\]/.exec(nama || '')?.[1];
     const simpan = async () => {
       clearTimeout(jeda);
       if (dikirim) return;
@@ -1662,25 +1668,49 @@
       berjalan = true;
       status.textContent = 'Menyimpan...';
       let ok = false;
+      let pesan = '';
+      const kirim = new Set(diubah);
+      diubah.clear();
+      const isi = new FormData(form);
+      // Hanya parameter yang diubah, supaya isian analis lain tidak tertimpa.
+      [...new Set(isi.keys())].forEach((k) => {
+        const id = idParam(k);
+        if (id && !kirim.has(id)) isi.delete(k);
+      });
       try {
-        const res = await fetch(form.dataset.autosimpan, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        const res = await fetch(form.dataset.autosimpan, { method: 'POST', body: isi, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
         ok = res.ok && !res.redirected;
+        const data = await res.json().catch(() => ({}));
+        if (ok && data.v) body.dispatchEvent(new CustomEvent('versi-data', { detail: data.v }));
+        if (!ok && [409, 422].includes(res.status)) pesan = data.message || '';
+        else if (!ok && res.status < 500 && res.status !== 429) pesan = 'Muat ulang halaman ini.';
       } catch (_) {
         ok = false;
       }
       berjalan = false;
+      gagal = !ok;
+      if (gagal) kirim.forEach((id) => diubah.add(id));
       if (ulang) {
         ulang = false;
         simpan();
         return;
       }
-      status.textContent = ok ? 'Tersimpan.' : 'Belum tersimpan. Periksa koneksi, lalu ubah isian lagi.';
+      status.textContent = ok ? 'Tersimpan.' : `Belum tersimpan. ${pesan || 'Periksa koneksi.'}`;
+      if (gagal && !pesan) jeda = setTimeout(simpan, 5000);
     };
-    form.addEventListener('input', () => {
+    const tandai = (e) => {
+      const id = idParam(e.target.name);
+      if (id) diubah.add(id);
+    };
+    form.addEventListener('input', (e) => {
+      tandai(e);
       clearTimeout(jeda);
       jeda = setTimeout(simpan, 700);
     });
-    form.addEventListener('change', simpan);
+    form.addEventListener('change', (e) => {
+      tandai(e);
+      simpan();
+    });
     form.addEventListener('submit', (e) => {
       if (e.defaultPrevented) return;
       dikirim = true;

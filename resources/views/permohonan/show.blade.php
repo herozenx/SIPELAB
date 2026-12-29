@@ -498,7 +498,7 @@
             @endif
           </form>
         @endif
-        <form method="post" action="{{ route('permohonan.hasil', $p) }}" enctype="multipart/form-data" class="panel-body space-y-5" data-guard>
+        <form method="post" action="{{ route('permohonan.hasil', $p) }}" enctype="multipart/form-data" class="panel-body space-y-5" data-guard data-autosimpan="{{ route('permohonan.hasil.simpan', $p) }}">
           @csrf
           @foreach ($parameter as $x)
             @php $bukanTugasSaya = $u->role === $R::PetugasLab && $x->analis_id && $x->analis_id !== $u->id; @endphp
@@ -566,6 +566,7 @@
               @if ($x->diinput_at)<p class="mt-2 text-xs text-kabut-500">Terakhir diisi {{ $x->penginput?->nama }}, {{ tanggal($x->diinput_at) }}</p>@endif
             </fieldset>
           @endforeach
+          <p class="hint" data-autosimpan-status role="status">Isian tersimpan otomatis.</p>
           <div class="flex flex-wrap gap-2">
             <button class="btn-ghost" name="aksi" value="simpan">Simpan sementara</button>
             <button class="btn-primary" name="aksi" value="selesai" data-confirm="Selesaikan pengujian Lab {{ $u->lab->nama }}? Semua parameter harus sudah terisi.">Selesai &amp; kirim ke paraf penyelia</button>
