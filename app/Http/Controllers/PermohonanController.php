@@ -570,6 +570,24 @@ class PermohonanController extends Controller
         return back()->with('success', 'Preparasi selesai. Sampel diteruskan ke penyelia tiap lab.');
     }
 
+    public function simpanPreparasi(Request $request, Permohonan $permohonan)
+    {
+        Gate::authorize('preparasi', $permohonan);
+        $aturanTtd = $this->aturanParaf('tanda tangan petugas preparasi');
+        $aturanTtd[0] = 'nullable';
+        $data = $request->validate([
+            'petugas_preparasi' => ['nullable', 'string', 'max:150'],
+            'paraf' => $aturanTtd,
+            'organ' => ['nullable', 'array'],
+            'organ.*.otot' => ['nullable', 'boolean'],
+            'organ.*.utuh' => ['nullable', 'boolean'],
+            'organ.*.lain' => ['nullable', 'string', 'max:60'],
+        ]);
+        $this->wf->simpanPreparasi($permohonan, $data['petugas_preparasi'] ?? null, $data['organ'] ?? [], $data['paraf'] ?? null);
+
+        return response()->json(['ok' => true]);
+    }
+
     /** Surat tugas pengujian (PDF, template FL/OK/SUB II/8.5.3.d), dibuat otomatis dari parameter yang diminta. */
     public function cetakSuratTugas(Request $request, Permohonan $permohonan)
     {

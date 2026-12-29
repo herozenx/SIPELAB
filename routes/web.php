@@ -64,6 +64,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/konfirmasi-bayar', [PermohonanController::class, 'konfirmasiBayar'])->name('konfirmasi');
         Route::post('/surat-tugas', [PermohonanController::class, 'suratTugas'])->name('surat');
         Route::post('/preparasi', [PermohonanController::class, 'preparasi'])->name('preparasi');
+        Route::post('/preparasi/simpan', [PermohonanController::class, 'simpanPreparasi'])->withoutMiddleware('throttle:aksi')->middleware('throttle:120,1')->name('preparasi.simpan');
         Route::post('/hasil', [PermohonanController::class, 'inputHasil'])->name('hasil');
         Route::post('/tangani', [PermohonanController::class, 'tangani'])->name('tangani');
         Route::post('/disposisi', [PermohonanController::class, 'disposisi'])->name('disposisi');

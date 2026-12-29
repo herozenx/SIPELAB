@@ -568,20 +568,40 @@ class Workflow
         $this->tx(function () use ($p, $petugas, $namaPetugas, $targetOrgan, $ttd) {
             $this->kunci($p);
             $this->pastikanStatus($p, Status::Preparasi);
-            foreach ($p->produk()->get() as $pr) {
-                $o = $targetOrgan[$pr->id] ?? [];
-                $pr->update([
-                    'organ_otot' => (bool) ($o['otot'] ?? false),
-                    'organ_utuh' => (bool) ($o['utuh'] ?? false),
-                    'organ_lain' => mb_substr(trim((string) ($o['lain'] ?? '')), 0, 60) ?: null,
-                ]);
-            }
+            $this->isiTargetOrgan($p, $targetOrgan);
             $this->setujui($p, Persetujuan::PREPARASI, null, $petugas);
             TandaTangan::simpan($p, TandaTangan::PREPARASI, $ttd);
             $labs = Lab::query()->whereIn('id', $p->suratTugas()->pluck('lab_id'))->orderBy('urutan')->pluck('nama');
             $this->transisi($p, Status::Preparasi, ['status' => Status::DiLab->value, 'petugas_preparasi' => mb_substr($namaPetugas, 0, 150)],
                 "Preparasi selesai oleh {$namaPetugas}. Sampel diteruskan ke penyelia bidang ".$labs->join(', ', ' dan '), $petugas);
         });
+    }
+
+    public function simpanPreparasi(Permohonan $p, ?string $namaPetugas, array $targetOrgan, ?string $ttd): void
+    {
+        $this->tx(function () use ($p, $namaPetugas, $targetOrgan, $ttd) {
+            $this->kunci($p);
+            $this->pastikanStatus($p, Status::Preparasi);
+            $this->isiTargetOrgan($p, $targetOrgan);
+            Permohonan::query()->whereKey($p->id)->toBase()->update(['petugas_preparasi' => mb_substr(trim((string) $namaPetugas), 0, 150) ?: null]);
+            if ($ttd) {
+                TandaTangan::simpan($p, TandaTangan::PREPARASI, $ttd);
+            } else {
+                TandaTangan::query()->where('permohonan_id', $p->id)->where('jenis', TandaTangan::PREPARASI)->delete();
+            }
+        });
+    }
+
+    private function isiTargetOrgan(Permohonan $p, array $targetOrgan): void
+    {
+        foreach ($p->produk()->get() as $pr) {
+            $o = $targetOrgan[$pr->id] ?? [];
+            $pr->update([
+                'organ_otot' => (bool) ($o['otot'] ?? false),
+                'organ_utuh' => (bool) ($o['utuh'] ?? false),
+                'organ_lain' => mb_substr(trim((string) ($o['lain'] ?? '')), 0, 60) ?: null,
+            ]);
+        }
     }
 
     /** No. FPPC surat tugas, mis. SP.S/050126.02/FPPCU/SUB II/I/2026 (format di Pengaturan). */

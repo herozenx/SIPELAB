@@ -390,7 +390,7 @@
           @can('preparasi', $p)
             <div class="flex flex-wrap gap-2">
               <a href="{{ route('agenda-preparasi.pdf', ['bulan' => ($p->diterima_at ?? now())->format('Y-m')]) }}" target="_blank" rel="noopener" class="btn-ghost"><x-ikon n="berkas" class="h-4 w-4" />Agenda preparasi</a>
-              <form method="post" action="{{ route('permohonan.preparasi', $p) }}" class="flex w-full flex-wrap items-end gap-2">
+              <form method="post" action="{{ route('permohonan.preparasi', $p) }}" class="flex w-full flex-wrap items-end gap-2" data-guard data-autosimpan="{{ route('permohonan.preparasi.simpan', $p) }}">
                 @csrf
                 {{-- Zoom 10 Des: Target Organ dicentang Penyelia Preparasi; kotak ketiga kosong untuk diisi sendiri. --}}
                 <div class="w-full space-y-3">
@@ -414,11 +414,12 @@
                 </div>
                 <div class="min-w-[16rem] flex-1 sm:max-w-sm">
                   <label for="petugas_preparasi" class="label">Petugas Preparasi <span class="text-karang-600" aria-hidden="true">*</span></label>
-                  <input id="petugas_preparasi" name="petugas_preparasi" value="{{ old('petugas_preparasi') }}" class="input" maxlength="150" list="pilihan-personel-prep" autocomplete="off" required placeholder="Pilih atau ketik nama petugas">
+                  <input id="petugas_preparasi" name="petugas_preparasi" value="{{ old('petugas_preparasi', $p->petugas_preparasi) }}" class="input" maxlength="150" list="pilihan-personel-prep" autocomplete="off" required placeholder="Pilih atau ketik nama petugas">
                   <datalist id="pilihan-personel-prep">@foreach (\App\Models\Permohonan::pilihanPersonel() as $nm)<option value="{{ $nm }}"></option>@endforeach</datalist>
                   @error('petugas_preparasi')<p class="error">{{ $message }}</p>@enderror
                 </div>
-                <div class="w-full">@include('partials.kotak-ttd', ['id' => 'ttd-preparasi', 'label' => 'Tanda tangan Petugas Preparasi', 'hint' => 'Dicetak di Lembar Disposisi.'])</div>
+                <div class="w-full">@include('partials.kotak-ttd', ['id' => 'ttd-preparasi', 'label' => 'Tanda tangan Petugas Preparasi', 'hint' => 'Dicetak di Lembar Disposisi.', 'awal' => $p->ttd(\App\Models\TandaTangan::PREPARASI)])</div>
+                <p class="hint w-full" data-autosimpan-status role="status">Isian tersimpan otomatis.</p>
                 <button class="btn-primary" data-confirm="Preparasi {{ $p->kodeTampil() }} selesai? Sampel diteruskan ke penyelia tiap lab."><x-ikon n="cek" class="h-4 w-4" />Selesai preparasi, teruskan ke penyelia</button>
               </form>
             </div>

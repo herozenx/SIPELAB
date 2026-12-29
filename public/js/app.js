@@ -1592,6 +1592,7 @@
     kanvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       kanvas.setPointerCapture(e.pointerId);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
       gambar = true;
       const [x, y] = titik(e);
       ctx.beginPath();
@@ -1610,6 +1611,7 @@
       if (!gambar) return;
       gambar = false;
       if (ada) input.value = potong();
+      input.dispatchEvent(new Event('change', { bubbles: true }));
     };
     // Simpan hanya area coretan supaya tanda tangan/paraf pas di tengah saat dicetak, tanpa ruang kosong kanvas.
     const potong = () => {
@@ -1638,7 +1640,52 @@
     };
     kanvas.addEventListener('pointerup', selesai);
     kanvas.addEventListener('pointercancel', selesai);
-    $('[data-paraf-hapus]', box)?.addEventListener('click', kosongkan);
+    $('[data-paraf-hapus]', box)?.addEventListener('click', () => {
+      kosongkan();
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+
+  $$('form[data-autosimpan]').forEach((form) => {
+    const status = $('[data-autosimpan-status]', form);
+    let jeda = null;
+    let berjalan = false;
+    let ulang = false;
+    let dikirim = false;
+    const simpan = async () => {
+      clearTimeout(jeda);
+      if (dikirim) return;
+      if (berjalan) {
+        ulang = true;
+        return;
+      }
+      berjalan = true;
+      status.textContent = 'Menyimpan...';
+      let ok = false;
+      try {
+        const res = await fetch(form.dataset.autosimpan, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        ok = res.ok && !res.redirected;
+      } catch (_) {
+        ok = false;
+      }
+      berjalan = false;
+      if (ulang) {
+        ulang = false;
+        simpan();
+        return;
+      }
+      status.textContent = ok ? 'Tersimpan.' : 'Belum tersimpan. Periksa koneksi, lalu ubah isian lagi.';
+    };
+    form.addEventListener('input', () => {
+      clearTimeout(jeda);
+      jeda = setTimeout(simpan, 700);
+    });
+    form.addEventListener('change', simpan);
+    form.addEventListener('submit', (e) => {
+      if (e.defaultPrevented) return;
+      dikirim = true;
+      clearTimeout(jeda);
+    });
   });
 
   // Pilih panelis: tampilkan jumlah terpilih, dan kunci sisanya bila sudah cukup.

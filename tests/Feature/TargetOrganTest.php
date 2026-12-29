@@ -96,4 +96,32 @@ class TargetOrganTest extends TestCase
         // Paraf Admin dan tanda tangan unggahan memakai gambar uji yang sama: hanya boleh tercetak sekali.
         $this->assertSame(1, substr_count($html, $this->paraf()));
     }
+
+    public function test_isian_preparasi_tersimpan_tanpa_menekan_selesai(): void
+    {
+        $p = $this->ajukan('eksternal@lab.local', ['H']);
+        $this->verifikasi($p, 'EKSTERNAL');
+        $this->as('admin@lab.local')->post("/permohonan/{$p->id}/surat-tugas", ['penanda' => 's1'])->assertSessionHas('success');
+        $pr = $p->produk()->value('id');
+        $diubah = $p->fresh()->updated_at;
+        $this->travel(5)->minutes();
+        $isi = ['petugas_preparasi' => 'Mokmin', 'organ' => [$pr => ['otot' => '1', 'lain' => 'Hati']], 'paraf' => $this->paraf()];
+
+        $this->as('admin@lab.local')->postJson("/permohonan/{$p->id}/preparasi/simpan", $isi)->assertForbidden();
+        $this->as('preparasi@lab.local')->postJson("/permohonan/{$p->id}/preparasi/simpan", $isi)->assertOk();
+        $p->refresh();
+        $this->assertSame(\App\Enums\Status::Preparasi, $p->status);
+        $this->assertSame('Mokmin', $p->petugas_preparasi);
+        $this->assertEquals($diubah, $p->updated_at);
+        $baris = \App\Support\AgendaPreparasi::baris(\App\Models\Permohonan::query()->with(['produk', 'parameter'])->get());
+        $this->assertSame([['Jar. Otot', true], ['Utuh', false], ['Hati', true]], $baris[0]['organ']);
+        $this->as('preparasi@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('value="Mokmin"', false)->assertSee('value="Hati"', false)->assertSee($this->paraf(), false);
+
+        $this->as('preparasi@lab.local')->postJson("/permohonan/{$p->id}/preparasi/simpan", ['petugas_preparasi' => '', 'paraf' => ''])->assertOk();
+        $this->assertNull($p->fresh()->petugas_preparasi);
+        $this->assertSame(0, \App\Models\TandaTangan::query()->where('permohonan_id', $p->id)->where('jenis', 'PREPARASI')->count());
+
+        $this->preparasi($p);
+        $this->as('preparasi@lab.local')->postJson("/permohonan/{$p->id}/preparasi/simpan", $isi)->assertForbidden();
+    }
 }
