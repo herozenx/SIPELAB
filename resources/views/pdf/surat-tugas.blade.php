@@ -63,7 +63,7 @@
       </td>
     </tr>
     <tr><td colspan="3" style="height:8px"></td></tr>
-    <tr><td class="label">Catatan</td><td class="titik">:</td><td>{{ $surat->first()->catatan }}</td></tr>
+    <tr><td class="label">Catatan</td><td class="titik">:</td><td>{{ ilmiah($surat->first()->catatan) }}</td></tr>
   </table>
 
   <table style="width:100%;margin-top:36px">

@@ -4,7 +4,7 @@
     <div class="alert-{{ $jenis }} mb-5 flex items-start justify-between gap-3" role="{{ $jenis === 'error' ? 'alert' : 'status' }}" data-dismissible-alert>
       <div class="flex min-w-0 items-start gap-2.5">
         <x-ikon :n="$ikon" class="mt-0.5 h-4 w-4 shrink-0" />
-        <div class="min-w-0 [overflow-wrap:anywhere]">{{ session($jenis) }}</div>
+        <div class="min-w-0 [overflow-wrap:anywhere]">{{ ilmiah(session($jenis)) }}</div>
       </div>
       <button type="button"
               data-alert-close
@@ -22,7 +22,7 @@
       <x-ikon n="silang" class="mt-0.5 h-4 w-4 shrink-0" />
       <div>
         @if ($errors->count() === 1)
-          {{ $errors->first() }}
+          {{ ilmiah($errors->first()) }}
         @else
           Terdapat <span class="num font-bold">{{ $errors->count() }}</span> isian yang perlu diperbaiki. Periksa kolom bertanda merah di bawah.
         @endif

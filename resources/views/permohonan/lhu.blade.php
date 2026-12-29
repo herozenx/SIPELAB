@@ -96,7 +96,7 @@
                 <td class="{{ $x->memenuhi === false ? 'font-bold' : '' }}">{!! \App\Support\Pangkat::html($x->hasil) !!}{{ $x->satuan && $x->hasil && ! str_contains($x->hasil, $x->satuan) ? ' '.$x->satuan : '' }}</td>
                 <td>{!! $x->persyaratan ? \App\Support\Pangkat::html($x->persyaratan) : '-' !!}</td>
                 <td>{{ $x->metode }}</td>
-                <td>{{ $x->keterangan }}</td>
+                <td>{{ ilmiah($x->keterangan) }}</td>
               </tr>
             @endforeach
           @endforeach
@@ -122,7 +122,7 @@
             <li>{!! $catatanSatu[0] !!}<br><i>{!! $catatanSatu[1] !!}</i></li>
             <li>Laporan hasil uji ini terdiri dari 1 (satu) lembar asli (Stempel Asli).<br><i>This report of test consists of 1 (one) page original (Original Sign).</i></li>
             <li>Laporan hasil uji ini tidak boleh digandakan, kecuali secara lengkap dan seijin tertulis Kepala Balai PPMHKP Surabaya II (Stempel Copy).<br><i>This report of test shall not be reproduced (copied) except for the completed one and with the written permission of the Head of the Technical Implementation Unit (Copy Sign).</i></li>
-            @if ($catatanValidasi = $lhu->catatanValidasi())<li>{{ $catatanValidasi }}</li>@endif
+            @if ($catatanValidasi = $lhu->catatanValidasi())<li>{{ ilmiah($catatanValidasi) }}</li>@endif
           </ol>
         </td></tr>
       </tbody>

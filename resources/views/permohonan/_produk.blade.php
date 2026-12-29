@@ -126,7 +126,7 @@
                     </label>
                     <div class="flex w-full items-center justify-between gap-3 pl-7 sm:w-auto sm:justify-end sm:pl-0">
                       <span class="num text-xs font-semibold text-kabut-600">{{ $x->tarif ? rupiah($x->tarif).'/uji' : 'Tarif menyusul' }}</span>
-                      <label class="sr-only" for="{{ $id }}-uji-{{ $x->id }}">Jumlah pengujian {{ $x->nama }}</label>
+                      <label class="sr-only" for="{{ $id }}-uji-{{ $x->id }}">Jumlah pengujian {{ ilmiah($x->nama) }}</label>
                       <input id="{{ $id }}-uji-{{ $x->id }}"
                              name="produk[{{ $i }}][jumlah_uji][{{ $x->id }}]"
                              type="number"

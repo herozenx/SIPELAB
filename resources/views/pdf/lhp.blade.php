@@ -75,7 +75,7 @@
               <td @if($x->memenuhi === false) class="tebal" @endif>{!! \App\Support\Pangkat::html($x->hasil) !!}</td>
               <td>{!! $x->persyaratan ? \App\Support\Pangkat::html($x->persyaratan) : '-' !!}</td>
               <td>{{ $x->metode }}</td>
-              <td>{{ $x->keterangan }}</td>
+              <td>{{ ilmiah($x->keterangan) }}</td>
             </tr>
           @endforeach
         @endforeach
@@ -97,7 +97,7 @@
         2. Laporan hasil uji ini terdiri dari 1 (satu) lembar asli (Stempel Asli)/ <i>This report of test consists of 1 (one) page original (Original Sign).</i><br>
         3. Laporan hasil uji ini tidak boleh digandakan, kecuali secara lengkap dan seijin tertulis Kepala Balai PPMHKP Surabaya II (Stempel Copy)/
         <i>This report of test shall not be reproduced (copied) except for the completed one and with the written permission of the Head of the Technical Implementation Unit (Copy Sign).</i>
-        @if ($catatanValidasi = $lhu->catatanValidasi())<br>4. {{ $catatanValidasi }}@endif
+        @if ($catatanValidasi = $lhu->catatanValidasi())<br>4. {{ ilmiah($catatanValidasi) }}@endif
       </td>
     </tr>
   </table>

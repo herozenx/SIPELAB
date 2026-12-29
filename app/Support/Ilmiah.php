@@ -17,7 +17,7 @@ class Ilmiah
         $genus = implode('|', self::GENUS);
         $epitet = implode('|', self::EPITET);
 
-        return '/\b(?:(?:'.$genus.')(?:\s+(?:'.$epitet.'))?|[A-Z]\.\s?(?:'.$epitet.'))\b/u';
+        return '/\b(?:(?:'.$genus.')(?:\s+(?:'.$epitet.'))?|[A-Z]\.\s?(?:'.$epitet.'))\b/iu';
     }
 
     /**

@@ -169,7 +169,7 @@
                       {{ $k->lab ? 'Lab '.$k->lab->nama : 'Ke validasi hasil' }} &middot; oleh {{ $k->pengirim->nama }}, {{ $k->created_at->locale('id')->diffForHumans() }}
                     </span>
                   </div>
-                  <p class="mt-1.5 text-sm text-kabut-600">{{ $k->catatan }}</p>
+                  <p class="mt-1.5 text-sm text-kabut-600">{{ ilmiah($k->catatan) }}</p>
                 </a>
               </li>
             @endforeach

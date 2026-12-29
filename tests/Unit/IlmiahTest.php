@@ -24,6 +24,8 @@ class IlmiahTest extends TestCase
             'Total Coliform' => 'Total Coliform',
             'Enterococci' => 'Enterococci',
             'Histamin' => 'Histamin',
+            'SALMONELLA SPP.' => '<i>SALMONELLA</i> SPP.',
+            'E.COLI dan e. coli' => '<i>E.COLI</i> dan <i>e. coli</i>',
             'Ir. Budi' => 'Ir. Budi',
             'Vibrio <script>' => '<i>Vibrio</i> &lt;script&gt;',
         ];
@@ -37,6 +39,8 @@ class IlmiahTest extends TestCase
         $xml = (new \ReflectionMethod(Xlsx::class, 'teks'))->invoke(null, 'Staphylococcus aureus 2,5 x 10³', false);
         $this->assertStringContainsString('<i/><sz val="11"/><rFont val="Calibri"/><family val="2"/></rPr><t xml:space="preserve">Staphylococcus aureus</t>', $xml);
         $this->assertStringContainsString('<vertAlign val="superscript"/>', $xml);
+        $kepala = (new \ReflectionMethod(Xlsx::class, 'teks'))->invoke(null, 'E. coli', true);
+        $this->assertStringContainsString('<b/><i/><sz val="12"/>', $kepala);
         $this->assertSame('<t xml:space="preserve">Histamin</t>', (new \ReflectionMethod(Xlsx::class, 'teks'))->invoke(null, 'Histamin', false));
     }
 }

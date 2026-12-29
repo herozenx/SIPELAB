@@ -106,7 +106,7 @@ final class Xlsx
                 } elseif (is_int($v) || is_float($v)) {
                     $x .= '<c r="'.$ref.'" s="'.$gaya.'"><v>'.$v.'</v></c>';
                 } else {
-                    $x .= '<c r="'.$ref.'" s="'.$gaya.'" t="inlineStr"><is>'.self::teks((string) $v, false).'</is></c>';
+                    $x .= '<c r="'.$ref.'" s="'.$gaya.'" t="inlineStr"><is>'.self::teks((string) $v, in_array($gaya, [self::KEPALA, self::JUDUL_TENGAH], true)).'</is></c>';
                 }
             }
             $x .= '</row>';
@@ -138,7 +138,7 @@ final class Xlsx
         }
         $x = '';
         foreach ($potong as [$t, $miring, $pangkat]) {
-            $x .= '<r><rPr>'.($tebal ? '<b/>' : '').($miring ? '<i/>' : '').($pangkat ? '<vertAlign val="superscript"/>' : '').'<sz val="11"/><rFont val="Calibri"/><family val="2"/></rPr>'
+            $x .= '<r><rPr>'.($tebal ? '<b/>' : '').($miring ? '<i/>' : '').($pangkat ? '<vertAlign val="superscript"/>' : '').'<sz val="'.($tebal ? 12 : 11).'"/><rFont val="Calibri"/><family val="2"/></rPr>'
                 .'<t xml:space="preserve">'.self::esc($t).'</t></r>';
         }
 

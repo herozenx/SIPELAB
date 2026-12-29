@@ -445,7 +445,7 @@
       <section class="panel ring-2 ring-laut-500">
         <div class="panel-head"><h2>Input hasil Lab {{ $u->lab->nama }}</h2><span class="flex items-center gap-3"><span class="text-xs text-kabut-500">Batas {{ tanggal($tahapSaya->batas_at, false) }}</span>@if($p->suratTugas->isNotEmpty())<a href="{{ route('permohonan.surat-tugas', $p) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm"><x-ikon n="berkas" class="h-4 w-4" />Surat tugas</a>@endif</span></div>
         @if ($balik)
-          <div class="alert-warning m-5 mb-0"><x-ikon n="putar" class="mt-0.5 h-4 w-4 shrink-0" /><div><span class="font-semibold">{{ $balik->label() }}</span>@if($balik->jenis === \App\Models\Pengembalian::UJI_ULANG) (kode lab <span class="num font-semibold">{{ \App\Models\Pengembalian::kodeUjiUlang($p->kodeTampil(), $p->pengembalian, $balik->lab_id, $balik) }}</span>)@endif diminta {{ $balik->pengirim->nama }}: {{ $balik->catatan }}</div></div>
+          <div class="alert-warning m-5 mb-0"><x-ikon n="putar" class="mt-0.5 h-4 w-4 shrink-0" /><div><span class="font-semibold">{{ $balik->label() }}</span>@if($balik->jenis === \App\Models\Pengembalian::UJI_ULANG) (kode lab <span class="num font-semibold">{{ \App\Models\Pengembalian::kodeUjiUlang($p->kodeTampil(), $p->pengembalian, $balik->lab_id, $balik) }}</span>)@endif diminta {{ $balik->pengirim->nama }}: {{ ilmiah($balik->catatan) }}</div></div>
         @endif
         {{-- Penyelia tidak perlu "Tangani sampel"; langsung disposisi analis. --}}
         @if ($u->role !== $R::Penyelia)
@@ -592,7 +592,7 @@
         <section class="panel ring-2 ring-laut-500">
           <div class="panel-head"><h2>Validasi hasil pengujian</h2></div>
           @if ($perbaikan)
-            <div class="alert-warning m-5 mb-0"><x-ikon n="putar" class="mt-0.5 h-4 w-4 shrink-0" /><div><span class="font-semibold">Perlu perbaikan data</span> (dari {{ $perbaikan->pengirim->nama }}): {{ $perbaikan->catatan }}</div></div>
+            <div class="alert-warning m-5 mb-0"><x-ikon n="putar" class="mt-0.5 h-4 w-4 shrink-0" /><div><span class="font-semibold">Perlu perbaikan data</span> (dari {{ $perbaikan->pengirim->nama }}): {{ ilmiah($perbaikan->catatan) }}</div></div>
           @endif
           <form method="post" action="{{ route('permohonan.periksa', $p) }}" class="panel-body space-y-4" data-guard>
             @csrf
@@ -656,7 +656,7 @@
               @csrf
               <p class="mb-3 text-sm text-kabut-600">Hasil sudah diparaf penyelia dan divalidasi Administrator. Dengan memaraf, Anda menyatakan LHP siap disahkan Penanggung Jawab. Bila hasil berubah setelahnya, paraf gugur.</p>
               <div class="mb-4" data-paraf>
-                @if ($catatanLhp)<p class="mb-3 text-sm">Catatan yang dicetak di LHP: <span class="font-semibold">{{ $catatanLhp }}</span></p>@endif
+                @if ($catatanLhp)<p class="mb-3 text-sm">Catatan yang dicetak di LHP: <span class="font-semibold">{{ ilmiah($catatanLhp) }}</span></p>@endif
                 <label class="label" for="paraf-kanvas">Gambar paraf Anda</label>
                 <canvas id="paraf-kanvas" width="480" height="160" class="block w-full max-w-sm touch-none rounded-lg border-2 border-dashed border-kabut-300 bg-white" aria-label="Kotak paraf: gambar paraf dengan mouse atau jari"></canvas>
                 <input type="hidden" name="paraf" value="">
@@ -683,7 +683,7 @@
             @if ($parameter->contains(fn ($x) => $x->memenuhi === false))
               <div class="alert-warning"><x-ikon n="info" class="mt-0.5 h-4 w-4 shrink-0" />Ada parameter yang <span class="font-semibold">tidak memenuhi</span> persyaratan mutu.</div>
             @endif
-            @if ($catatanLhp)<p class="text-sm">Catatan yang dicetak di LHP: <span class="font-semibold">{{ $catatanLhp }}</span></p>@endif
+            @if ($catatanLhp)<p class="text-sm">Catatan yang dicetak di LHP: <span class="font-semibold">{{ ilmiah($catatanLhp) }}</span></p>@endif
             <fieldset class="grid gap-2 sm:grid-cols-2">
               <legend class="label">Ditandatangani sebagai</legend>
               @foreach (\App\Models\Lhu::JABATAN as $kode => [$id, $en])
@@ -803,7 +803,7 @@
                 <td data-label="Hasil"><span>{!! $x->hasil !== null ? \App\Support\Pangkat::html($x->hasil) : '–' !!}@if($x->memenuhi !== null)<span class="mt-1 block w-fit {{ $x->memenuhi ? 'badge-ok' : 'badge-bad' }}">{{ $x->memenuhi ? 'Memenuhi' : 'Tidak memenuhi' }}</span>@endif</span></td>
                 <td class="text-sm text-kabut-600" data-label="Persyaratan">{!! $x->persyaratan ? \App\Support\Pangkat::html($x->persyaratan) : '–' !!}</td>
                 <td class="text-sm text-kabut-600" data-label="Metode">{{ $x->metode }}</td>
-                <td class="max-w-[200px] text-sm text-kabut-600" data-label="Keterangan">{{ $x->keterangan ?: '–' }}</td>
+                <td class="max-w-[200px] text-sm text-kabut-600" data-label="Keterangan">{{ ilmiah($x->keterangan ?: '–') }}</td>
                 @unless($pengguna)<td class="whitespace-nowrap text-xs text-kabut-500" data-label="Diinput">{{ $x->penginput?->nama ?? '–' }}@if($x->diinput_at)<span class="block">{{ tanggal($x->diinput_at) }}</span>@endif</td>@endunless
               </tr>
             @endforeach
@@ -849,7 +849,7 @@
               <li><span class="font-semibold">{{ $s->penyelia?->nama ?? 'Penyelia '.$s->lab->nama }}</span> <span class="text-kabut-500">· Penyelia {{ $s->lab->nama }}</span></li>
             @endforeach
           </ul>
-          @if ($st->first()->catatan)<p class="mt-2 text-kabut-600">Catatan: {{ $st->first()->catatan }}</p>@endif
+          @if ($st->first()->catatan)<p class="mt-2 text-kabut-600">Catatan: {{ ilmiah($st->first()->catatan) }}</p>@endif
         </div>
       </section>
     @endif
@@ -861,8 +861,8 @@
           @foreach ($pengembalian->reverse() as $k)
             <li class="px-5 py-3 text-sm">
               <span class="flex flex-wrap items-center gap-2"><span class="{{ $k->selesai_at ? 'badge-ok' : 'badge-wait' }}">{{ $k->label() }}{{ $k->selesai_at ? ', selesai' : '' }}</span>@if($k->jenis === \App\Models\Pengembalian::UJI_ULANG)<span class="num text-xs font-semibold">{{ \App\Models\Pengembalian::kodeUjiUlang($p->kodeTampil(), $p->pengembalian, $k->lab_id, $k) }}</span>@endif<span class="font-semibold">{{ $k->lab ? 'Lab '.$k->lab->nama : 'Validasi hasil (Administrator)' }}</span><span class="text-xs text-kabut-500">oleh {{ $k->pengirim->nama }}, {{ tanggal($k->created_at) }}</span></span>
-              <p class="mt-1 text-kabut-600">{{ $k->catatan }}</p>
-              @if ($k->data_lama)<p class="mt-1 text-xs text-kabut-500">Hasil sebelum uji ulang: {{ collect($k->data_lama)->map(fn ($d) => $d['nama'].' = '.($d['hasil'] ?? '–'))->join('; ') }}</p>@endif
+              <p class="mt-1 text-kabut-600">{{ ilmiah($k->catatan) }}</p>
+              @if ($k->data_lama)<p class="mt-1 text-xs text-kabut-500">Hasil sebelum uji ulang: {!! collect($k->data_lama)->map(fn ($d) => ilmiah($d['nama']).' = '.e($d['hasil'] ?? '–'))->join('; ') !!}</p>@endif
             </li>
           @endforeach
         </ul>
@@ -935,10 +935,10 @@
           <div><dt class="text-xs text-kabut-500">Tujuan permohonan</dt><dd class="mt-0.5 font-semibold">{{ $p->jenis_bayar->label() }}@unless ($pengguna)<span class="block text-xs font-normal text-kabut-500">{{ $p->jenis_bayar->keterangan() }}</span>@endunless</dd></div>
           @if ($p->pemohon_setuju_at)<div><dt class="text-xs text-kabut-500">Pemohon menyetujui</dt><dd class="mt-0.5">Metode, biaya, dan waktu pengujian</dd></div>@endif
           @if ($p->kaji_ulang && ($p->kaji_ulang['kesimpulan'] ?? null) !== 'tidak')
-            <div><dt class="text-xs text-kabut-500">Kaji ulang permintaan</dt><dd class="mt-0.5">{{ \App\Services\Workflow::KESIMPULAN[$p->kaji_ulang['kesimpulan']] ?? '–' }}@if(! empty($p->kaji_ulang['catatan']))<span class="block text-xs text-kabut-500">{{ $p->kaji_ulang['catatan'] }}</span>@endif</dd></div>
+            <div><dt class="text-xs text-kabut-500">Kaji ulang permintaan</dt><dd class="mt-0.5">{{ \App\Services\Workflow::KESIMPULAN[$p->kaji_ulang['kesimpulan']] ?? '–' }}@if(! empty($p->kaji_ulang['catatan']))<span class="block text-xs text-kabut-500">{{ ilmiah($p->kaji_ulang['catatan']) }}</span>@endif</dd></div>
           @endif
         @endunless
-        @if ($p->keterangan)<div><dt class="text-xs text-kabut-500">Keterangan</dt><dd class="mt-0.5 whitespace-pre-line">{{ $p->keterangan }}</dd></div>@endif
+        @if ($p->keterangan)<div><dt class="text-xs text-kabut-500">Keterangan</dt><dd class="mt-0.5 whitespace-pre-line">{{ ilmiah($p->keterangan) }}</dd></div>@endif
         <div><dt class="text-xs text-kabut-500">Diajukan</dt><dd class="mt-0.5">{{ tanggal($p->created_at) }}</dd></div>
         @if ($p->diterima_at)<div><dt class="text-xs text-kabut-500">Sampel diterima</dt><dd class="mt-0.5">{{ tanggal($p->diterima_at) }}@if(! $pengguna && $p->namaPenerima() !== '') oleh {{ $p->namaPenerima() }}@endif</dd></div>@endif
       </dl>
@@ -986,7 +986,7 @@
         <div class="panel-head"><h2>Pemeriksaan &amp; paraf</h2></div>
         <ul class="panel-body space-y-3 text-sm">
           @foreach ($p->persetujuan as $ps)
-            <li class="flex items-start gap-2"><x-ikon n="cek" class="mt-0.5 h-4 w-4 shrink-0 text-lamun-600" /><span><span class="font-semibold">{{ $ps->label() }}{{ $ps->lab ? ' (Lab '.$ps->lab->nama.')' : '' }}</span><span class="block text-xs text-kabut-500">{{ $ps->user->nama }}, {{ tanggal($ps->created_at) }}</span>@if($ps->catatan)<span class="block text-xs text-kabut-600">{{ isset(\App\Models\Lhu::CORET[$ps->catatan]) ? 'Dicoret di catatan nomor 1: '.\App\Models\Lhu::CORET[$ps->catatan][0] : $ps->catatan }}</span>@endif</span></li>
+            <li class="flex items-start gap-2"><x-ikon n="cek" class="mt-0.5 h-4 w-4 shrink-0 text-lamun-600" /><span><span class="font-semibold">{{ $ps->label() }}{{ $ps->lab ? ' (Lab '.$ps->lab->nama.')' : '' }}</span><span class="block text-xs text-kabut-500">{{ $ps->user->nama }}, {{ tanggal($ps->created_at) }}</span>@if($ps->catatan)<span class="block text-xs text-kabut-600">{{ isset(\App\Models\Lhu::CORET[$ps->catatan]) ? 'Dicoret di catatan nomor 1: '.\App\Models\Lhu::CORET[$ps->catatan][0] : ilmiah($ps->catatan) }}</span>@endif</span></li>
           @endforeach
         </ul>
       </section>
@@ -998,7 +998,7 @@
         @foreach ($riwayat->reverse() as $r)
           <li class="relative min-w-0 pl-7 [overflow-wrap:anywhere]">
             <span class="absolute left-0 top-1.5 h-[9px] w-[9px] rounded-full {{ $loop->first ? 'bg-laut-600 ring-4 ring-laut-100' : 'bg-kabut-300' }}"></span>
-            <p class="text-sm {{ $loop->first ? 'font-semibold' : '' }}">{{ $r->keterangan }}</p>
+            <p class="text-sm {{ $loop->first ? 'font-semibold' : '' }}">{{ ilmiah($r->keterangan) }}</p>
             <p class="mt-0.5 text-xs text-kabut-500">{{ tanggal($r->created_at) }}@if(! $lab && ! $pengguna && $r->user) oleh {{ $r->user->nama }}@endif</p>
           </li>
         @endforeach
