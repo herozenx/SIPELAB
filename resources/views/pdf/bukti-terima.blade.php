@@ -33,7 +33,7 @@
       ['Alamat', $p->alamat ?: ($pemohon->alamat ?: '-')],
       ['Penanggung jawab', collect([$p->namaKontak(), $p->teleponKontak() ? 'telp. '.$p->teleponKontak() : null])->filter()->join(', ') ?: '-'],
       ['Jenis sampel', $p->produk->isNotEmpty()
-          ? $p->produk->map(fn ($x) => ($p->produk->count() > 1 && $x->kode ? $x->kode.' ' : '').$x->nama.($x->komoditas ? ', komoditas '.$x->komoditas : '').' – '.$x->jumlah.' sampel'.($x->berat ? ', '.$x->berat : ''))->join('; ')
+          ? $p->produk->map(fn ($x) => ($p->produk->count() > 1 && $x->kode ? $x->kode.' ' : '').$x->nama.($x->komoditas ? ', komoditas '.$x->komoditas : ''))->join('; ')
           : $p->nama_sampel.($p->jenis_komoditas ? ', komoditas '.$p->jenis_komoditas : '')],
       ['Jumlah sampel', $p->jumlah_sampel],
       ...($p->asal_sampel ? [['Asal sampel', $p->asal_sampel]] : []),
