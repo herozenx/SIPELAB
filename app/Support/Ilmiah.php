@@ -11,13 +11,15 @@ class Ilmiah
     public const EPITET = ['coli', 'aureus', 'cholerae', 'parahaemolyticus', 'monocytogenes', 'faecalis', 'faecium', 'enterica',
         'typhi', 'cereus', 'perfringens', 'botulinum', 'vulnificus', 'alginolyticus', 'aeruginosa', 'pneumoniae', 'flavus', 'albicans'];
 
+    public const KELOMPOK = ['Coliform', 'Enterococci', 'Cesium(?:-137|\s+C-137)?'];
+
     /** Genus (+ epitet spesies yang dikenal), atau singkatan seperti E. coli / V. cholerae. sp./spp. tidak ikut miring. */
     public static function pola(): string
     {
         $genus = implode('|', self::GENUS);
         $epitet = implode('|', self::EPITET);
 
-        return '/\b(?:(?:'.$genus.')(?:\s+(?:'.$epitet.'))?|[A-Z]\.\s?(?:'.$epitet.'))\b/iu';
+        return '/\b(?:(?:'.$genus.')(?:\s+(?:'.$epitet.'))?|[A-Z]\.\s?(?:'.$epitet.')|'.implode('|', self::KELOMPOK).')\b/iu';
     }
 
     /**

@@ -166,7 +166,7 @@ class AlurLhpTest extends TestCase
     public function test_pengguna_jasa_hanya_bisa_mandiri(): void
     {
         $this->as('pengguna@lab.local')->get('/permohonan/baru')->assertOk()
-            ->assertSee('Mandiri')->assertDontSee('name="jenis_bayar"', false)->assertSee('Histamin')->assertSee('Cesium (Cs-137)');
+            ->assertSee('Mandiri')->assertDontSee('name="jenis_bayar"', false)->assertSee('Histamin')->assertSee('<i>Cesium</i> (Cs-137)', false);
         $p = $this->ajukan('pengguna@lab.local', ['H'], ['jenis_bayar' => 'EKSTERNAL']);
         $this->assertSame(JenisBayar::Mandiri, $p->jenis_bayar);
 

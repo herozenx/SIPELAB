@@ -73,8 +73,7 @@ if (! function_exists('terbilang')) {
 if (! function_exists('ilmiah')) {
     /**
      * Nama ilmiah dicetak miring sesuai kaidah (permintaan 16 Des), mis. "<i>Escherichia coli</i>", "<i>Salmonella</i> spp.",
-     * "<i>E. coli</i>". Teks di-escape dulu, jadi aman dipakai dengan {{ }}; "spp."/"sp." dan nama kelompok seperti
-     * Coliform tidak dimiringkan.
+     * "<i>E. coli</i>". Teks di-escape dulu, jadi aman dipakai dengan {{ }}; "spp."/"sp." tidak dimiringkan.
      */
     function ilmiah(?string $teks): \Illuminate\Support\HtmlString
     {

@@ -66,7 +66,7 @@ class FppcuTest extends TestCase
         $this->assertSame(7, substr_count($html, '&#9745;'));
         $this->assertMatchesRegularExpression('#<td class="c">Beku</td>#', $html);
         // 16 Des: parameter uji ditulis lengkap ke bawah, bukan kode singkatan; nama ilmiah dicetak miring.
-        $this->assertStringContainsString('<td>Cesium (Cs-137)<br><i>Escherichia coli</i><br><i>Salmonella</i> spp.</td>', $html);
+        $this->assertStringContainsString('<td><i>Cesium</i> (Cs-137)<br><i>Escherichia coli</i><br><i>Salmonella</i> spp.</td>', $html);
         $this->assertStringNotContainsString('<td>CS', $html);
 
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('Formulir FPPCU (PDF)');

@@ -205,7 +205,7 @@ final class AgendaMikro
             'CM' => [
                 'per_halaman' => 35,
                 'cocok' => ['9308-1'],
-                'judul' => 'AGENDA PEMERIKSAAN <i>E. coli</i> dan Coliform',
+                'judul' => 'AGENDA PEMERIKSAAN <i>E. coli</i> dan <i>Coliform</i>',
                 'metode' => 'METODE ISO 9308-1:2014',
                 'awal' => ['Tgl', 'KODE'],
                 'baris' => [[]],
@@ -237,7 +237,7 @@ final class AgendaMikro
             'E2' => [
                 'per_halaman' => 3,
                 'cocok' => ['2332.1'],
-                'judul' => 'AGENDA PEMERIKSAAN <i>E. coli</i> / Coliform',
+                'judul' => 'AGENDA PEMERIKSAAN <i>E. coli</i> / <i>Coliform</i>',
                 'metode' => 'METODE SNI 2332.1-2015',
                 'awal' => ['Tgl', 'KODE'],
                 'baris' => $tabung,
