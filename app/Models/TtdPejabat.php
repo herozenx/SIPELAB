@@ -42,6 +42,14 @@ class TtdPejabat extends Model
         return $jenis ? User::query()->find((int) explode('-', $jenis)[1]) : null;
     }
 
+    public static function namaDipilih(Permohonan $p, int $labId): ?string
+    {
+        $jenis = $p->pilihanPenyelia->filter(fn ($t) => str_starts_with($t->jenis, "LAB{$labId}-"))->last()?->jenis;
+        $nama = once(fn () => User::query()->where('role', '!=', Role::PenggunaJasa->value)->pluck('nama', 'id'));
+
+        return $jenis ? $nama->get((int) explode('-', $jenis)[1]) : null;
+    }
+
     public static function pilihPenanda(Permohonan $p, int $labId, User $penanda): void
     {
         DB::transaction(function () use ($p, $labId, $penanda) {

@@ -623,6 +623,16 @@
               <form method="post" action="{{ route('permohonan.paraf', $p) }}" data-guard>
                 @csrf
                 <p class="mb-3 text-sm text-kabut-600">Dengan memaraf, Anda menyatakan hasil bidang {{ $u->lab->nama }} pada tabel di bawah sudah benar. Paraf digital mencatat nama, waktu, dan sidik hasil; bila hasil berubah setelahnya, paraf gugur.</p>
+                @if (! \App\Models\TtdPejabat::penandaDisposisi([$p->id], $u->lab_id))
+                  <div class="mb-4">
+                    <label for="penanda-paraf" class="label">Penyelia <span class="text-karang-600" aria-hidden="true">*</span></label>
+                    <select id="penanda-paraf" name="penanda" class="input max-w-sm" required>
+                      <option value="">– Pilih penyelia –</option>
+                      @foreach (\App\Models\TtdPejabat::pilihanPenyelia($p, $u->lab_id) as $x)<option value="{{ $x->id }}" @selected((int) old('penanda') === $x->id)>{{ $x->nama }}</option>@endforeach
+                    </select>
+                    @error('penanda')<p class="error">{{ $message }}</p>@enderror
+                  </div>
+                @endif
                 <div class="mb-4" data-paraf>
                   <label class="label" for="paraf-kanvas">Gambar paraf Anda</label>
                   <canvas id="paraf-kanvas" width="480" height="160" class="block w-full max-w-sm touch-none rounded-lg border-2 border-dashed border-kabut-300 bg-white" aria-label="Kotak paraf: gambar paraf dengan mouse atau jari"></canvas>

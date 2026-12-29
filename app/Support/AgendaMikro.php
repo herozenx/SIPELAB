@@ -117,7 +117,7 @@ final class AgendaMikro
 
     /**
      * Blok sampel satu parameter untuk ditampilkan di lembar: satu blok per sampel (jumlah pengujian).
-     * Butuh relasi permohonan.tahap, permohonan.persetujuan.user, produk, analis, penginput.
+     * Butuh relasi permohonan.tahap, permohonan.persetujuan, permohonan.pilihanPenyelia, permohonan.suratTugas.penyelia, produk, analis, penginput.
      * Bila hanya satu sampel, kolom Hasil lembar = hasil LHP parameter (tidak disimpan dua kali).
      */
     public static function blok(\App\Models\PermohonanParameter $x, ?\App\Models\Permohonan $p = null): array
@@ -125,6 +125,8 @@ final class AgendaMikro
         $p ??= $x->permohonan;
         $tahap = $p->tahap->firstWhere('lab_id', $x->lab_id);
         $paraf = $p->persetujuan->first(fn ($s) => $s->jenis === \App\Models\Persetujuan::PARAF && $s->lab_id === $x->lab_id);
+        $penyelia = \App\Models\TtdPejabat::namaDipilih($p, (int) $x->lab_id)
+            ?? ($paraf ? $p->suratTugas->where('lab_id', $x->lab_id)->last()?->penyelia?->nama : null);
         $kode = \App\Models\Pengembalian::kodeUjiUlang($x->produk?->kode ?: (string) $p->kode_sampel, $p->pengembalian, $x->lab_id);
         $n = max(1, (int) $x->jumlah);
         $isi = is_array($x->lembar_kerja) ? $x->lembar_kerja : [];
@@ -141,7 +143,7 @@ final class AgendaMikro
                 'isi' => $sel,
                 'keluar' => $tahap?->selesai_at,
                 'analis' => $x->analis?->nama ?? $x->penginput?->nama,
-                'penyelia' => $paraf?->user?->nama,
+                'penyelia' => $penyelia,
             ];
         }
 

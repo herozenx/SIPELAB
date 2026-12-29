@@ -76,6 +76,11 @@ class Permohonan extends Model
         return $this->hasMany(TandaTangan::class);
     }
 
+    public function pilihanPenyelia(): HasMany
+    {
+        return $this->hasMany(TandaTangan::class)->select(['id', 'permohonan_id', 'jenis'])->where('jenis', 'like', 'LAB%')->orderBy('id');
+    }
+
     /** Tanda tangan yang digambar di layar; null untuk permohonan sebelum fitur ini. */
     public function ttd(string $jenis): ?string
     {

@@ -210,9 +210,9 @@ class RevisiEnamBelasDesTest extends TestCase
         $url = "/permohonan/{$p->id}/disposisi";
         $isi = ['analis' => [$p->parameter()->value('id') => '']];
 
-        // Bawaan: penyelia di Surat Tugas, walau yang login akun lab.
-        $this->as($akun->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('Penyelia yang tanda tangan')
-            ->assertSee('<option value="'.$laminem->id.'" selected>', false)->assertSee($zaki->nama);
+        // Penyelia tidak terpilih otomatis: harus dipilih dulu.
+        $this->as($akun->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('– Pilih penyelia –')
+            ->assertDontSee('<option value="'.$laminem->id.'" selected>', false)->assertSee($zaki->nama);
         $this->as($akun->email)->post($url, $isi + ['penanda' => $laminem->id, 'paraf' => $this->paraf()])->assertSessionHasNoErrors();
         $this->as('admin@lab.local')->get('/disposisi.pdf')->assertOk();
         $this->assertSame($laminem->nama, $lembar['penyelia'][$akun->lab_id]);

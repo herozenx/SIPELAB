@@ -46,6 +46,9 @@ trait AlurUji
         if (preg_match('#^/permohonan(/\d+/(registrasi|preparasi))?$#', (string) $uri)) {
             $data += ['paraf' => $this->paraf()];
         }
+        if (preg_match('#^/permohonan/(\d+)/(disposisi|paraf)$#', (string) $uri, $m) && ($lab = auth()->user()?->lab_id)) {
+            $data += ['penanda' => \App\Models\TtdPejabat::pilihanPenyelia(Permohonan::query()->findOrFail($m[1]), $lab)->first()?->id];
+        }
 
         return parent::post($uri, $data, $headers);
     }

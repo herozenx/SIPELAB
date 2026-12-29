@@ -3,11 +3,12 @@
   $T = \App\Models\TtdPejabat::class;
   $pilihanTtd = $T::pilihanPenyelia($p, $u->lab_id);
   $gambarTtd = $pilihanTtd->mapWithKeys(fn ($x) => [$x->id => $T::penyelia($x)]);
-  $penandaTtd = (int) old('penanda', ($T::penandaDisposisi([$p->id], $u->lab_id) ?? $p->suratTugas->where('lab_id', $u->lab_id)->last()?->penyelia ?? $pilihanTtd->first())?->id);
+  $penandaTtd = (int) old('penanda', $T::penandaDisposisi([$p->id], $u->lab_id)?->id);
 @endphp
 <div class="mt-4">
-  <label for="penanda-ttd" class="label">Penyelia yang tanda tangan</label>
-  <select id="penanda-ttd" name="penanda" class="input max-w-sm" data-reveal-select>
+  <label for="penanda-ttd" class="label">Penyelia <span class="text-karang-600" aria-hidden="true">*</span></label>
+  <select id="penanda-ttd" name="penanda" class="input max-w-sm" required data-reveal-select>
+    <option value="">– Pilih penyelia –</option>
     @foreach ($pilihanTtd as $x)<option value="{{ $x->id }}" @selected($penandaTtd === $x->id)>{{ $x->nama }}</option>@endforeach
   </select>
   @error('penanda')<p class="error">{{ $message }}</p>@enderror

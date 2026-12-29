@@ -494,6 +494,31 @@ class AlurLhpTest extends TestCase
         $this->as('mikro@lab.local')->postJson($url, ['hasil' => [$e => ['hasil' => 'ngawur']]])->assertStatus(409);
     }
 
+    public function test_penyelia_di_agenda_dari_pilihan_bukan_akun_yang_login(): void
+    {
+        $p = $this->ajukan('eksternal@lab.local', ['E1']);
+        $this->verifikasi($p, 'EKSTERNAL');
+        $this->suratTugas($p);
+        $akun = $this->u('penyelia.mikro@lab.local');
+        $orang = \App\Models\User::query()->create(['nama' => 'Laminem Uji', 'email' => 'laminem@uji.test', 'password' => 'Lab12345!', 'role' => \App\Enums\Role::Penyelia, 'lab_id' => $akun->lab_id, 'nip' => '198001012005012001', 'aktif' => true]);
+        $x = $p->parameter()->firstOrFail();
+        $nama = fn () => \App\Support\AgendaMikro::blok($x->fresh())[0]['penyelia'];
+        $isi = ['analis' => [$x->id => $this->u('mikro@lab.local')->id]];
+
+        $this->as($akun->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('– Pilih penyelia –');
+        $this->as($akun->email)->post("/permohonan/{$p->id}/disposisi", $isi + ['penanda' => ''])->assertSessionHasErrors('penanda');
+        $this->assertNull($p->fresh()->kode_sampel);
+        $this->ujiLab($p, 'mikro@lab.local');
+        $this->assertNull($nama());
+
+        $this->as($akun->email)->post("/permohonan/{$p->id}/paraf", ['paraf' => $this->paraf(), 'penanda' => ''])->assertSessionHasErrors('penanda');
+        $this->assertSame(Status::MenungguParaf, $p->fresh()->status);
+        $this->as($akun->email)->get("/permohonan/{$p->id}")->assertOk()->assertSee('id="penanda-paraf"', false);
+        $this->as($akun->email)->post("/permohonan/{$p->id}/paraf", ['paraf' => $this->paraf(), 'penanda' => $orang->id])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->assertSame('Laminem Uji', $nama());
+        $this->as('admin@lab.local')->get('/agenda-mikro.pdf?jenis='.\App\Support\AgendaMikro::untukMetode($x->metode)['jenis'].'&bulan='.now()->format('Y-m'))->assertOk();
+    }
+
     public function test_dashboard_tiap_peran_menampilkan_antreannya(): void
     {
         $p = $this->ajukan();

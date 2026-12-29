@@ -690,22 +690,20 @@ class PermohonanController extends Controller
         $labId = (int) $request->user()->lab_id;
         $penyelia = TtdPejabat::pilihanPenyelia($permohonan, $labId)->keyBy('id');
         $data = $request->validate([
-            'penanda' => ['nullable', 'integer', Rule::in($penyelia->keys())],
+            'penanda' => ['required', 'integer', Rule::in($penyelia->keys())],
             'analis' => ['required_without:panelis', 'array'], 'analis.*' => ['nullable', 'integer'],
             'panelis' => ['nullable', 'array'], 'panelis.*' => ['array', 'max:50'], 'panelis.*.*' => ['integer'],
             'paraf' => array_replace($this->aturanParaf('tanda tangan'), [0 => 'nullable']),
             'gambar' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:1024'],
-        ], $this->pesanParaf('tanda tangan') + ['penanda.*' => 'Pilih penyelia yang tanda tangan dari daftar.', 'gambar.*' => 'Unggah gambar PNG atau JPG, maksimal 1 MB.', 'analis.required_without' => $permohonan->parameter()->where('lab_id', $request->user()->lab_id)->get()->contains->organoleptik()
+        ], $this->pesanParaf('tanda tangan') + ['penanda.*' => 'Pilih penyelia dari daftar.', 'gambar.*' => 'Unggah gambar PNG atau JPG, maksimal 1 MB.', 'analis.required_without' => $permohonan->parameter()->where('lab_id', $request->user()->lab_id)->get()->contains->organoleptik()
             ? 'Pilih '.\App\Support\Organoleptik::JUMLAH_PANELIS.' panelis organoleptik.' : 'Pilih analis untuk minimal satu parameter.']);
         $n = $this->wf->disposisi($permohonan, $request->user(), $data['analis'] ?? [], $data['panelis'] ?? []);
         // Digambar atau diunggah sekali, tersimpan untuk penyelia ini dan ikut otomatis di sampel lain.
         $f = $request->file('gambar');
         $lama = TtdPejabat::penandaDisposisi([$permohonan->id], $labId);
-        $pemilik = $penyelia->get((int) ($data['penanda'] ?? 0)) ?? $lama ?? $permohonan->suratTugas->where('lab_id', $labId)->last()?->penyelia ?? $request->user();
-        $ganti = ! empty($data['penanda']) && $pemilik->id !== $lama?->id;
-        if (! empty($data['penanda'])) {
-            TtdPejabat::pilihPenanda($permohonan, $labId, $pemilik);
-        }
+        $pemilik = $penyelia->get((int) $data['penanda']);
+        $ganti = $pemilik->id !== $lama?->id;
+        TtdPejabat::pilihPenanda($permohonan, $labId, $pemilik);
         $ttd = $f ? 'data:'.$f->getMimeType().';base64,'.base64_encode((string) $f->get()) : (string) ($data['paraf'] ?? '');
         if ($ttd !== '') {
             TtdPejabat::query()->updateOrCreate(['nama' => $pemilik->nama], ['gambar' => $ttd]);
@@ -773,7 +771,7 @@ class PermohonanController extends Controller
 
         $q = \App\Models\PermohonanParameter::query()
             ->whereHas('permohonan', fn ($p) => $p->whereNotNull('diterima_at')->whereBetween('masuk_lab_at', [$bulan->copy(), $bulan->copy()->endOfMonth()]))
-            ->with(['permohonan.tahap', 'permohonan.persetujuan.user', 'permohonan.pengembalian', 'produk', 'analis', 'penginput']);
+            ->with(['permohonan.tahap', 'permohonan.persetujuan', 'permohonan.pilihanPenyelia', 'permohonan.suratTugas.penyelia', 'permohonan.pengembalian', 'produk', 'analis', 'penginput']);
         if ($u->isLab()) {
             $q->where('lab_id', $u->lab_id);
         }
@@ -825,7 +823,17 @@ class PermohonanController extends Controller
         $this->authorizeOr404('view', $permohonan);
         abort_unless(Gate::allows('paraf', $permohonan), 403);
         $this->validasiParaf($request);
+        $labId = (int) $request->user()->lab_id;
+        $dipilih = null;
+        if (! TtdPejabat::penandaDisposisi([$permohonan->id], $labId)) {
+            $penyelia = TtdPejabat::pilihanPenyelia($permohonan, $labId)->keyBy('id');
+            $request->validate(['penanda' => ['required', 'integer', Rule::in($penyelia->keys())]], ['penanda.*' => 'Pilih penyelia dari daftar.']);
+            $dipilih = $penyelia->get($request->integer('penanda'));
+        }
         $lengkap = $this->wf->paraf($permohonan, $request->user(), (string) $request->input('paraf'));
+        if ($dipilih) {
+            TtdPejabat::pilihPenanda($permohonan, $labId, $dipilih);
+        }
         Audit::log('PARAF_LHP', 'permohonan', $permohonan->id);
 
         return back()->with('success', $lengkap ? 'Paraf tercatat. Semua bidang lengkap, hasil menunggu validasi Administrator.' : 'Paraf tercatat. Menunggu paraf penyelia bidang lain.');
