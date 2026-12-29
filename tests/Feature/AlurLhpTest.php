@@ -494,6 +494,24 @@ class AlurLhpTest extends TestCase
         $this->as('mikro@lab.local')->postJson($url, ['hasil' => [$e => ['hasil' => 'ngawur']]])->assertStatus(409);
     }
 
+    public function test_agenda_coliform_tiga_baris_dan_isian_lama_terlipat(): void
+    {
+        $d = \App\Support\AgendaMikro::jenis('E2');
+        $this->assertSame([['1'], ['2'], ['3']], $d['baris']);
+        $this->assertNotContains('r3.lsb1', \App\Support\AgendaMikro::kunciSah($d));
+
+        $p = $this->ajukan('eksternal@lab.local', ['C', 'E2']);
+        $this->verifikasi($p, 'EKSTERNAL');
+        $this->suratTugas($p);
+        $x = $p->parameter()->where('kode', 'C')->firstOrFail();
+        $x->forceFill(['lembar_kerja' => ['s1' => ['r0.lsb1' => '+', 'r4.lsb2' => '-', 'r8.bglb3' => 'x']]])->save();
+        $isi = \App\Support\AgendaMikro::blok($x->fresh())[0]['isi'];
+        $this->assertSame(['+', '-', 'x'], [$isi['r0.lsb1'], $isi['r1.lsb2'], $isi['r2.bglb3']]);
+        $this->as('mikro@lab.local')->get("/permohonan/{$p->id}")->assertOk()
+            ->assertSee("lk[{$x->id}][1][r2.lsb3]", false)->assertDontSee("lk[{$x->id}][1][r3.lsb1]", false)->assertDontSee('10⁻¹.1');
+        $this->as('admin@lab.local')->get('/agenda-mikro.pdf?jenis=E2&bulan='.now()->format('Y-m'))->assertOk();
+    }
+
     public function test_penyelia_di_agenda_dari_pilihan_bukan_akun_yang_login(): void
     {
         $p = $this->ajukan('eksternal@lab.local', ['E1']);

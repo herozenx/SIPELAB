@@ -130,9 +130,13 @@ final class AgendaMikro
         $kode = \App\Models\Pengembalian::kodeUjiUlang($x->produk?->kode ?: (string) $p->kode_sampel, $p->pengembalian, $x->lab_id);
         $n = max(1, (int) $x->jumlah);
         $isi = is_array($x->lembar_kerja) ? $x->lembar_kerja : [];
+        $lipat = self::untukMetode($x->metode)['lipat'] ?? null;
         $blok = [];
         for ($s = 1; $s <= $n; $s++) {
             $sel = is_array($isi["s{$s}"] ?? null) ? $isi["s{$s}"] : [];
+            if ($lipat) {
+                $sel = self::lipatBaris($sel, $lipat);
+            }
             if ($n === 1) {
                 $sel['hasil'] = $x->hasil;
             }
@@ -148,6 +152,23 @@ final class AgendaMikro
         }
 
         return $blok;
+    }
+
+    private static function lipatBaris(array $sel, int $n): array
+    {
+        $lama = [];
+        foreach ($sel as $kunci => $nilai) {
+            if (preg_match('/^r(\d+)\.(\D+)(\d)$/', (string) $kunci, $m) && (int) $m[1] >= $n) {
+                $lama[] = [intdiv((int) $m[1], $n) + 1 === (int) $m[3] ? 0 : 1, 'r'.((int) $m[1] % $n).".{$m[2]}{$m[3]}", $nilai];
+                unset($sel[$kunci]);
+            }
+        }
+        usort($lama, fn ($a, $b) => $a[0] <=> $b[0]);
+        foreach ($lama as [, $kunci, $nilai]) {
+            $sel[$kunci] ??= $nilai;
+        }
+
+        return $sel;
     }
 
     /** Dua baris judul tabel: [ [ [teks, colspan, rowspan], ... ], [ [teks], ... ] ]. */
@@ -237,18 +258,19 @@ final class AgendaMikro
                 'akhir' => 'Tgl<br>Keluar',
             ],
             'E2' => [
-                'per_halaman' => 3,
+                'per_halaman' => 11,
                 'cocok' => ['2332.1'],
                 'judul' => 'AGENDA PEMERIKSAAN <i>E. coli</i> / <i>Coliform</i>',
                 'metode' => 'METODE SNI 2332.1-2015',
                 'awal' => ['Tgl', 'KODE'],
-                'baris' => $tabung,
+                'baris' => [['1'], ['2'], ['3']],
+                'lipat' => 3,
                 'kolom' => array_merge(
-                    [['lbl' => 0, 'h' => '']],
+                    [['lbl' => 0, 'h' => 'n']],
                     $perPengenceran('lsb', 'LSB'), $perPengenceran('bglb', 'BGLB'), $perPengenceran('ec', 'EC Broth'),
                     $perPengenceran('emba', 'EMBA'), $perPengenceran('pca', 'PCA Miring'), $perPengenceran('indole', 'Indole'),
                     $perPengenceran('mr', 'MR'), $perPengenceran('vp', 'VP'), $perPengenceran('citrate', 'Citrate'),
-                    [['k' => 'hasil', 'h' => 'Hasil APM/g', 'per' => 'sampel']],
+                    [['k' => 'hasil', 'h' => 'Hasil', 'per' => 'sampel']],
                 ),
                 'akhir' => 'Tgl<br>Keluar',
             ],
