@@ -42,6 +42,8 @@ class Workflow
     public const MAX_UPLOAD = 5 * 1024 * 1024;
     /** Produk per permohonan: akhiran kode A sampai J. */
     public const MAKS_PRODUK = 10;
+
+    public const KODE_KOSONG = '....................';
     public const DISK = 'local';
     public const DIR = 'dokumen';
 
@@ -136,8 +138,7 @@ class Workflow
 
     /**
      * Ajukan permohonan berisi satu atau beberapa produk (satu perusahaan, hari yang sama, beda produk).
-     * Nomor permohonan sementara (PMH-DDMMYY-NNN); kode sampel SP baru diberikan saat sampel diregistrasi
-     * supaya nomor urut harian buku sampel tidak terpakai oleh permohonan yang ditolak atau tidak datang.
+     * Nomor permohonan sementara (PMH-DDMMYY-NNN); kode sampel SP baru diberikan saat sampel mulai diuji.
      *
      * @param  array<int, array{nama:string, jumlah:int, parameter:array<int,int>}>  $produk  [ [nama, jumlah, [parameter_id => jumlah pengujian]] ]
      * @param  UploadedFile[]  $files
@@ -170,9 +171,6 @@ class Workflow
             ]);
             $tgl = now()->format('dmy');
             $this->beriNomor($p, 'kode', fn () => $this->nomorPermohonanBaru($tgl));
-            // Kode sampel SP langsung diberikan saat diajukan (masukan Balai). Saat registrasi kode ini dipakai
-            // bila jenis layanan & tanggal terima sama; bila berbeda, diberi nomor baru sesuai buku sampel.
-            $this->beriNomor($p, 'kode_sampel', fn () => $this->kodeSampelBaru($jenis, $tgl));
             foreach ($produk as $i => $x) {
                 $pr = PermohonanProduk::query()->create([
                     'permohonan_id' => $p->id, 'urut' => $i + 1, 'nama' => mb_substr(trim((string) $x['nama']), 0, 120),
@@ -198,15 +196,14 @@ class Workflow
             if (! PermohonanParameter::query()->where('permohonan_id', $p->id)->exists()) {
                 throw new WorkflowException('Pilih minimal satu parameter uji.');
             }
-            $this->kodeProduk($p, (string) $p->kode_sampel);
             if (! empty($data['alamat']) && empty($data['pelanggan']) && ! $u->alamat && $u->role === Role::PenggunaJasa) {
                 $u->forceFill(['alamat' => $data['alamat']])->save();
             }
             $this->simpanBerkas($files, $p, Dokumen::PENDUKUNG, $u);
             TandaTangan::simpan($p, TandaTangan::PEMOHON, $ttd);
             $this->catat($p, Status::Diajukan, $p->diinputPetugas()
-                ? "Permohonan {$p->kode_sampel} ({$jenis->label()}) dimasukkan {$u->role->label()} {$u->nama} atas nama {$p->pelanggan}"
-                : "Permohonan {$p->kode_sampel} diajukan secara online ({$jenis->label()})".($p->pelanggan ? " atas nama {$p->pelanggan}" : '').". Pemohon menyetujui metode, biaya, dan waktu pengujian", $u);
+                ? "Permohonan {$p->kode} ({$jenis->label()}) dimasukkan {$u->role->label()} {$u->nama} atas nama {$p->pelanggan}"
+                : "Permohonan {$p->kode} diajukan secara online ({$jenis->label()})".($p->pelanggan ? " atas nama {$p->pelanggan}" : '').". Pemohon menyetujui metode, biaya, dan waktu pengujian", $u);
 
             return $p;
         });
@@ -242,8 +239,7 @@ class Workflow
     }
 
     /**
-     * Sampel fisik diterima: Operator/Admin Lab menetapkan jenis layanan, sistem meregistrasi sampel
-     * (kode sampel otomatis). Mandiri menunggu billing; lainnya langsung siap diuji (bayar di belakang).
+     * Sampel fisik diterima: Operator/Admin Lab menetapkan jenis layanan, sistem meregistrasi sampel. Mandiri menunggu billing; lainnya langsung siap diuji (bayar di belakang).
      *
      * @param  array{bentuk?:?string, kemasan?:?string, suhu?:?string, berat?:?string, penerima_nama?:?string}  $kondisi
      */
@@ -253,38 +249,36 @@ class Workflow
             $this->kunci($p);
             $this->pastikanStatus($p, Status::Diterima);
             $tagihan = $jenis->gratis() ? 0 : $this->tagihan($p);
-            $tgl = now()->format('dmy');
             $ke = $jenis->bayarDiAwal() ? Status::MenungguBilling : Status::SiapUji;
-            // Kode SP yang diberikan saat diajukan dipakai bila jenis layanan & tanggal terima cocok;
-            // data versi sebelumnya menyimpannya di kolom kode.
-            $awalan = $jenis->kodeSurat()."/{$tgl}.";
-            $cocok = collect([(string) $p->kode_sampel, (string) $p->kode])->first(fn ($k) => str_starts_with($k, $awalan));
-            // Jenis layanan diganti petugas di hari yang sama: nomor urut tetap, hanya awalannya berubah.
-            if ($cocok === null && preg_match('#^SP\.[A-Z]+/'.$tgl.'\.(\d+)$#', (string) $p->kode_sampel, $m)) {
-                $cocok = $awalan.$m[1];
-            }
-            if ($cocok !== null) {
-                Permohonan::query()->whereKey($p->id)->update(['kode_sampel' => $cocok]);
-                $p->kode_sampel = $cocok;
-            } else {
-                $this->beriNomor($p, 'kode_sampel', fn () => $this->kodeSampelBaru($jenis, $tgl));
-            }
-            $kode = (string) $p->kode_sampel;
             $this->beriAgenda($p);
-            $this->kodeProduk($p, $kode);
+            PermohonanProduk::query()->where('permohonan_id', $p->id)->update(['kode' => null]);
             TandaTangan::simpan($p, TandaTangan::PENERIMA, $ttd);
 
             $this->transisi($p, Status::Diterima, [
                 'status' => $ke->value, 'jenis_bayar' => $jenis->value, 'tujuan' => $jenis->tujuan()->value,
-                'tagihan' => $tagihan, 'diterima_at' => now(), 'diterima_oleh' => $operator->id,
+                'tagihan' => $tagihan, 'diterima_at' => now(), 'diterima_oleh' => $operator->id, 'kode_sampel' => null,
             ] + array_map(fn ($v) => ($v = is_string($v) ? trim($v) : $v) === '' ? null : $v, $kondisi),
-                'Sampel diterima dan diregistrasi dengan kode '.$kode.' (No. agenda '.$p->no_agenda.')'
+                'Sampel diterima dan diregistrasi (No. agenda '.$p->no_agenda.')'
                 .(trim((string) ($kondisi['penerima_nama'] ?? '')) !== '' ? ', petugas penerima '.trim($kondisi['penerima_nama']) : '').'. '
                 ."Tujuan permohonan: {$jenis->label()}. "
                 .(match (true) { $jenis->gratis() => 'Tanpa pembayaran; siap dibuatkan surat tugas.', $jenis->bayarDiAwal() => 'Menunggu penerbitan kode billing SIMPONI.', default => 'Dibayar di belakang; siap dibuatkan surat tugas.' }), $operator);
 
-            return $kode;
+            return (string) $p->kode;
         });
+    }
+
+    private function beriKodeSampel(Permohonan $p): void
+    {
+        $this->kunci($p);
+        if ($p->kode_sampel) {
+            return;
+        }
+        $this->beriNomor($p, 'kode_sampel', fn () => $this->kodeSampelBaru($p->jenis_bayar, now()->format('dmy')));
+        $kode = (string) $p->kode_sampel;
+        $this->kodeProduk($p, $kode);
+        foreach (SuratTugas::query()->where('permohonan_id', $p->id)->get() as $s) {
+            $s->update(['nomor' => str_replace(self::KODE_KOSONG, $kode, (string) $s->nomor)]);
+        }
     }
 
     /**
@@ -560,7 +554,7 @@ class Workflow
             }
             // Zoom 3 Des: setelah surat tugas, sampel ke preparasi dulu baru ke penyelia tiap lab.
             $this->transisi($p, Status::SiapUji, ['status' => Status::Preparasi->value],
-                "Surat tugas pengujian {$nomor} diterbitkan untuk bidang ".$labs->pluck('nama')->join(', ', ' dan ').'. Sampel menuju preparasi', $operator);
+                'Surat tugas pengujian '.($p->kode_sampel ? $nomor.' ' : '').'diterbitkan untuk bidang '.$labs->pluck('nama')->join(', ', ' dan ').'. Sampel menuju preparasi', $operator);
 
             return $surat;
         });
@@ -595,7 +589,7 @@ class Workflow
     {
         $urut = SuratTugas::query()->whereYear('created_at', now()->year)->distinct()->count('permohonan_id') + 1;
 
-        return $this->formatNomor(Setting::get('format_nomor_surat_tugas'), $urut, now(), ['{kode_sampel}' => (string) $p->kode_sampel]);
+        return $this->formatNomor(Setting::get('format_nomor_surat_tugas'), $urut, now(), ['{kode_sampel}' => $p->kode_sampel ?: self::KODE_KOSONG]);
     }
 
     /** Ganti {urut} (4 digit), {bulan} (Romawi), {tahun}, dan tambahan lain pada format nomor dari Pengaturan. */
@@ -670,6 +664,7 @@ class Workflow
                 throw new WorkflowException('Anda sudah tercatat menangani sampel ini.');
             }
             $tahap->operator()->attach($petugas->id, ['created_at' => now()]);
+            $this->beriKodeSampel($p);
             Permohonan::query()->whereKey($p->id)->update(['updated_at' => now()]);
             $this->catat($p, Status::DiLab, "Sampel ditangani {$petugas->nama} (Lab {$petugas->lab?->nama})", $petugas);
         });
@@ -728,6 +723,7 @@ class Workflow
                 if ($mulai) {
                     $this->mulaiUji($p, $tahap);
                 }
+                $this->beriKodeSampel($p);
                 $this->catat($p, Status::DiLab, "Disposisi Lab {$penyelia->lab?->nama} oleh {$penyelia->nama}: "
                     .$dipakai->map(fn ($id) => $boleh[$id] ?? '?')->merge($namaPanelis->unique())->join(', '), $penyelia);
             }
@@ -827,6 +823,7 @@ class Workflow
                         'diinput_oleh' => $petugas->id, 'diinput_at' => now()])->save();
                 }
             }
+            $this->beriKodeSampel($p);
             $this->simpanBerkas($files, $p, Dokumen::LAMPIRAN_LAB, $petugas, $lab->id);
             $tahap->operator()->syncWithoutDetaching([$petugas->id => ['created_at' => now()]]);
             Permohonan::query()->whereKey($p->id)->update(['updated_at' => now()]);

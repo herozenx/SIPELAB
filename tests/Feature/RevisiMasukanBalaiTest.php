@@ -59,7 +59,7 @@ class RevisiMasukanBalaiTest extends TestCase
         $p = $this->ajukan('siti@lautjaya.test', ['H']);
         $this->assertSame('Jl. Pelabuhan 5, Surabaya', $p->alamat); // alamat dari akun, bukan dari form
         $this->as('budi@lautjaya.test')->get("/permohonan/{$p->id}")->assertOk();
-        $this->as('budi@lautjaya.test')->get('/permohonan')->assertOk()->assertSee($p->kode_sampel);
+        $this->as('budi@lautjaya.test')->get('/permohonan')->assertOk()->assertSee($p->kode);
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertNotFound();
 
         // Admin perusahaan menambah & menonaktifkan operator; operator nonaktif tidak bisa masuk.
@@ -114,38 +114,39 @@ class RevisiMasukanBalaiTest extends TestCase
             'produk' => [['komoditas' => 'Krustasea', 'nama' => 'Udang Beku', 'jumlah' => 500, 'berat' => '2 kg', 'parameter' => $this->idParameter('H', 'C')]],
         ])->assertRedirect()->assertSessionHasNoErrors();
         $p = Permohonan::query()->latest('id')->firstOrFail();
-        $this->assertSame('SP.E/251126.01', $p->kode_sampel);
-        $this->assertSame('SP.E/251126.01', $p->produk()->value('kode')); // satu produk: tanpa akhiran
+        $this->assertNull($p->kode_sampel);
+        $this->assertNull($p->produk()->value('kode'));
         $this->assertSame(JenisBayar::TestResult, $p->jenis_bayar);
         $this->assertSame(Tujuan::Ekspor, $p->tujuan);
         $this->assertNotNull($p->pemohon_setuju_at);
         $this->assertSame([1, 1], $p->parameter()->pluck('jumlah')->all()); // tidak ikut jumlah sampel 500
         $this->assertSame('Total Coliform', $p->parameter()->where('kode', 'C')->value('nama'));
-        $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('SP.E/251126.01')->assertSee('2 kg');
+        $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('PMH-251126-001')->assertSee('2 kg');
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}/bukti-terima.pdf")->assertNotFound(); // belum diregistrasi
 
-        // Registrasi di hari yang sama: kode tetap; Ekspor dibayar di awal.
+        // Ekspor dibayar di awal.
         $this->verifikasi($p, 'TEST_RESULT');
         $p->refresh();
-        $this->assertSame('SP.E/251126.01', $p->kode_sampel);
+        $this->assertNull($p->kode_sampel);
         $this->assertSame(Status::MenungguBilling, $p->status);
+        $this->bayarLunas($p);
+        $this->suratTugas($p);
+        $this->assertSame('SP.E/251126.01', $this->tangani($p, 'kimia@lab.local'));
+        $this->assertSame('SP.E/251126.01', $p->produk()->value('kode')); // satu produk: tanpa akhiran
         $this->assertSame('dapat', $p->kaji_ulang['kesimpulan']);
 
-        // Permohonan kedua diganti petugas ke Monitoring: nomor urut sama, awalan berubah; dibayar di belakang.
+        // Permohonan kedua diganti petugas ke Monitoring; dibayar di belakang.
         $q = $this->ajukan();
-        $this->assertSame('SP.M/251126.02', $q->kode_sampel);
         $this->verifikasi($q, 'MONITORING');
         $q->refresh();
-        $this->assertSame('SP.MN/251126.02', $q->kode_sampel);
         $this->assertSame(Status::SiapUji, $q->status);
+        $this->suratTugas($q);
+        $this->assertSame('SP.MN/251126.02', $this->tangani($q, 'kimia@lab.local'));
 
-        // Ditolak: kode SP dilepas dan dipakai permohonan berikutnya.
         $r = $this->ajukan();
-        $this->assertSame('SP.M/251126.03', $r->kode_sampel);
         $this->as('admin@lab.local')->post("/permohonan/{$r->id}/verifikasi", ['kesimpulan' => 'tidak', 'alasan' => 'Sampel tidak memenuhi syarat'])->assertSessionHas('success');
         $this->assertNull($r->fresh()->kode_sampel);
         $this->assertSame(Status::Ditolak, $r->fresh()->status);
-        $this->assertSame('SP.M/251126.03', $this->ajukan()->kode_sampel);
     }
 
     public function test_disposisi_penyelia_menugaskan_analis_per_parameter(): void

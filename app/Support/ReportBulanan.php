@@ -46,7 +46,7 @@ final class ReportBulanan
      */
     public static function data(Carbon $bulan): array
     {
-        $rows = Permohonan::query()->whereNotNull('kode_sampel')
+        $rows = Permohonan::query()
             ->where('status', '!=', Status::Ditolak->value)
             ->whereBetween('diterima_at', [$bulan->copy()->startOfMonth(), $bulan->copy()->endOfMonth()])
             ->with(['produk', 'parameter.lab'])->orderBy('no_agenda')->orderBy('id')->get();

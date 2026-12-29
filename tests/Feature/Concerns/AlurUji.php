@@ -152,6 +152,14 @@ trait AlurUji
         $this->as('preparasi@lab.local')->post("/permohonan/{$p->id}/preparasi", ['petugas_preparasi' => 'Mokmin Preparasi'])->assertSessionHasNoErrors()->assertSessionHas('success');
     }
 
+    /** Analis pertama menangani sampel: kode sampel baru diberikan di sini. */
+    protected function tangani(Permohonan $p, string $email): string
+    {
+        $this->as($email)->post("/permohonan/{$p->id}/tangani")->assertSessionHas('success');
+
+        return (string) $p->fresh()->kode_sampel;
+    }
+
     /** Analis lab mengisi semua parameter lab-nya lalu menyelesaikan. */
     protected function ujiLab(Permohonan $p, string $email, bool $memenuhi = true, string $hasil = 'Negatif'): void
     {

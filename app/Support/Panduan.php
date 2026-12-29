@@ -35,8 +35,8 @@ final class Panduan
               [
                 'Klik <b>Ajukan uji</b>, pilih tujuan permohonan, lalu isi tiap produk: komoditas, nama sampel, jumlah, dan berat. Menguji beberapa produk sekaligus? Klik <b>Tambah produk</b>.',
                 'Pilih parameter uji dan jumlah pengujiannya, centang persetujuan metode, biaya, dan waktu, bubuhkan tanda tangan di kotak yang tersedia, lalu lampirkan dokumen pendukung bila ada.',
-                'Setelah dikirim, Anda mendapat kode sampel (mis. SP.E/251126.01). Bawa sampel ke loket dan sebutkan kode itu.',
-                'Petugas memverifikasi, meregistrasi sampel, dan menerbitkan kode sampel atau billing bila diperlukan.',
+                'Setelah dikirim, Anda mendapat nomor permohonan (mis. PMH-251126-001). Bawa sampel ke loket dan sebutkan nomor itu.',
+                'Petugas memverifikasi, meregistrasi sampel, dan menerbitkan billing bila diperlukan. Kode sampel muncul saat sampel mulai diuji.',
               ],
               [['info', 'Dokumen pendukung boleh berupa PDF, JPG, atau PNG, maksimal 5 MB per berkas.']], null],
             ['bayar', 'Bayar dan unggah bukti', 'berkas',
@@ -81,7 +81,7 @@ final class Panduan
         return [
             ['SIMPONI', 'Sistem Informasi PNBP Online milik Kementerian Keuangan untuk menyetor tagihan layanan.'],
             ['Kode billing', '15 digit kode tagihan SIMPONI yang dipakai saat membayar.'],
-            ['Kode sampel', 'Kode registrasi dari buku sampel, mis. SP.M/221126.01 (jenis layanan / tanggal diterima . nomor urut harian; akhiran A, B, C untuk tiap produk bila lebih dari satu).'],
+            ['Kode sampel', 'Kode registrasi dari buku sampel, mis. SP.M/221126.01 (jenis layanan / tanggal mulai diuji . nomor urut harian; akhiran A, B, C untuk tiap produk bila lebih dari satu).'],
             ['LHP', 'Laporan Hasil Pengujian, dokumen resmi hasil pengujian sampel.'],
         ];
     }

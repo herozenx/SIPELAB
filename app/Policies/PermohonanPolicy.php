@@ -127,7 +127,7 @@ class PermohonanPolicy
     /** Bukti terima sampel: setelah sampel diregistrasi, untuk pemohon dan petugas kantor. */
     public function buktiTerima(User $u, Permohonan $p): bool
     {
-        return $p->kode_sampel !== null && $p->diterima_at !== null && ($u->isStaff() || ($u->role === Role::PenggunaJasa && $u->sePerusahaanDengan($p->user_id)));
+        return $p->diterima_at !== null && ($u->isStaff() || ($u->role === Role::PenggunaJasa && $u->sePerusahaanDengan($p->user_id)));
     }
 
     /** FPPCU memuat identitas pelanggan: petugas Balai di luar lab dan pengguna jasa pemiliknya, setelah registrasi. */

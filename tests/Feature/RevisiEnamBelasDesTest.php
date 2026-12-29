@@ -47,11 +47,13 @@ class RevisiEnamBelasDesTest extends TestCase
         foreach (['SURVEILEN' => 'SP.S', 'MONITORING' => 'SP.MN', 'UJI_ULANG' => 'SP.UU'] as $jenis => $awalan) {
             $p = $this->ajukan(tambahan: ['jenis_layanan' => $jenis]);
             $this->assertSame($jenis, $p->jenis_bayar->value);
-            $this->assertStringStartsWith($awalan.'/', $p->kode_sampel);
+            $this->assertSame($awalan, $p->jenis_bayar->kodeSurat());
+            $this->assertNull($p->kode_sampel);
         }
         $this->verifikasi($p, 'SURVEILEN', 'admin@lab.local');
         $this->assertSame(JenisBayar::Surveilen, $p->fresh()->jenis_bayar);
-        $this->assertStringStartsWith('SP.S/', $p->fresh()->kode_sampel);
+        $this->suratTugas($p);
+        $this->assertStringStartsWith('SP.S/', $this->tangani($p, 'kimia@lab.local'));
     }
 
     public function test_lab_internal_dan_eksternal_bisa_dicentang_dua_duanya(): void

@@ -15,7 +15,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Surat Tugas {{ $p->kode_sampel }}</title>
+<title>Surat Tugas {{ $p->kodeTampil() }}</title>
 <style>
   @page { margin: 14mm 20mm 12mm; }
   body { font-family: 'DejaVu Sans', sans-serif; font-size: 9.5pt; color: #111; line-height: 1.35; }

@@ -75,7 +75,6 @@ class RevisiTigaDesTest extends TestCase
         $this->as('pengguna@lab.local')->post('/permohonan', $this->isi(['jenis_layanan' => 'EKSTERNAL']))->assertSessionHasNoErrors();
         $p = Permohonan::query()->latest('id')->firstOrFail();
         $this->assertSame(JenisBayar::Eksternal, $p->jenis_bayar);
-        $this->assertStringStartsWith('SP.PE/', $p->kode_sampel);
         $this->verifikasi($p, 'EKSTERNAL');
         $this->assertSame(Status::SiapUji, $p->fresh()->status);
     }
@@ -108,6 +107,7 @@ class RevisiTigaDesTest extends TestCase
         $this->verifikasi($p, 'SURVEILEN', 'operator@lab.local');
         $p->parameter()->where('kode', 'H')->update(['jumlah' => 2]);
         $this->suratTugas($p);
+        $this->tangani($p, 'kimia@lab.local');
 
         $baris = \App\Support\AgendaPreparasi::baris(Permohonan::query()->with(['produk', 'parameter'])->orderBy('no_agenda')->get());
         $this->assertSame([2, null], array_column($baris, 'no'));

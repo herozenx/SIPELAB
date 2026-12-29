@@ -66,7 +66,7 @@ class ReportBulananTest extends TestCase
         $this->assertStringContainsString('Tindaklanjut hasil Positif', $sheet);
         // Jenis sampel apa adanya seperti buku sampel Balai, tanpa kode sampel lab.
         $this->assertStringContainsString('>'.mb_strtoupper($p->produk()->first()->nama).'</t>', $sheet);
-        $this->assertStringNotContainsString((string) $p->kode_sampel, $sheet);
+        $this->assertStringNotContainsString($p->kodeTampil(), $sheet);
         $this->assertStringContainsString('Histamin', $sheet);
         $this->assertStringContainsString('152,4 mg/kg', $sheet);
         $this->assertSame(1, substr_count($sheet, 'Dilaporkan ke UPI Terkait'), 'Tindak lanjut hanya untuk hasil yang tidak memenuhi.');
@@ -78,7 +78,7 @@ class ReportBulananTest extends TestCase
         // Bulan lain tidak memuat sampel ini.
         $lain = $p->diterima_at->copy()->subMonths(2)->format('Y-m');
         $kosong = $this->buka($this->as('admin@lab.local')->get('/laporan/report-bulanan.xlsx?bulan='.$lain)->getContent());
-        $this->assertStringNotContainsString((string) $p->kode_sampel, $kosong['xl/worksheets/sheet1.xml']);
+        $this->assertStringNotContainsString($p->kodeTampil(), $kosong['xl/worksheets/sheet1.xml']);
     }
 
     public function test_nilai_sensori_satu_baris_per_kolom_seperti_contoh_balai(): void

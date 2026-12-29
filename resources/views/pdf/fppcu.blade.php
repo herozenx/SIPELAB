@@ -24,7 +24,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>FPPCU {{ $p->kode_sampel }}</title>
+<title>FPPCU {{ $p->kodeTampil() }}</title>
 <style>
   @page { margin: 9mm 11mm 8mm 13mm; }
   body { font-family: 'Times New Roman', 'DejaVu Serif', serif; font-size: 8.2pt; color: #111; line-height: 1.12; }

@@ -201,7 +201,7 @@ class Permohonan extends Model
         return $this->hasOne(TahapLab::class)->whereNull('selesai_at')->latestOfMany();
     }
 
-    /** Kode yang dikenal petugas: kode sampel bila sudah diregistrasi, selain itu nomor permohonan. */
+    /** Kode yang dikenal petugas: kode sampel bila sudah mulai diuji, selain itu nomor permohonan. */
     public function kodeTampil(): string
     {
         return $this->kode_sampel ?: (string) $this->kode;

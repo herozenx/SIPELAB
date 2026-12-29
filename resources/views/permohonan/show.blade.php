@@ -156,33 +156,23 @@
     {{-- 1b. Penentuan jenis layanan & registrasi sampel (Operator / Admin Laboratorium) --}}
     @if ($p->status === $S::Diterima)
       @can('registrasi', $p)
-        @php $wf = app(\App\Services\Workflow::class); $tgl = now()->format('dmy'); @endphp
         <section class="panel ring-2 ring-laut-500">
           <div class="panel-head"><h2>Registrasi sampel</h2></div>
           <form method="post" action="{{ route('permohonan.registrasi', $p) }}" class="panel-body space-y-5" data-guard>
             @csrf
             <p class="text-sm text-kabut-600">Cocokkan sampel yang diserahkan di loket dengan permohonan dan parameter yang diminta, pastikan tujuan permohonan benar, lalu catat ke buku sampel.</p>
-            @php
-              // Kode yang akan dipakai: kode saat diajukan bila jenis & tanggal sama; ganti jenis di hari yang sama hanya mengganti awalan.
-              $kodeNanti = function ($jb) use ($p, $wf, $tgl) {
-                  $awalan = $jb->kodeSurat()."/{$tgl}.";
-                  if (str_starts_with((string) $p->kode_sampel, $awalan)) return $p->kode_sampel;
-                  if (preg_match('#^SP\.[A-Z]+/'.$tgl.'\.(\d+)$#', (string) $p->kode_sampel, $m)) return $awalan.$m[1];
-                  return $wf->kodeSampelBaru($jb, $tgl);
-              };
-            @endphp
             @foreach (['Layanan pengguna jasa' => $J::pilihanPengguna(), 'Layanan petugas' => array_filter($J::pilihanPetugas(), fn ($x) => ! in_array($x, $J::pilihanPengguna(), true))] as $grup => $daftarJenis)
               <fieldset>
                 <legend class="label">Tujuan permohonan <span class="font-normal text-kabut-500">· {{ $grup }}</span></legend>
                 <div class="grid gap-2 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
                   @foreach ($daftarJenis as $jb)
-                    <label class="choice"><input type="radio" name="jenis_bayar" value="{{ $jb->value }}" @checked(old('jenis_bayar', $p->jenis_bayar?->value ?? 'MANDIRI') === $jb->value)><span><span class="block font-semibold">{{ $jb->label() }}</span><span class="num block text-xs text-laut-700">{{ $kodeNanti($jb) }}</span><span class="text-xs text-kabut-500">{{ $jb->keterangan() }}</span></span></label>
+                    <label class="choice"><input type="radio" name="jenis_bayar" value="{{ $jb->value }}" @checked(old('jenis_bayar', $p->jenis_bayar?->value ?? 'MANDIRI') === $jb->value)><span><span class="block font-semibold">{{ $jb->label() }}</span><span class="num block text-xs text-laut-700">{{ $jb->kodeSurat() }}</span><span class="text-xs text-kabut-500">{{ $jb->keterangan() }}</span></span></label>
                   @endforeach
                 </div>
               </fieldset>
             @endforeach
             @error('jenis_bayar')<p class="error">{{ $message }}</p>@enderror
-            <p class="hint">Pilihan pengguna jasa sudah terpilih. Ganti bila tidak sesuai. Kode di bawah tiap pilihan adalah kode sampel yang akan dicatat.</p>
+            <p class="hint">Pilihan pengguna jasa sudah terpilih. Ganti bila tidak sesuai.</p>
             <div class="grid gap-4 sm:grid-cols-4">
               <div><label for="bentuk" class="label">Bentuk</label><input id="bentuk" name="bentuk" value="{{ old('bentuk') }}" class="input" maxlength="20" list="pilihan-bentuk" autocomplete="off" placeholder="Pilih"><datalist id="pilihan-bentuk">@foreach (['Beku', 'Segar', 'Kering', 'Cair'] as $o)<option value="{{ $o }}"></option>@endforeach</datalist>@error('bentuk')<p class="error">{{ $message }}</p>@enderror</div>
               <div><label for="kemasan" class="label">Kemasan</label><input id="kemasan" name="kemasan" value="{{ old('kemasan') }}" class="input" maxlength="20" list="pilihan-kemasan" autocomplete="off" placeholder="Pilih"><datalist id="pilihan-kemasan">@foreach (['Plastik', 'Karton (MC)', 'Kaleng', 'Botol'] as $o)<option value="{{ $o }}"></option>@endforeach</datalist>@error('kemasan')<p class="error">{{ $message }}</p>@enderror</div>
@@ -345,7 +335,7 @@
           <div class="panel-head"><h2>Terbitkan surat tugas pengujian</h2></div>
           <form method="post" action="{{ route('permohonan.surat', $p) }}" class="panel-body space-y-4" data-guard>
             @csrf
-            <p class="text-sm text-kabut-600">Surat tugas dibuat otomatis mengikuti template Laboratorium Penguji: No. FPPC dari kode sampel <span class="num font-semibold">{{ $p->kode_sampel }}</span>, bidang dicentang sesuai parameter yang diminta pengguna jasa, dan ditujukan kepada penyelia setiap bidang. Setelah diterbitkan, sampel masuk antrean semua lab terkait sekaligus.</p>
+            <p class="text-sm text-kabut-600">Surat tugas dibuat otomatis mengikuti template Laboratorium Penguji: bidang dicentang sesuai parameter yang diminta pengguna jasa, dan ditujukan kepada penyelia setiap bidang. Setelah diterbitkan, sampel masuk antrean semua lab terkait sekaligus.</p>
             <ul class="divide-y divide-kabut-100 rounded-lg border border-kabut-200">
               @foreach ($penyeliaPerLab as $l)
                 <li class="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] sm:items-center">
@@ -383,7 +373,7 @@
         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-laut-50 text-laut-600"><x-ikon n="jam" class="h-5 w-5" /></span>
         <div>
           <h2>{{ $p->status->tahapLhp() ? 'Penyusunan LHP' : 'Sampel sedang diproses/pengujian' }}</h2>
-          <p class="mt-1 text-sm text-kabut-600">{{ $p->status->tahapLhp() ? 'Pengujian selesai. LHP sedang diperiksa dan disahkan oleh pejabat berwenang.' : 'Sampel Anda (kode '.$p->kode_sampel.') sedang diuji di laboratorium Balai.' }} Halaman ini diperbarui otomatis.</p>
+          <p class="mt-1 text-sm text-kabut-600">{{ $p->status->tahapLhp() ? 'Pengujian selesai. LHP sedang diperiksa dan disahkan oleh pejabat berwenang.' : 'Sampel Anda ('.$p->kodeTampil().') sedang diuji di laboratorium Balai.' }} Halaman ini diperbarui otomatis.</p>
           @if ($p->target_selesai_at)
             <p class="mt-3 text-sm">Perkiraan selesai: <span class="font-semibold">{{ tanggal($p->target_selesai_at, false) }}</span> <span class="text-kabut-500">({{ $p->tahap->max('norma_hari') }} hari kerja sejak pengujian dimulai)</span></p>
           @endif
@@ -922,7 +912,7 @@
     <section class="panel">
       <div class="panel-head"><h2>Data sampel</h2></div>
       <dl class="panel-body grid gap-3.5 text-sm">
-        @if ($p->kode_sampel)<div><dt class="text-xs text-kabut-500">Kode sampel</dt><dd class="kode mt-0.5">{{ $p->kode_sampel }}</dd>@if($p->no_agenda && ! $pengguna)<dd class="num mt-0.5 text-xs text-kabut-500">No. agenda {{ $p->no_agenda }}/{{ $p->tahun_agenda }}</dd>@endif @can('buktiTerima', $p)<a href="{{ route('permohonan.bukti-terima', $p) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm mt-2"><x-ikon n="berkas" class="h-4 w-4" />Bukti terima sampel (PDF)</a>@endcan @can('fppcu', $p)<a href="{{ route('permohonan.fppcu', $p) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm mt-2"><x-ikon n="berkas" class="h-4 w-4" />Formulir FPPCU (PDF)</a>@endcan</div>@endif
+        @if ($p->kode_sampel || $p->diterima_at)<div><dt class="text-xs text-kabut-500">{{ $p->kode_sampel ? 'Kode sampel' : 'No. permohonan' }}</dt><dd class="kode mt-0.5">{{ $p->kodeTampil() }}</dd>@if($p->no_agenda && ! $pengguna)<dd class="num mt-0.5 text-xs text-kabut-500">No. agenda {{ $p->no_agenda }}/{{ $p->tahun_agenda }}</dd>@endif @can('buktiTerima', $p)<a href="{{ route('permohonan.bukti-terima', $p) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm mt-2"><x-ikon n="berkas" class="h-4 w-4" />Bukti terima sampel (PDF)</a>@endcan @can('fppcu', $p)<a href="{{ route('permohonan.fppcu', $p) }}" target="_blank" rel="noopener" class="btn-ghost btn-sm mt-2"><x-ikon n="berkas" class="h-4 w-4" />Formulir FPPCU (PDF)</a>@endcan</div>@endif
         <div><dt class="text-xs text-kabut-500">{{ $multiProduk ? 'Produk ('.$p->produk->count().')' : 'Produk' }}</dt>
           <dd class="mt-0.5"><ul class="space-y-2">@foreach ($p->produk as $pr)<li><span class="font-semibold">{{ $pr->nama }}</span>@if($pr->komoditas)<span class="text-kabut-500"> · {{ $pr->komoditas }}</span>@endif<span class="num block text-xs text-kabut-500">{{ $pr->jumlah }} sampel{{ $pr->berat ? ' · '.$pr->berat : '' }}</span>@if($multiProduk && $pr->kode)<span class="kode block text-xs">{{ $pr->kode }}</span>@endif</li>@endforeach</ul>
           @if ($p->produk->isEmpty())<span class="font-semibold">{{ $p->nama_sampel }}</span><span class="block text-xs text-kabut-500">{{ $p->jenis_komoditas }} · {{ $p->jumlah_sampel }} sampel</span>@endif</dd></div>

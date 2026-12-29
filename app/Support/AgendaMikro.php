@@ -125,7 +125,7 @@ final class AgendaMikro
         $p ??= $x->permohonan;
         $tahap = $p->tahap->firstWhere('lab_id', $x->lab_id);
         $paraf = $p->persetujuan->first(fn ($s) => $s->jenis === \App\Models\Persetujuan::PARAF && $s->lab_id === $x->lab_id);
-        $kode = \App\Models\Pengembalian::kodeUjiUlang($x->produk?->kode ?: $p->kodeTampil(), $p->pengembalian, $x->lab_id);
+        $kode = \App\Models\Pengembalian::kodeUjiUlang($x->produk?->kode ?: (string) $p->kode_sampel, $p->pengembalian, $x->lab_id);
         $n = max(1, (int) $x->jumlah);
         $isi = is_array($x->lembar_kerja) ? $x->lembar_kerja : [];
         $blok = [];

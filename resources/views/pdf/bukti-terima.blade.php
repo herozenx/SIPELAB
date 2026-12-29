@@ -8,7 +8,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Bukti Terima Sampel {{ $p->kode_sampel }}</title>
+<title>Bukti Terima Sampel {{ $p->kode }}</title>
 <style>
   @page { margin: 16mm 18mm; }
   body { font-family: 'DejaVu Sans', sans-serif; font-size: 9.5pt; color: #111; line-height: 1.35; }
@@ -25,7 +25,7 @@
   @include('pdf._kop')
 
   <h1>Bukti Terima Sampel</h1>
-  <div class="tengah"><b>Kode sampel: {{ $p->kode_sampel }}</b></div>
+  <div class="tengah"><b>No. permohonan: {{ $p->kode }}</b></div>
 
   <table class="data" style="margin-top:12px">
     @foreach ([
@@ -33,7 +33,7 @@
       ['Alamat', $p->alamat ?: ($pemohon->alamat ?: '-')],
       ['Penanggung jawab', collect([$p->namaKontak(), $p->teleponKontak() ? 'telp. '.$p->teleponKontak() : null])->filter()->join(', ') ?: '-'],
       ['Jenis sampel', $p->produk->isNotEmpty()
-          ? $p->produk->map(fn ($x) => ($p->produk->count() > 1 && $x->kode ? $x->kode.' ' : '').$x->nama.($x->komoditas ? ', komoditas '.$x->komoditas : ''))->join('; ')
+          ? $p->produk->map(fn ($x) => $x->nama.($x->komoditas ? ', komoditas '.$x->komoditas : ''))->join('; ')
           : $p->nama_sampel.($p->jenis_komoditas ? ', komoditas '.$p->jenis_komoditas : '')],
       ['Jumlah sampel', $p->jumlah_sampel],
       ...($p->asal_sampel ? [['Asal sampel', $p->asal_sampel]] : []),
@@ -52,7 +52,7 @@
     <thead><tr><th style="width:8mm">No.</th>@if ($p->produk->count() > 1)<th>Produk</th>@endif<th>Bidang</th><th>Parameter</th><th>Metode acuan</th><th style="width:18mm">Jumlah uji</th></tr></thead>
     <tbody>
       @foreach ($p->parameter as $i => $x)
-        <tr><td class="tengah">{{ $i + 1 }}</td>@if ($p->produk->count() > 1)<td>{{ $x->produk?->kode }}<br>{{ $x->produk?->nama }}</td>@endif<td>{{ $x->bidang }}</td><td>{{ ilmiah($x->nama) }}</td><td>{{ $x->metode }}</td><td class="tengah">{{ $x->jumlah }}</td></tr>
+        <tr><td class="tengah">{{ $i + 1 }}</td>@if ($p->produk->count() > 1)<td>{{ $x->produk?->nama }}</td>@endif<td>{{ $x->bidang }}</td><td>{{ ilmiah($x->nama) }}</td><td>{{ $x->metode }}</td><td class="tengah">{{ $x->jumlah }}</td></tr>
       @endforeach
     </tbody>
   </table>
@@ -64,7 +64,7 @@
     </tr>
   </table>
 
-  <p class="kecil" style="margin-top:18px">Simpan bukti ini. Sebutkan kode sampel saat menanyakan perkembangan pengujian. Status permohonan dapat dipantau di SILANTRO.<br>
+  <p class="kecil" style="margin-top:18px">Simpan bukti ini. Sebutkan nomor permohonan saat menanyakan perkembangan pengujian. Status permohonan dapat dipantau di SILANTRO.<br>
   Dicetak {{ $tgl(now()) }}.</p>
 </body>
 </html>

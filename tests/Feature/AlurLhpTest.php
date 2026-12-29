@@ -45,7 +45,7 @@ class AlurLhpTest extends TestCase
         $this->assertSame(Status::Diajukan, $p->status);
         $this->assertSame(JenisBayar::Mandiri, $p->jenis_bayar);
         $this->assertSame('PMH-191126-001', $p->kode); // nomor internal permohonan
-        $this->assertSame('SP.M/191126.01', $p->kode_sampel); // kode SP langsung diberikan saat diajukan
+        $this->assertNull($p->kode_sampel);
         $this->assertSame(['E1', 'H', 'O'], $p->parameter()->pluck('kode')->sort()->values()->all());
 
         // Administrator: verifikasi -> diterima; Operator: registrasi -> kode sampel SP.M, menunggu billing.
@@ -54,7 +54,7 @@ class AlurLhpTest extends TestCase
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSee('serahkan sampel ke loket');
         $this->registrasi($p);
         $p->refresh();
-        $this->assertSame('SP.M/191126.01', $p->kode_sampel);
+        $this->assertNull($p->kode_sampel);
         $this->assertSame(Status::MenungguBilling, $p->status);
         $this->assertSame('Beku', $p->bentuk);
 
@@ -77,6 +77,9 @@ class AlurLhpTest extends TestCase
         $this->suratTugas($p);
         $p->refresh();
         $this->assertSame(Status::DiLab, $p->status);
+        $this->assertNull($p->kode_sampel);
+        $this->assertSame(['..................../FPPCU/SUB II/XI/2026'], SuratTugas::query()->where('permohonan_id', $p->id)->pluck('nomor')->unique()->values()->all());
+        $this->assertSame('SP.M/191126.01', $this->tangani($p, 'kimia@lab.local'));
         $surat = SuratTugas::query()->where('permohonan_id', $p->id)->with(['lab', 'penyelia'])->get();
         $this->assertEqualsCanonicalizing(['Organoleptik', 'Mikrobiologi', 'Kimia'], $surat->pluck('lab.nama')->all());
         $this->assertEqualsCanonicalizing(['Penyelia Organoleptik', 'Penyelia Mikrobiologi', 'Penyelia Kimia'], $surat->pluck('penyelia.nama')->all());
@@ -137,7 +140,7 @@ class AlurLhpTest extends TestCase
         $p = $this->ajukan('eksternal@lab.local', ['E1', 'S']);
         $this->verifikasi($p, 'EKSTERNAL');
         $p->refresh();
-        $this->assertSame('SP.PE/191126.01', $p->kode_sampel);
+        $this->assertNull($p->kode_sampel);
         $this->assertSame(Status::SiapUji, $p->status); // tanpa billing di awal
         $this->assertNull($p->kode_billing);
 
@@ -150,6 +153,7 @@ class AlurLhpTest extends TestCase
         $this->sahkan($p);
 
         $p->refresh();
+        $this->assertSame('SP.PE/191126.01', $p->kode_sampel);
         $this->assertSame(Status::MenungguBilling, $p->status);
         $this->assertNotNull($p->lhu->nomor);
         $this->as('eksternal@lab.local')->get('/permohonan')->assertOk()->assertSee('LHP selesai');
@@ -159,8 +163,9 @@ class AlurLhpTest extends TestCase
 
         $s = $this->ajukan('eksternal@lab.local', ['H']);
         $this->verifikasi($s, 'SURVEILEN');
-        $this->assertSame('SP.S/191126.02', $s->fresh()->kode_sampel); // urut harian lanjut dari SP.PE/191126.01
         $this->assertSame(Status::SiapUji, $s->fresh()->status);
+        $this->suratTugas($s);
+        $this->assertSame('SP.S/191126.02', $this->tangani($s, 'kimia@lab.local')); // urut harian lanjut dari SP.PE/191126.01
     }
 
     public function test_pengguna_jasa_hanya_bisa_mandiri(): void
@@ -180,18 +185,30 @@ class AlurLhpTest extends TestCase
     {
         Carbon::setTestNow('2026-11-22 09:00:00');
         $kode = [];
-        foreach (['MANDIRI', 'EKSTERNAL', 'SURVEILEN', 'MANDIRI', 'EKSTERNAL'] as $jenis) {
+        foreach (['EKSTERNAL', 'SURVEILEN', 'MONITORING', 'EKSTERNAL', 'SURVEILEN'] as $jenis) {
             $p = $this->ajukan();
             $this->verifikasi($p, $jenis);
-            $kode[] = $p->fresh()->kode_sampel;
+            $this->suratTugas($p);
+            $kode[] = $this->tangani($p, 'kimia@lab.local');
         }
         // Seperti buku sampel: SP.E/060126.01–.03 lalu SP.S/060126.04 (nomor urut harian dipakai bersama).
-        $this->assertSame(['SP.M/221126.01', 'SP.PE/221126.02', 'SP.S/221126.03', 'SP.M/221126.04', 'SP.PE/221126.05'], $kode);
+        $this->assertSame(['SP.PE/221126.01', 'SP.S/221126.02', 'SP.MN/221126.03', 'SP.PE/221126.04', 'SP.S/221126.05'], $kode);
 
         Carbon::setTestNow('2026-11-23 08:00:00');
         $p = $this->ajukan();
         $this->verifikasi($p, 'EKSTERNAL');
-        $this->assertSame('SP.PE/231126.01', $p->fresh()->kode_sampel);
+        $this->suratTugas($p);
+        Carbon::setTestNow('2026-11-24 08:00:00');
+        $this->assertNull($p->fresh()->kode_sampel);
+        $histamin = $p->parameter()->where('kode', 'H')->value('id');
+        $this->as('penyelia.kimia@lab.local')->post("/permohonan/{$p->id}/disposisi", ['analis' => [$histamin => $this->u('kimia@lab.local')->id]])->assertSessionHas('success');
+        $this->assertSame('SP.PE/241126.01', $p->fresh()->kode_sampel); // tanggal mulai diuji, bukan tanggal diterima
+
+        // Lab berikutnya mulai di hari lain: kode tidak berubah.
+        Carbon::setTestNow('2026-11-25 08:00:00');
+        $this->assertSame('SP.PE/241126.01', $this->tangani($p, 'mikro@lab.local'));
+        $this->assertSame(['SP.PE/241126.01/FPPCU/SUB II/XI/2026'], $p->suratTugas()->pluck('nomor')->unique()->values()->all());
+        $this->assertSame('SP.PE/241126.01', $p->produk()->value('kode'));
     }
 
     public function test_hak_akses_tiap_peran_dibatasi(): void
@@ -467,14 +484,16 @@ class AlurLhpTest extends TestCase
         $this->as('operator@lab.local')->get('/beranda')->assertOk()->assertSee('Registrasi Sampel')->assertSee($p->kodeTampil());
         $this->registrasi($p);
         $p->refresh();
-        $this->as('bendahara@lab.local')->get('/beranda')->assertOk()->assertSee('Terbitkan Billing SIMPONI')->assertSee($p->kode_sampel);
+        $this->as('bendahara@lab.local')->get('/beranda')->assertOk()->assertSee('Terbitkan Billing SIMPONI')->assertSee($p->kode);
         $this->bayarLunas($p);
-        $this->as('admin@lab.local')->get('/beranda')->assertOk()->assertSee('Terbitkan Surat Tugas')->assertSee($p->kode_sampel);
+        $this->as('admin@lab.local')->get('/beranda')->assertOk()->assertSee('Terbitkan Surat Tugas')->assertSee($p->kode);
         $this->suratTugas($p);
         TahapLab::query()->where('permohonan_id', $p->id)->update(['batas_at' => now()->subDays(5)]);
-        $this->as('mikro@lab.local')->get('/beranda')->assertOk()->assertSee($p->kode_sampel)->assertSee('Lewat');
+        $this->as('mikro@lab.local')->get('/beranda')->assertOk()->assertSee($p->kode)->assertSee('Lewat');
         $this->as('superadmin@lab.local')->get('/beranda')->assertOk()->assertSee('Sampel Melewati Norma Waktu');
         $this->ujiSemua($p);
+        $p->refresh();
+        $this->assertNotNull($p->kode_sampel);
         $this->as('penyelia.mikro@lab.local')->get('/beranda')->assertOk()->assertSee('Menunggu Paraf Anda')->assertSee('Periksa &amp; Paraf', false);
         $this->parafSemua($p);
         $this->as('superadmin@lab.local')->get('/beranda')->assertOk()->assertSee('Validasi Hasil Pengujian')->assertSee($p->kode_sampel);

@@ -90,7 +90,6 @@ class PenomoranProdukTest extends TestCase
         $p = $this->ajukan();
         $this->verifikasi($p);
         $p->refresh();
-        $this->assertSame('SP.M/241126.02', $p->kode_sampel); // .01 dipakai $lama, bukan oleh yang ditolak
         $this->assertSame(6, $p->no_agenda);
     }
 
@@ -118,22 +117,23 @@ class PenomoranProdukTest extends TestCase
 
         $this->verifikasi($p, 'EKSTERNAL');
         $p->refresh();
-        $this->assertSame('SP.PE/020326.01', $p->kode_sampel);
-        $this->assertSame(['SP.PE/020326.01A', 'SP.PE/020326.01B', 'SP.PE/020326.01C'], $p->produk()->pluck('kode')->all());
+        $this->assertNull($p->kode_sampel);
 
         $this->as('admin@lab.local')->get("/permohonan/{$p->id}")->assertOk()
-            ->assertSee('SP.PE/020326.01B · Kerang Darah Segar (P2)')->assertSee('Produk (3)');
+            ->assertSee('Produk 2 · Kerang Darah Segar (P2)')->assertSee('Produk (3)');
         $this->as('operator@lab.local')->get("/permohonan/{$p->id}/bukti-terima.pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
 
         Carbon::setTestNow('2026-03-09 09:00:00');
         $this->sampaiSahEksternal($p, ['penyelia.organo@lab.local', 'penyelia.mikro@lab.local', 'penyelia.kimia@lab.local']);
         $p->refresh();
+        $this->assertSame('SP.PE/090326.01', $p->kode_sampel);
+        $this->assertSame(['SP.PE/090326.01A', 'SP.PE/090326.01B', 'SP.PE/090326.01C'], $p->produk()->pluck('kode')->all());
         $this->assertSame('0001/LAB/BPPMHKP.SBY.II/KI.310/III/2026', $p->lhu->nomor);
         $this->assertTrue(app(\App\Services\Workflow::class)->lhuUtuh($p->lhu));
 
         // Satu halaman per produk, nomor LHP sama di setiap halaman.
         $lhp = $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp")->assertOk()
-            ->assertSee('SP.PE/020326.01A')->assertSee('SP.PE/020326.01B')->assertSee('SP.PE/020326.01C')
+            ->assertSee('SP.PE/090326.01A')->assertSee('SP.PE/090326.01B')->assertSee('SP.PE/090326.01C')
             ->assertSee('Kerang Darah Segar (P2)')->assertSee('Tuna Segar');
         $this->assertSame(3, substr_count($lhp->getContent(), $p->lhu->nomor.'</p>'));
         $pdf = $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp.pdf");

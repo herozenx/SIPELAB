@@ -72,7 +72,7 @@ final class LaporanTahunan
     {
         $awal = Carbon::create($tahun, 1, 1, 0, 0, 0, config('app.timezone'));
 
-        return Permohonan::query()->whereNotNull('kode_sampel')->where('status', '!=', Status::Ditolak->value)
+        return Permohonan::query()->where('status', '!=', Status::Ditolak->value)
             ->whereBetween('diterima_at', [$awal, $awal->copy()->endOfYear()])
             ->with($with)->orderBy('diterima_at')->orderBy('no_agenda')->orderBy('id')->get();
     }

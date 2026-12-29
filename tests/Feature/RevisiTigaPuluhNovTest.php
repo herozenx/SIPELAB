@@ -131,9 +131,9 @@ class RevisiTigaPuluhNovTest extends TestCase
             $this->as("{$akun}@lab.local")->post('/permohonan', $isi + ['jenis_layanan' => 'EKSTERNAL'])->assertForbidden();
             $this->as("{$akun}@lab.local")->get('/permohonan')->assertOk()->assertDontSee('Masukkan permohonan')->assertDontSee('Masukkan Permohonan');
         }
-        // Pengujian Eksternal: kode SP.PE.
+        // Pengujian Eksternal.
         $this->as('admin@lab.local')->post('/permohonan', $isi + ['jenis_layanan' => 'EKSTERNAL'])->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertStringStartsWith('SP.PE/', Permohonan::query()->latest('id')->firstOrFail()->kode_sampel);
+        $this->assertSame('EKSTERNAL', Permohonan::query()->latest('id')->firstOrFail()->jenis_bayar->value);
         // Jenis layanan pengguna jasa tidak bisa dipilih petugas; pelanggan wajib diisi.
         $this->as('admin@lab.local')->post('/permohonan', $isi + ['jenis_layanan' => 'MANDIRI'])->assertSessionHasErrors('jenis_layanan');
         $this->as('admin@lab.local')->post('/permohonan', ['pelanggan' => ''] + $isi + ['jenis_layanan' => 'SURVEILEN'])->assertSessionHasErrors('pelanggan');
@@ -142,12 +142,12 @@ class RevisiTigaPuluhNovTest extends TestCase
         $p = Permohonan::query()->latest('id')->firstOrFail();
         $this->assertSame('PT Samudra Jaya', $p->pelanggan);
         $this->assertSame('PT Samudra Jaya', $p->namaPelanggan());
-        $this->assertStringStartsWith('SP.S/', $p->kode_sampel);
+        $this->assertSame('SURVEILEN', $p->jenis_bayar->value);
         $this->assertSame(Status::Diajukan, $p->status);
         $this->assertNull($p->pemohon_setuju_at);
         $this->as('administrasi@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertDontSee('Pemohon menyetujui');
         $this->assertNull(User::query()->where('email', 'operator@lab.local')->value('alamat')); // alamat akun petugas tidak diubah
-        $this->as('operator@lab.local')->get('/permohonan?cari=Samudra')->assertOk()->assertSee($p->kode_sampel);
+        $this->as('operator@lab.local')->get('/permohonan?cari=Samudra')->assertOk()->assertSee($p->kode);
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}")->assertNotFound();
 
         // Alur selanjutnya sama; layanan petugas dibayar di belakang.

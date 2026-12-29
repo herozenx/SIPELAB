@@ -442,7 +442,7 @@ class PermohonanController extends Controller
         return back()->with('success', 'Permohonan ditolak dan alasannya dikirim ke pengguna jasa.');
     }
 
-    /** Operator/Admin Lab: terima sampel fisik, kaji ulang, tetapkan jenis layanan, registrasi (kode sampel otomatis). */
+    /** Operator/Admin Lab: terima sampel fisik, kaji ulang, tetapkan jenis layanan, registrasi. */
     public function registrasi(Request $request, Permohonan $permohonan)
     {
         Gate::authorize('registrasi', $permohonan);
@@ -460,9 +460,9 @@ class PermohonanController extends Controller
         ]);
         $jenis = JenisBayar::from($data['jenis_bayar']);
         $kode = $this->wf->registrasi($permohonan, $request->user(), $jenis, collect($data)->only(['bentuk', 'kemasan', 'suhu', 'berat', 'penerima_nama'])->all(), $data['paraf']);
-        Audit::log('REGISTRASI_SAMPEL', 'permohonan', $permohonan->id, ['kode_sampel' => $kode, 'jenis_bayar' => $jenis->value]);
+        Audit::log('REGISTRASI_SAMPEL', 'permohonan', $permohonan->id, ['kode' => $kode, 'jenis_bayar' => $jenis->value]);
 
-        return back()->with('success', "Sampel diregistrasi dengan kode {$kode}. "
+        return back()->with('success', "Sampel {$kode} diregistrasi. "
             .($jenis->bayarDiAwal() ? 'Menunggu Operator Bendahara menerbitkan billing SIMPONI.' : 'Sampel siap dibuatkan surat tugas oleh Admin Laboratorium.'));
     }
 
@@ -593,7 +593,7 @@ class PermohonanController extends Controller
             'p' => $permohonan->load('produk'), 'surat' => $surat, 'parameter' => $permohonan->parameter()->get(),
             'labs' => \App\Models\Lab::query()->aktif()->get()->merge($surat->pluck('lab'))->unique('id')->sortBy('urutan')->values(),
             'penandaTangan' => $penandaTangan + ['ttd' => TtdPejabat::gambar($penandaTangan['nama'])],
-        ], 'Surat Tugas '.str_replace('/', '-', (string) $permohonan->kode_sampel).'.pdf', $request->boolean('unduh'));
+        ], 'Surat Tugas '.str_replace('/', '-', $permohonan->kodeTampil()).'.pdf', $request->boolean('unduh'));
     }
 
     /** Analis/Penyelia: simpan hasil parameter lab sendiri; "selesai" menutup pengujian lab itu. */
@@ -683,7 +683,7 @@ class PermohonanController extends Controller
     {
         $u = $request->user();
         $tanggal = \Illuminate\Support\Carbon::parse($request->query('tanggal', now()->format('Y-m-d')), config('app.timezone'))->startOfDay();
-        $q = Permohonan::query()->whereNotNull('kode_sampel')
+        $q = Permohonan::query()->whereNotNull('diterima_at')
             ->whereBetween('masuk_lab_at', [$tanggal->copy(), $tanggal->copy()->endOfDay()])
             ->with(['produk', 'parameter.analis', 'parameter.lab', 'tahap.operator', 'suratTugas.penyelia']);
         if ($u->isLab()) {
@@ -732,7 +732,7 @@ class PermohonanController extends Controller
         $bulan = \Illuminate\Support\Carbon::createFromFormat('Y-m-d H:i:s', $ym.'-01 00:00:00', config('app.timezone'));
 
         $q = \App\Models\PermohonanParameter::query()
-            ->whereHas('permohonan', fn ($p) => $p->whereNotNull('kode_sampel')->whereBetween('masuk_lab_at', [$bulan->copy(), $bulan->copy()->endOfMonth()]))
+            ->whereHas('permohonan', fn ($p) => $p->whereNotNull('diterima_at')->whereBetween('masuk_lab_at', [$bulan->copy(), $bulan->copy()->endOfMonth()]))
             ->with(['permohonan.tahap', 'permohonan.persetujuan.user', 'permohonan.pengembalian', 'produk', 'analis', 'penginput']);
         if ($u->isLab()) {
             $q->where('lab_id', $u->lab_id);
@@ -754,7 +754,7 @@ class PermohonanController extends Controller
         $ym = (string) $request->query('bulan');
         $ym = preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $ym) ? $ym : now()->format('Y-m');
         $bulan = \Illuminate\Support\Carbon::createFromFormat('Y-m-d H:i:s', $ym.'-01 00:00:00', config('app.timezone'));
-        $diterima = Permohonan::query()->whereNotNull('kode_sampel')
+        $diterima = Permohonan::query()
             ->whereBetween('diterima_at', [$bulan->copy(), $bulan->copy()->endOfMonth()])
             ->with(['produk', 'parameter'])->orderBy('no_agenda')->orderBy('id')->get();
         Audit::log('CETAK_AGENDA_PREPARASI', 'permohonan', null, ['bulan' => $ym]);
@@ -952,7 +952,7 @@ class PermohonanController extends Controller
         $this->authorizeOr404('buktiTerima', $permohonan);
         $p = $permohonan->load(['produk', 'parameter.produk', 'pemohon', 'penerima', 'tandaTangan']);
 
-        return Pdf::respons('pdf.bukti-terima', ['p' => $p], 'Bukti Terima '.str_replace('/', '-', (string) $p->kode_sampel).'.pdf', $request->boolean('unduh'));
+        return Pdf::respons('pdf.bukti-terima', ['p' => $p], 'Bukti Terima '.str_replace('/', '-', (string) $p->kode).'.pdf', $request->boolean('unduh'));
     }
 
     /**
@@ -967,8 +967,8 @@ class PermohonanController extends Controller
         return Pdf::respons('pdf.fppcu', [
             'p' => $p, 'mengetahui' => $mengetahui = SuratTugas::pilihanPenanda()['s1']['nama'] ?? '',
             'ttdMengetahui' => TtdPejabat::gambar($mengetahui),
-            'nomor' => $this->wf->formatNomor(Setting::get('format_nomor_surat_tugas'), 0, $p->diterima_at ?? now(), ['{kode_sampel}' => (string) $p->kode_sampel]),
-        ], 'FPPCU '.str_replace('/', '-', (string) $p->kode_sampel).'.pdf', $request->boolean('unduh'), 'portrait', 'folio'); // kertas folio seperti formulir Balai
+            'nomor' => $this->wf->formatNomor(Setting::get('format_nomor_surat_tugas'), 0, $p->diterima_at ?? now(), ['{kode_sampel}' => $p->kode_sampel ?: Workflow::KODE_KOSONG]),
+        ], 'FPPCU '.str_replace('/', '-', $p->kodeTampil()).'.pdf', $request->boolean('unduh'), 'portrait', 'folio'); // kertas folio seperti formulir Balai
     }
 
     /** Polling ringan untuk pembaruan real-time: hanya sidik versi data, tanpa isi. */

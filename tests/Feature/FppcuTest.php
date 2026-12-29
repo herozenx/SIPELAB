@@ -41,7 +41,7 @@ class FppcuTest extends TestCase
         $p = Permohonan::query()->latest('id')->firstOrFail();
         $this->assertSame('1,5', $p->produk->first()->titik_uji);
 
-        // Sebelum registrasi belum ada kode sampel resmi: formulir belum tersedia.
+        // Sebelum registrasi formulir belum tersedia.
         $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}/fppcu.pdf")->assertNotFound();
         $this->verifikasi($p);
 
@@ -51,7 +51,7 @@ class FppcuTest extends TestCase
         $html = view('pdf.fppcu', $data)->render();
         $p->refresh();
         $this->assertStringContainsString('FORMULIR PERMOHONAN PENGUJIAN CONTOH UJI (FPPCU) DAN KAJI ULANG PERMINTAAN PENGUJIAN', $html);
-        $this->assertStringContainsString('NO: '.$p->kode_sampel.'/FPPCU/SUB II/', $html);
+        $this->assertStringContainsString('NO: ..................../FPPCU/SUB II/', $html);
         $this->assertStringContainsString('CV Bahari Demo', $html);
         $this->assertStringContainsString('Rini Hapsari', $html);
         $this->assertStringContainsString('Udang Beku', $html);
