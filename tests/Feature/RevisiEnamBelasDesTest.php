@@ -77,6 +77,10 @@ class RevisiEnamBelasDesTest extends TestCase
         $n = $this->ajukan(kode: ['AHD', 'SEM']);
         $html = $this->html('pdf.fppcu', ['p' => $n->fresh(), 'nomor' => 'X', 'mengetahui' => '']);
         $this->assertStringContainsString('Metabolit Nitrofurantoin (AHD)<br>Metabolit Nitrofurazone (SEM)', $html);
+        $n = $this->ajukan(kode: ['AOZ', 'AMOZ']);
+        $html = $this->html('pdf.fppcu', ['p' => $n->fresh(), 'nomor' => 'X', 'mengetahui' => '']);
+        $this->assertStringContainsString('Residu AOZ 3-amino-2-oxazolidinone (furazolidone)', $html);
+        $this->assertStringContainsString('Residu AMOZ 3-amino-5-morpholinomethyl-2-oxazolidinone (furaltadone)', $html);
 
         // Data lama tanpa lab_uji tetap terbaca.
         $this->assertSame(['eksternal'], (new Permohonan(['kaji_ulang' => ['kesimpulan' => 'eksternal']]))->kesimpulanKaji());
