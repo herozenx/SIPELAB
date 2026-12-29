@@ -113,27 +113,28 @@
           </td>
         </tr></table>
       </td>
-      <td class="tengah" style="vertical-align:bottom">
+      <td style="vertical-align:bottom">
+        <table style="margin:0 auto;border-collapse:collapse"><tr><td style="padding:0;text-align:left;white-space:nowrap">
         {{ $S::get('kota_lhp') }}, {{ $tgl($lhu->validated_at) }}<br>
         {!! $lhu->jabatanHtml()[0] !!}<br>
         <i>{!! $lhu->jabatanHtml()[1] !!}</i><br>
         {{-- TTE sesuai contoh Pak Eka 3 Des: logo KKP + tulisan. --}}
-        <table style="margin:1.5mm auto;border-collapse:collapse"><tr>
+        <table style="margin:1.5mm 0;border-collapse:collapse"><tr>
           <td style="padding:0 2mm 0 0;vertical-align:middle"><img src="{{ \App\Support\Pdf::logo('kkp') }}" style="width:16.5mm;height:15mm"></td>
           <td style="padding:0;vertical-align:middle;text-align:left;font-family:Helvetica, Arial, sans-serif;font-size:8.6pt;font-weight:bold;line-height:1.2">Ditandatangani<br>Secara Elektronik</td>
         </tr></table>
-        {{-- Zoom 10 Des: nama dan NIP sejajar dan tetap di tengah, NIP dicetak tebal seperti nama.
-             Zoom 13 Des: paraf Admin Lab menempel pas di kiri nama, sebaris dengan nama dan tidak turun ke NIP. Kolom kanan kosong selebar kolom paraf supaya nama tetap di tengah;
+        {{-- Balai 29 Des: blok tanda tangan rata kiri, posisinya tetap. NIP dicetak tebal seperti nama.
+             Zoom 13 Des: paraf Admin Lab menempel pas di kiri nama, sebaris dengan nama dan tidak turun ke NIP.
              tanda tangan unggahan penanda tangan tidak dicetak lagi (14 Des): sudah ada tulisan Ditandatangani Secara Elektronik. --}}
         @php $parafAdmin = $p->persetujuan->where('jenis', \App\Models\Persetujuan::PARAF_ADMIN)->sortByDesc('id')->first()?->paraf_gambar; @endphp
         @php $lebarSisi = $parafAdmin ? 9 : 0; @endphp
         {{-- Zoom 16 Des: tinggi paraf Admin Lab setinggi huruf besar nama. Baris nama: tabel sendiri, jadi paraf selalu menempel di kiri tepi nama berapa pun panjang nama/NIP. --}}
-        <table style="margin:0 auto;border-collapse:collapse"><tr>
-          @if ($lebarSisi)<td style="width:{{ $lebarSisi }}mm;padding:0 0.5mm 0 0;vertical-align:bottom;text-align:right;white-space:nowrap"><img src="{{ $parafAdmin }}" style="height:2.6mm;max-width:8mm;vertical-align:bottom;margin-bottom:0.9mm"></td>@endif
-          <td style="padding:0;vertical-align:bottom;text-align:center;white-space:nowrap"><b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b></td>
-          @if ($lebarSisi)<td style="width:{{ $lebarSisi }}mm;padding:0 0 0 0.5mm"></td>@endif
+        <table style="margin:0 0 0 -{{ $lebarSisi }}mm;border-collapse:collapse"><tr>
+          @if ($lebarSisi)<td style="width:{{ $lebarSisi - 0.5 }}mm;padding:0 0.5mm 0 0;vertical-align:bottom;text-align:right;white-space:nowrap"><img src="{{ $parafAdmin }}" style="height:2.6mm;max-width:8mm;vertical-align:bottom;margin-bottom:0.9mm"></td>@endif
+          <td style="padding:0;vertical-align:bottom;text-align:left;white-space:nowrap"><b style="text-decoration:underline">{{ $lhu->namaPenanda() }}</b></td>
         </tr></table>
         @if ($lhu->nipPenanda())<b>NIP. {{ $lhu->nipPenanda() }}</b>@endif
+        </td></tr></table>
       </td>
     </tr>
   </table>

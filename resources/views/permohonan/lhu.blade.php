@@ -137,21 +137,20 @@
           <p class="mt-1">Kode verifikasi <span class="num font-bold tracking-wider">{{ $lhu->kode_verifikasi }}</span></p>
         </div>
       </div>
-      <div class="min-w-[62mm] text-center">
+      <div class="min-w-[62mm] text-left">
         <p>{{ $S::get('kota_lhp') }}, {{ $bulanPanjang($lhu->validated_at) }}</p>
         <p>{!! $lhu->jabatanHtml()[0] !!}</p>
         <p class="text-[10.5px]"><i>{!! $lhu->jabatanHtml()[1] !!}</i></p>
         {{-- TTE sesuai contoh Pak Eka 3 Des: logo KKP + tulisan. --}}
-        <div class="my-[1.5mm] flex items-center justify-center gap-[2mm]">
+        <div class="my-[1.5mm] flex items-center gap-[2mm]">
           <img src="{{ asset('img/logo-kkp.png') }}" alt="" class="h-[15mm] w-[16.5mm]">
           <p class="text-left font-[Arial,Helvetica,sans-serif] text-[11px] font-bold leading-tight">Ditandatangani<br>Secara Elektronik</p>
         </div>
-        {{-- Sama dengan PDF: paraf Admin Lab menempel di kiri nama (kolom kanan kosong selebar kolom paraf supaya nama tetap di tengah),
+        {{-- Sama dengan PDF: paraf Admin Lab menempel di kiri nama,
              tanda tangan unggahan tidak dicetak (14 Des), NIP tebal di baris sendiri. --}}
-        <div class="flex items-end justify-center">
-          @if ($parafAdmin?->paraf_gambar)<span class="flex w-[9mm] shrink-0 justify-end pr-[0.5mm]"><img src="{{ $parafAdmin->paraf_gambar }}" alt="Paraf {{ $parafAdmin->user->nama }}" class="mb-[0.8mm] h-[2.6mm] max-w-[8mm]"></span>@endif
+        <div class="relative flex items-end">
+          @if ($parafAdmin?->paraf_gambar)<span class="absolute bottom-0 right-full flex w-[9mm] justify-end pr-[0.5mm]"><img src="{{ $parafAdmin->paraf_gambar }}" alt="Paraf {{ $parafAdmin->user->nama }}" class="mb-[0.8mm] h-[2.6mm] max-w-[8mm]"></span>@endif
           <span class="whitespace-nowrap font-bold underline underline-offset-2">{{ $lhu->namaPenanda() }}</span>
-          @if ($parafAdmin?->paraf_gambar)<span class="w-[9mm] shrink-0" aria-hidden="true"></span>@endif
         </div>
         @if ($lhu->nipPenanda())<p class="font-bold">NIP. {{ $lhu->nipPenanda() }}</p>@endif
       </div>
