@@ -321,7 +321,7 @@ final class AgendaMikro
                     'gram' => '-', 'of' => 'O/F', 'tsia' => 'A/A', 'o129_10' => 'S', 'o129_150' => 'S', 'inaba' => '+', 'ogawa' => '+',
                     'urea' => '-', 't1n0' => '+', 't1n3' => '+', 't1n6' => '-', 's42' => '+', 'arg' => '-', 'lia' => '+', 'mio' => '+',
                     'suk' => '+', 'lak' => '-', 'man' => '+', 'vp' => 'V'],
-                'ket' => '*Ket : Kuning (<b>K</b>), Hijau (<b>H</b>), No Growth (<b>NG</b>)',
+                'ket' => '*Ket : Pink (P), Pink Hitam (PH), Kuning (K), Kuning Hitam (KH), No Growth (NG)',
             ],
             'VP' => [
                 'per_halaman' => 4,
@@ -352,7 +352,7 @@ final class AgendaMikro
                     'motil' => '+', 'tsia' => 'K/A', 'of' => 'O/F', 'onpg' => '-', 'o129_10' => 'R', 'o129_150' => 'S', 'urea' => '+',
                     't1n0' => '-', 't1n3' => '+', 't1n6' => '+', 't1n8' => '+', 't1n10' => '-', 's42' => '+', 'arg' => '-', 'lia' => '+',
                     'mio' => '+', 'suk' => '-', 'lak' => '-', 'ara' => '+', 'man' => '+', 'vp' => '-'],
-                'ket' => 'Ket : Hijau/hijau kebiruan 2-3 mm (<b>H</b>), Hijau &lt;2mm / &gt;3mm (<b>HK</b>), Kuning (<b>K</b>)',
+                'ket' => '*Ket : Pink (P), Pink Hitam (PH), Kuning (K), Kuning Hitam (KH), No Growth (NG)',
             ],
         ];
     }
