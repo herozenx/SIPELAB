@@ -984,14 +984,16 @@ class PermohonanController extends Controller
     {
         $this->authorizeOr404('lihatLhu', $permohonan);
         $p = $permohonan->load(['lhu.validator', 'produk', 'parameter', 'hasil.lab', 'pemohon', 'tahap', 'persetujuan.lab']);
-        Audit::log('UNDUH_LHP_PDF', 'permohonan', $p->id);
+        $kop = $request->boolean('kop', true);
+        Audit::log('UNDUH_LHP_PDF', 'permohonan', $p->id, ['kop' => $kop]);
 
         return Pdf::respons('pdf.lhp', [
+            'kop' => $kop,
             'p' => $p, 'lhu' => $p->lhu,
             'parameter' => $p->parameter->sortBy(fn ($x) => [$x->lab_id, $x->id])->values(),
             'halaman' => $this->halamanLhp($p),
             'hasilLama' => $p->hasil->sortBy(fn ($h) => $h->lab->urutan)->values(),
-        ], 'LHP '.str_replace('/', '-', (string) $p->kode_sampel ?: $p->kode).'.pdf', $request->boolean('unduh'));
+        ], 'LHP '.str_replace('/', '-', (string) $p->kode_sampel ?: $p->kode).($kop ? '' : ' tanpa kop').'.pdf', $request->boolean('unduh'));
     }
 
     /** Bukti terima sampel (PDF), tersedia setelah sampel diregistrasi. */

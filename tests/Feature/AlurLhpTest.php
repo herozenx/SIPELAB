@@ -383,6 +383,17 @@ class AlurLhpTest extends TestCase
         $pdf->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF-', $pdf->getContent());
         $this->as('pj@lab.local')->get("/permohonan/{$p->id}/lhp.pdf")->assertOk();
+        $this->as('operator@lab.local')->get("/permohonan/{$p->id}")->assertOk()->assertSeeInOrder(['LHP (PDF)', 'Cetak tanpa kop'])->assertSee('lhp.pdf?kop=0', false);
+        $isi = [];
+        \Illuminate\Support\Facades\View::composer('pdf.lhp', function ($v) use (&$isi) {
+            $isi = $v->getData();
+        });
+        $this->as('operator@lab.local')->get("/permohonan/{$p->id}/lhp.pdf?kop=0")->assertOk()->assertHeader('content-type', 'application/pdf');
+        $polos = view('pdf.lhp', $isi)->render();
+        $this->assertStringNotContainsString('KEMENTERIAN KELAUTAN DAN PERIKANAN</div>', $polos);
+        $this->assertStringContainsString('Hasil Uji</h1>', $polos);
+        $this->assertStringContainsString('KEMENTERIAN KELAUTAN DAN PERIKANAN</div>', view('pdf.lhp', ['kop' => true] + $isi)->render());
+        $this->as('pengguna@lab.local')->get("/permohonan/{$p->id}/lhp.pdf?kop=0")->assertNotFound();
         $this->as('kimia@lab.local')->get("/permohonan/{$p->id}/lhp.pdf")->assertNotFound();
     }
 

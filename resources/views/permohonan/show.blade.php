@@ -780,6 +780,7 @@
             <span class="flex flex-wrap gap-2">
               @unless ($pengguna)<a href="{{ route('permohonan.lhu', $p) }}" class="btn-ghost" target="_blank" rel="noopener"><x-ikon n="cetak" class="h-4 w-4" />Pratinjau</a>@endunless
               <a href="{{ route('permohonan.lhp-pdf', $p) }}" class="btn-primary" target="_blank" rel="noopener"><x-ikon n="berkas" class="h-4 w-4" />LHP (PDF)</a>
+              <a href="{{ route('permohonan.lhp-pdf', [$p, 'kop' => 0]) }}" class="btn-ghost" target="_blank" rel="noopener"><x-ikon n="berkas" class="h-4 w-4" />Cetak tanpa kop</a>
             </span>
           @endcan
         </div>

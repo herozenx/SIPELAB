@@ -34,7 +34,11 @@
 @foreach ($halaman as $hal)
   @php $perBidang = $hal['parameter']->groupBy('bidang'); @endphp
   <div @if (! $loop->last) style="page-break-after:always" @endif>
-  @include('pdf._kop')
+  @if ($kop ?? true)
+    @include('pdf._kop')
+  @else
+    <div style="height:34.42mm"></div>
+  @endif
 
   <h1>Hasil Uji</h1>
   <div class="tengah"><i>Test Result</i></div>
