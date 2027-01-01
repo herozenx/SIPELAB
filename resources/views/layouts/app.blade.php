@@ -47,6 +47,7 @@
   <title>@yield('title', 'Beranda') · SILANTRO</title>
   <link rel="icon" href="{{ asset('img/logo-kkp.png') }}" type="image/png">
   <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) }}">
+  <script src="{{ asset('js/confirm-modal.js') }}?v={{ @filemtime(public_path('js/confirm-modal.js')) }}" defer></script>
   <script src="{{ asset('js/app.js') }}?v={{ @filemtime(public_path('js/app.js')) }}" defer></script>
 </head>
 <body @hasSection('tanpa-poll') @else data-poll-url="{{ route('api.versi') }}" @endif data-poll-seconds="{{ config('sipelab.poll_seconds') }}" @hasSection('poll-id') data-poll-id="@yield('poll-id')" @endif data-chat-status-url="{{ route('chat.status') }}">
@@ -114,6 +115,7 @@
     @endif
   </div>
 </div>
+<x-confirm-modal />
 @stack('scripts')
 </body>
 </html>
