@@ -141,7 +141,7 @@
               <textarea id="alasan" name="alasan" rows="3" maxlength="500" class="input" placeholder="Jelaskan agar pengguna jasa tahu apa yang harus diperbaiki">{{ old('alasan') }}</textarea>
               @error('alasan')<p class="error">{{ $message }}</p>@enderror
             </div>
-            <button class="btn-primary" data-confirm="Simpan hasil verifikasi untuk {{ $p->kodeTampil() }}?">Simpan verifikasi</button>
+            <button class="btn-primary" data-confirm-title="Simpan hasil verifikasi?" data-confirm="Keputusan verifikasi untuk {{ $p->kodeTampil() }} akan disimpan dan memperbarui status permohonan." data-confirm-ok="Simpan verifikasi">Simpan verifikasi</button>
           </form>
         </section>
       @endcan
@@ -197,7 +197,7 @@
               <p class="hint">Dicetak di FPPCU dan Bukti Terima Sampel.</p>
               @error('penerima_nama')<p class="error">{{ $message }}</p>@enderror
             </div>
-            <button class="btn-primary" data-confirm="Registrasi sampel {{ $p->kodeTampil() }} ke buku sampel?">Registrasi sampel</button>
+            <button class="btn-primary" data-confirm-title="Registrasi sampel?" data-confirm="Sampel {{ $p->kodeTampil() }} akan dicatat ke buku sampel dan mendapatkan kode sampel resmi." data-confirm-ok="Registrasi sampel">Registrasi sampel</button>
           </form>
         </section>
       @endcan
@@ -230,7 +230,7 @@
                 hint="PDF resmi dari SIMPONI (maks. 1 berkas, 5 MB)" />
               @error('berkas_billing')<p class="error">{{ $message }}</p>@enderror
             </div>
-            <button class="btn-primary" data-confirm="Unggah billing untuk {{ $p->kodeTampil() }}?"><x-ikon n="unggah" class="h-4 w-4" />Unggah billing</button>
+            <button class="btn-primary" data-confirm-title="Unggah billing SIMPONI?" data-confirm="Berkas PDF billing untuk {{ $p->kodeTampil() }} akan disimpan dan tagihan dikirim ke pengguna jasa." data-confirm-ok="Unggah billing"><x-ikon n="unggah" class="h-4 w-4" />Unggah billing</button>
           </form>
         </section>
       @endcan
@@ -272,7 +272,7 @@
                 hint="PDF, JPG, atau PNG struk atau bukti transfer (maks. 1 berkas, 5 MB)" />
               @error('bukti')<p class="error">{{ $message }}</p>@enderror
             </div>
-            <button class="btn-primary" data-confirm="Kirim bukti pembayaran?"><x-ikon n="unggah" class="h-4 w-4" />Kirim bukti pembayaran</button>
+            <button class="btn-primary" data-confirm-title="Kirim bukti pembayaran?" data-confirm="Bukti setor yang dipilih akan dikirim ke Operator Bendahara untuk diperiksa." data-confirm-ok="Kirim bukti"><x-ikon n="unggah" class="h-4 w-4" />Kirim bukti pembayaran</button>
           </form>
         </div>
       </section>
@@ -331,7 +331,7 @@
                   @error('catatan')<p class="error">{{ $message }}</p>@enderror
                 </div>
               @endif
-              <button class="btn-primary" data-confirm="Simpan keputusan pembayaran untuk {{ $p->kodeTampil() }}?">Simpan keputusan</button>
+              <button class="btn-primary" data-confirm-title="Simpan keputusan pembayaran?" data-confirm="Keputusan pemeriksaan pembayaran SIMPONI untuk {{ $p->kodeTampil() }} akan langsung diterapkan." data-confirm-ok="Simpan keputusan">Simpan keputusan</button>
             </form>
           </div>
         </section>
@@ -371,7 +371,7 @@
               </div>
             @endif
             <div><label for="catatan_st" class="label">Catatan <span class="font-normal text-kabut-500">(opsional, dicetak di surat tugas)</span></label><textarea id="catatan_st" name="catatan" rows="2" maxlength="1000" class="input">{{ old('catatan') }}</textarea></div>
-            <button class="btn-primary" data-confirm="Terbitkan surat tugas untuk {{ $p->kodeTampil() }}?"><x-ikon n="surat" class="h-4 w-4" />Terbitkan surat tugas</button>
+            <button class="btn-primary" data-confirm-title="Terbitkan surat tugas?" data-confirm="Surat tugas pengujian untuk {{ $p->kodeTampil() }} akan diterbitkan dan sampel diteruskan ke tahap preparasi." data-confirm-ok="Terbitkan"><x-ikon n="surat" class="h-4 w-4" />Terbitkan surat tugas</button>
           </form>
         </section>
       @endcan
@@ -429,7 +429,7 @@
                   @error('petugas_preparasi')<p class="error">{{ $message }}</p>@enderror
                 </div>
                 <div class="w-full">@include('partials.kotak-ttd', ['id' => 'ttd-preparasi', 'label' => 'Tanda tangan Petugas Preparasi', 'hint' => 'Dicetak di Lembar Disposisi.'])</div>
-                <button class="btn-primary" data-confirm="Preparasi {{ $p->kodeTampil() }} selesai? Sampel diteruskan ke penyelia tiap lab."><x-ikon n="cek" class="h-4 w-4" />Selesai preparasi, teruskan ke penyelia</button>
+                <button class="btn-primary" data-confirm-title="Selesaikan preparasi sampel?" data-confirm="Preparasi {{ $p->kodeTampil() }} akan ditandai selesai dan sampel diteruskan ke penyelia tiap laboratorium." data-confirm-ok="Teruskan ke penyelia"><x-ikon n="cek" class="h-4 w-4" />Selesai preparasi, teruskan ke penyelia</button>
               </form>
             </div>
           @else
@@ -577,7 +577,7 @@
           @endforeach
           <div class="flex flex-wrap gap-2">
             <button class="btn-ghost" name="aksi" value="simpan">Simpan sementara</button>
-            <button class="btn-primary" name="aksi" value="selesai" data-confirm="Selesaikan pengujian Lab {{ $u->lab->nama }}? Semua parameter harus sudah terisi.">Selesai &amp; kirim ke paraf penyelia</button>
+            <button class="btn-primary" name="aksi" value="selesai" data-confirm-title="Selesaikan pengujian lab?" data-confirm="Pastikan seluruh parameter di Lab {{ $u->lab->nama }} sudah terisi benar sebelum dikirim ke paraf penyelia." data-confirm-ok="Kirim ke penyelia">Selesai &amp; kirim ke paraf penyelia</button>
           </div>
         </form>
       </section>
@@ -605,7 +605,7 @@
               @error('cek.*')<p class="error">{{ $message }}</p>@enderror
             </div>
             <div><label for="catatan_periksa" class="label">Catatan di LHP <span class="font-normal text-kabut-500">(opsional)</span></label><input id="catatan_periksa" name="catatan" maxlength="500" class="input" value="{{ old('catatan') }}"><p class="hint">Perhatian: catatan ini dicetak di LHP pada bagian Catatan. Kosongkan bila tidak ada yang perlu ditulis di LHP.</p>@error('catatan')<p class="error">{{ $message }}</p>@enderror</div>
-            <button class="btn-primary" data-confirm="Hasil {{ $p->kodeTampil() }} benar dan lengkap, teruskan ke Admin Laboratorium?"><x-ikon n="cek" class="h-4 w-4" />Benar &amp; lengkap, teruskan ke Admin Lab</button>
+            <button class="btn-primary" data-confirm-title="Teruskan ke Admin Lab?" data-confirm="Hasil pengujian {{ $p->kodeTampil() }} dinyatakan benar dan lengkap lalu diteruskan ke Admin Laboratorium." data-confirm-ok="Teruskan"><x-ikon n="cek" class="h-4 w-4" />Benar &amp; lengkap, teruskan ke Admin Lab</button>
             <p class="text-xs text-kabut-500">Data belum benar atau belum lengkap? Gunakan <a href="#kembalikan">Kembalikan</a> di bawah untuk mengirim kembali ke pengujian.</p>
           </form>
         </section>
@@ -638,7 +638,7 @@
                   <div class="mt-2 flex items-center gap-3"><button type="button" class="btn-ghost btn-sm" data-paraf-hapus>Hapus</button></div>
                   @error('paraf')<p class="error">{{ $message }}</p>@enderror
                 </div>
-                <button class="btn-primary" data-confirm="Paraf hasil Lab {{ $u->lab->nama }} untuk {{ $p->kodeTampil() }}?"><x-ikon n="pena" class="h-4 w-4" />Paraf hasil Lab {{ $u->lab->nama }}</button>
+                <button class="btn-primary" data-confirm-title="Paraf hasil pengujian?" data-confirm="Paraf Anda untuk Lab {{ $u->lab->nama }} pada {{ $p->kodeTampil() }} akan disimpan dan dicetak di LHP." data-confirm-ok="Simpan paraf"><x-ikon n="pena" class="h-4 w-4" />Paraf hasil Lab {{ $u->lab->nama }}</button>
               </form>
             @endunless
           @endcan
@@ -663,7 +663,7 @@
                 <div class="mt-2 flex items-center gap-3"><button type="button" class="btn-ghost btn-sm" data-paraf-hapus>Hapus</button><span class="hint !mt-0">Paraf ini dicetak di LHP sebelah kiri.</span></div>
                 @error('paraf')<p class="error">{{ $message }}</p>@enderror
               </div>
-              <button class="btn-primary" data-confirm="Paraf LHP {{ $p->kodeTampil() }} sebagai Admin Laboratorium?"><x-ikon n="pena" class="h-4 w-4" />Paraf sebagai Admin Lab</button>
+              <button class="btn-primary" data-confirm-title="Paraf sebagai Admin Lab?" data-confirm="Paraf Admin Laboratorium untuk {{ $p->kodeTampil() }} akan disimpan dan LHP diteruskan ke validasi akhir." data-confirm-ok="Simpan paraf"><x-ikon n="pena" class="h-4 w-4" />Paraf sebagai Admin Lab</button>
             </form>
           @else
             <p class="text-sm text-kabut-600">Menunggu paraf Admin Laboratorium.</p>
@@ -711,7 +711,7 @@
                 @error('penanda')<p class="error">{{ $message }}</p>@enderror
               </div>
             @endif
-            <button class="btn-ok" data-confirm="Sahkan LHP {{ $p->kodeTampil() }}? Nomor LHP dibuat dan tidak bisa dibatalkan."><x-ikon n="perisai" class="h-4 w-4" />Sahkan LHP</button>
+            <button class="btn-ok" data-confirm-title="Sahkan LHP sekarang?" data-confirm="Nomor LHP untuk {{ $p->kodeTampil() }} akan diterbitkan secara permanen dan tidak dapat dibatalkan." data-confirm-ok="Sahkan LHP" data-confirm-tone="ok"><x-ikon n="perisai" class="h-4 w-4" />Sahkan LHP</button>
           </form>
         </section>
       @endcan
@@ -752,7 +752,7 @@
             <textarea id="kembali-catatan" name="catatan" rows="3" maxlength="1000" class="input" placeholder="Jelaskan apa yang salah dan harus diperbaiki">{{ old('catatan') }}</textarea>
             @error('catatan')<p class="error">{{ $message }}</p>@enderror
           </div>
-          <button class="btn-danger" data-confirm="Kembalikan {{ $p->kodeTampil() }}? Validasi dan paraf yang sudah ada akan diulang.">Kembalikan</button>
+          <button class="btn-danger" data-confirm-title="Kembalikan untuk perbaikan?" data-confirm="Permohonan {{ $p->kodeTampil() }} akan dikembalikan dan seluruh validasi serta paraf sebelumnya harus diulang." data-confirm-ok="Kembalikan" data-confirm-tone="danger">Kembalikan</button>
         </form>
       </details>
     @endif
@@ -790,7 +790,7 @@
     {{-- ===================== Hasil per parameter ===================== --}}
     @if ($adaHasil && ! $tahapSaya && (! $pengguna || $p->status === $S::Selesai))
       <section id="hasil" class="panel scroll-mt-6 overflow-hidden">
-        <div class="panel-head"><h2>{{ $lab ? 'Hasil lab Anda' : 'Hasil pengujian' }}</h2>@if($parameter->contains(fn ($x) => $x->memenuhi === false))<span class="badge-bad">Ada yang tidak memenuhi</span>@endif</div>
+        <div class="panel-head"><h2>{{ $lab ? 'Hasil lab Anda' : 'Hasil pengujian' }}</h2>@if($parameter->contains(fn ($x) => $x->memenuhi === false))<span class="badge-bad">Tidak memenuhi</span>@endif</div>
         <div class="overflow-x-auto">
         <table class="tabel tabel-hp">
           <thead><tr><th>Parameter</th><th>Hasil</th><th>Persyaratan</th><th>Metode</th><th>Keterangan</th>@unless($pengguna)<th>Diinput</th>@endunless</tr></thead>
