@@ -1334,10 +1334,19 @@
                 return;
             }
             const btn = e.submitter;
-            if (btn?.dataset.confirm && !window.confirm(btn.dataset.confirm)) {
+            if (btn?.dataset.confirm && form.dataset.confirmPassed !== "1") {
                 e.preventDefault();
+                const ask = window.SipelabConfirm
+                    ? window.SipelabConfirm.fromButton(btn)
+                    : Promise.resolve(window.confirm(btn.dataset.confirm));
+                ask.then((ok) => {
+                    if (!ok) return;
+                    form.dataset.confirmPassed = "1";
+                    form.requestSubmit(btn);
+                });
                 return;
             }
+            delete form.dataset.confirmPassed;
             dirty = false;
             // Tombol yang dinonaktifkan tidak ikut terkirim: salin nama/nilainya ke input tersembunyi.
             if (btn?.name) {
@@ -1357,8 +1366,20 @@
         const form = btn.form;
         if (!form || form.hasAttribute("data-guard")) return;
         form.addEventListener("submit", (e) => {
-            if (e.submitter === btn && !window.confirm(btn.dataset.confirm))
-                e.preventDefault();
+            if (e.submitter !== btn) return;
+            if (form.dataset.confirmPassed === "1") {
+                delete form.dataset.confirmPassed;
+                return;
+            }
+            e.preventDefault();
+            const ask = window.SipelabConfirm
+                ? window.SipelabConfirm.fromButton(btn)
+                : Promise.resolve(window.confirm(btn.dataset.confirm));
+            ask.then((ok) => {
+                if (!ok) return;
+                form.dataset.confirmPassed = "1";
+                form.requestSubmit(btn);
+            });
         });
     });
 
