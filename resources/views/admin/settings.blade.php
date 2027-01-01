@@ -78,7 +78,7 @@
           <input type="file" name="gambar" accept="image/png,image/jpeg" aria-label="Gambar tanda tangan {{ $pt['nama'] }}" class="w-full min-w-0 text-sm sm:w-auto">
           <div class="w-full">@include('partials.kotak-ttd', ['id' => 'ttd-'.$kode, 'label' => 'Atau gambar di sini', 'hint' => 'Pakai mouse atau jari.', 'wajib' => false, 'ulang' => false])</div>
           <button class="btn-primary btn-sm">Simpan tanda tangan</button>
-          @if ($ttd->has($pt['nama']))<button class="btn-ghost btn-sm" name="hapus" value="1" data-confirm="Hapus tanda tangan {{ $pt['nama'] }}?">Hapus</button>@endif
+          @if ($ttd->has($pt['nama']))<button class="btn-ghost btn-sm" name="hapus" value="1" data-confirm-title="Hapus tanda tangan?" data-confirm="Tanda tangan milik {{ $pt['nama'] }} akan dihapus dari pengaturan dokumen." data-confirm-ok="Hapus" data-confirm-tone="danger">Hapus</button>@endif
         </form>
       </div>
     @endforeach
