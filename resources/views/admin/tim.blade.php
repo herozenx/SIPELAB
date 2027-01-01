@@ -18,7 +18,7 @@
       <section class="panel overflow-hidden">
         <div class="panel-head">
           <div>
-            <h2>Tim Lab {{ $lab->nama }} @unless($lab->aktif)<span class="badge-bad ml-1 align-middle">Lab nonaktif</span>@endunless</h2>
+            <h2>Tim Lab {{ $lab->nama }} @unless($lab->aktif)<span class="badge-muted ml-1 align-middle">Lab nonaktif</span>@endunless</h2>
             <p class="mt-0.5 text-xs text-kabut-500">Urutan {{ $lab->urutan }} · norma {{ $lab->norma_hari }} hari kerja · {{ $lab->operator->where('aktif', true)->count() }} operator aktif, {{ $lab->operator->filter->online()->count() }} online</p>
           </div>
         </div>
@@ -39,7 +39,7 @@
                 </span>
                 <span class="flex flex-wrap items-center gap-2">
                   @if (($beban[$op->id] ?? 0) > 0)<span class="badge-lab">Menangani {{ $beban[$op->id] }} sampel</span>@endif
-                  @if (! $op->aktif)<span class="badge-bad">Nonaktif</span>
+                  @if (! $op->aktif)<span class="badge-muted">Nonaktif</span>
                   @elseif ($op->locked_until && $op->locked_until->isFuture())<span class="badge-wait">Terkunci</span>
                   @elseif ($op->wajib_ganti_password)<span class="badge-info">Sandi sementara</span>@endif
                   <a href="{{ route('tim.index', ['edit' => $op->id]) }}" class="btn-ghost btn-sm">Ubah</a>
@@ -124,7 +124,7 @@
     </form>
     @if ($e)
       <div class="flex flex-wrap gap-2 border-t border-kabut-200 px-5 py-4">
-        <form method="post" action="{{ route('tim.reset', $e) }}">@csrf<button class="btn-danger btn-sm" data-confirm="Reset kata sandi {{ $e->nama }}? Semua sesinya akan dikeluarkan.">Reset kata sandi</button></form>
+        <form method="post" action="{{ route('tim.reset', $e) }}">@csrf<button class="btn-danger btn-sm" data-confirm-title="Reset kata sandi?" data-confirm="Kata sandi {{ $e->nama }} akan diganti dengan sandi sementara dan seluruh sesi aktifnya dikeluarkan." data-confirm-ok="Reset sandi" data-confirm-tone="danger">Reset kata sandi</button></form>
         @if ($e->locked_until && $e->locked_until->isFuture())
           <form method="post" action="{{ route('tim.unlock', $e) }}">@csrf<button class="btn-ghost btn-sm">Buka kunci akun</button></form>
         @endif
