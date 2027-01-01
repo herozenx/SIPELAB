@@ -79,10 +79,10 @@
               <td class="num">{{ $op->nik }}</td>
               <td>{{ $op->email }}</td>
               <td class="num">{{ $op->telepon ?: '–' }}</td>
-              <td><span class="{{ $op->aktif ? 'badge-ok' : 'badge-bad' }}">{{ $op->aktif ? 'Aktif' : 'Nonaktif' }}</span></td>
+              <td><span class="{{ $op->aktif ? 'badge-ok' : 'badge-muted' }}">{{ $op->aktif ? 'Aktif' : 'Nonaktif' }}</span></td>
               <td class="text-right">
                 <form method="post" action="{{ route('akun.operator.atur', $op) }}">@csrf
-                  <button class="btn-ghost btn-sm" data-confirm="{{ $op->aktif ? 'Nonaktifkan' : 'Aktifkan kembali' }} operator {{ $op->nama }}?">{{ $op->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                  <button class="btn-ghost btn-sm" data-confirm-title="{{ $op->aktif ? 'Nonaktifkan operator?' : 'Aktifkan kembali operator?' }}" data-confirm="{{ $op->aktif ? 'Operator '.$op->nama.' akan dinonaktifkan dan dikeluarkan dari semua perangkat.' : 'Operator '.$op->nama.' akan diaktifkan kembali agar dapat masuk ke sistem.' }}" data-confirm-ok="{{ $op->aktif ? 'Nonaktifkan' : 'Aktifkan' }}" data-confirm-tone="{{ $op->aktif ? 'danger' : 'primary' }}">{{ $op->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                 </form>
               </td>
             </tr>
