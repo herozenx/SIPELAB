@@ -33,7 +33,7 @@
           <td><span class="font-semibold">{{ $usr->nama }}</span><span class="block break-all text-xs text-kabut-500">{{ $usr->email }}@if($usr->instansi), {{ $usr->instansi }}@endif</span></td>
           <td class="whitespace-nowrap" data-label="Peran"><span>{{ $usr->labelPeran() }}@if($usr->lab)<span class="block text-xs text-kabut-500">Lab {{ $usr->lab->nama }}</span>@endif</span></td>
           <td class="whitespace-nowrap" data-label="Status">
-            @if (! $usr->aktif)<span class="badge-bad">Nonaktif</span>
+            @if (! $usr->aktif)<span class="badge-muted">Nonaktif</span>
             @elseif ($usr->locked_until && $usr->locked_until->isFuture())<span class="badge-wait">Terkunci</span>
             @elseif ($usr->wajib_ganti_password)<span class="badge-info">Sandi sementara</span>
             @else<span class="badge-ok">Aktif</span>@endif
@@ -84,12 +84,12 @@
     </form>
     @if ($e)
       <div class="flex flex-wrap gap-2 border-t border-kabut-200 px-5 py-4">
-        <form method="post" action="{{ route('admin.users.reset', $e) }}">@csrf<button class="btn-danger btn-sm" data-confirm="Reset kata sandi {{ $e->email }}? Semua sesinya akan dikeluarkan.">Reset kata sandi</button></form>
+        <form method="post" action="{{ route('admin.users.reset', $e) }}">@csrf<button class="btn-danger btn-sm" data-confirm-title="Reset kata sandi?" data-confirm="Kata sandi akun {{ $e->email }} akan diganti sementara dan seluruh sesi aktifnya dikeluarkan." data-confirm-ok="Reset sandi" data-confirm-tone="danger">Reset kata sandi</button></form>
         @if ($e->locked_until && $e->locked_until->isFuture())
           <form method="post" action="{{ route('admin.users.unlock', $e) }}">@csrf<button class="btn-ghost btn-sm">Buka kunci akun</button></form>
         @endif
         @unless ($e->is(auth()->user()))
-          <form method="post" action="{{ route('admin.users.destroy', $e) }}">@csrf @method('delete')<button class="btn-danger btn-sm" data-confirm="Hapus permanen akun {{ $e->email }}? Tindakan ini tidak bisa dibatalkan.">Hapus akun</button></form>
+          <form method="post" action="{{ route('admin.users.destroy', $e) }}">@csrf @method('delete')<button class="btn-danger btn-sm" data-confirm-title="Hapus akun permanen?" data-confirm="Akun {{ $e->email }} akan dihapus permanen dan tidak dapat dipulihkan." data-confirm-ok="Hapus permanen" data-confirm-tone="danger">Hapus akun</button></form>
         @endunless
       </div>
       <p class="px-5 pb-4 text-xs text-kabut-500">Akun yang sudah punya permohonan, hasil uji, paraf, LHP, atau chat tidak bisa dihapus. Nonaktifkan saja.</p>
