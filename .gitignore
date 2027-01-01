@@ -26,6 +26,7 @@ yarn-error.log
 /anti-slop/
 /.github/prompts/
 /.github/skills/
+/docs
 
 .vercel
-.env*
+.env* 
