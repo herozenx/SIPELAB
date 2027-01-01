@@ -153,14 +153,14 @@
     .tabel-hp td.hp-sembunyi { display: none; }
   }
 
-  /* Lencana status */
-  .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold leading-none; }
-  .badge::before { content: ''; @apply h-1.5 w-1.5 rounded-full bg-current; }
-  .badge-info { @apply badge bg-laut-50 text-laut-600; }
-  .badge-wait { @apply badge bg-surya-50 text-surya-700; }
-  .badge-lab { @apply badge bg-laut-100 text-laut-700; }
-  .badge-ok { @apply badge bg-lamun-50 text-lamun-700; }
-  .badge-bad { @apply badge bg-karang-50 text-karang-600; }
+  /* Solid high-contrast status chips without dot indicator */
+  .badge { @apply inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-bold uppercase leading-none tracking-wide; }
+  .badge-info { @apply badge bg-laut-600 text-white; }
+  .badge-wait { @apply badge bg-surya-700 text-white; }
+  .badge-lab { @apply badge bg-laut-500 text-white; }
+  .badge-ok { @apply badge bg-lamun-700 text-white; }
+  .badge-bad { @apply badge bg-karang-600 text-white; }
+  .badge-muted { @apply badge bg-kabut-600 text-white; }
 
   .kode { @apply num font-semibold text-tinta; }
 
